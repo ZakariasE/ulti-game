@@ -10,6 +10,19 @@ function nameOf(state, id) {
   return state.players.find((p) => p.id === id)?.name || 'Valaki'
 }
 
+// "<Name> <third-person verb>" — or, for me, the second-person form on its own
+// ("Passzoltál", not "Te passzolt").
+function said(state, id, third, second) {
+  return id === state.myPlayerId ? second : `${nameOf(state, id)} ${third}`
+}
+
+// Individual-kontra lanes (betli / nt-durchmars) are defender ids, but a kontra on
+// them reads like a normal kontra of the contract — no per-defender names.
+function laneLabels(decl, lanes) {
+  if (decl && isIndividualKontra(decl)) return componentLabel(decl.scoring[0])
+  return lanes.map((l) => componentLabel(l)).join(', ')
+}
+
 // Public jelentés text hides the suit — only the value (20/40) is announced.
 function marriageText(marriages) {
   return (marriages || []).map((m) => `${m.value}`).join(', ')
@@ -94,19 +107,16 @@ function bidActionToast(state, entry, decl) {
   if (!entry) return null
   const who = nameOf(state, entry.playerId)
   if (entry.action === 'declare') {
-    return { text: `${who} bemondta: ${entry.label}`, kind: 'contract' }
+    return { text: `${said(state, entry.playerId, 'bemondta', 'Bemondtad')}: ${entry.label}`, kind: 'contract' }
   }
   if (entry.action === 'pass') {
-    return { text: `${who} passzolt`, kind: 'pass' }
+    return { text: said(state, entry.playerId, 'passzolt', 'Passzoltál'), kind: 'pass' }
   }
   if (entry.action === 'rob') {
-    return { text: `${who} felvette a talont`, kind: 'contract' }
+    return { text: said(state, entry.playerId, 'felvette a talont', 'Felvetted a talont'), kind: 'contract' }
   }
   if (entry.action === 'kontra' && entry.components?.length) {
-    const individual = decl && isIndividualKontra(decl)
-    const comps = entry.components
-      .map((lane) => (individual ? `${componentLabel(decl.scoring[0])} (${nameOf(state, lane)})` : componentLabel(lane)))
-      .join(', ')
+    const comps = laneLabels(decl, entry.components)
     return { text: `${who} — kontra: ${comps}`, kind: 'kontra' }
   }
   return null
@@ -237,7 +247,7 @@ function gameReducer(state, action) {
         trumpSuit: action.declaration?.trumpSuit || null,
         ...announce(
           state,
-          `${nameOf(state, action.declarerId)} bemondta: ${declarationLabel(action.declaration)}`,
+          `${said(state, action.declarerId, 'bemondta', 'Bemondtad')}: ${declarationLabel(action.declaration)}`,
           'contract',
         ),
       }
@@ -258,7 +268,7 @@ function gameReducer(state, action) {
         announcedMarriages: action.announcedMarriages,
         marriagesByPlayer: { ...state.marriagesByPlayer, [state.declarerId]: action.announcedMarriages },
         ...(action.announcedMarriages?.length
-          ? announce(state, `${nameOf(state, state.declarerId)} jelentett: ${marriageText(action.announcedMarriages)}`, 'marriage')
+          ? announce(state, `${said(state, state.declarerId, 'jelentett', 'Jelentettél')}: ${marriageText(action.announcedMarriages)}`, 'marriage')
           : {}),
       }
 
@@ -267,7 +277,7 @@ function gameReducer(state, action) {
         ...state,
         marriagesByPlayer: { ...state.marriagesByPlayer, [action.playerId]: action.marriages },
         ...(action.marriages?.length
-          ? announce(state, `${nameOf(state, action.playerId)} jelentett: ${marriageText(action.marriages)}`, 'marriage')
+          ? announce(state, `${said(state, action.playerId, 'jelentett', 'Jelentettél')}: ${marriageText(action.marriages)}`, 'marriage')
           : {}),
       }
 
@@ -320,12 +330,7 @@ function gameReducer(state, action) {
       if (raised.length) {
         // Name by step (Kontra/Rekontra/…), not the multiplier.
         const step = action.kontra?.[raised[0]]?.step || 1
-        // Individual-kontra lanes are defender ids — label them by the contract +
-        // which defender's line it is; otherwise by component.
-        const individual = isIndividualKontra(state.declaration)
-        const comps = raised.map((lane) => (individual
-          ? `${componentLabel(state.declaration.scoring[0])} (${nameOf(state, lane)})`
-          : componentLabel(lane))).join(', ')
+        const comps = laneLabels(state.declaration, raised)
         toast = announce(state, `${nameOf(state, action.byId)} — ${kontraLevelName(2 ** step)}: ${comps}`, 'kontra')
       }
       return { ...state, kontra: action.kontra, ...toast }

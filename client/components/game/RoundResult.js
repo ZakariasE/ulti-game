@@ -76,7 +76,8 @@ export default function RoundResult({ roomCode }) {
               <tr key={c.key}>
                 <td>
                   {c.label}{c.hozam ? ' (hozám)' : ''}
-                  {c.individual && c.perDefender && (
+                  {/* Equal lines = a normal kontra (shown in Tét); list per-defender only when they differ. */}
+                  {c.individual && c.perDefender && new Set(c.perDefender.map((d) => d.level)).size > 1 && (
                     <span className={styles.hu}>
                       {' '}— egyéni kontra: {c.perDefender.map((d) => {
                         const nm = players.find((p) => p.id === d.id)?.name || '?'

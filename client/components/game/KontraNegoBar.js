@@ -20,7 +20,7 @@ export default function KontraNegoBar({ roomCode }) {
   const myParty = amDeclarer ? 'declarer' : 'defenders'
   const nameOf = (id) => (id === myPlayerId ? 'Te' : (players.find((p) => p.id === id)?.name || '?'))
   const individual = isIndividualKontra(declaration)
-  const laneLabel = (lane) => (individual
+  const laneLabel = (lane) => (individual && !kontra[lane]?.ellen
     ? `${componentLabel(declaration.scoring[0])} (${nameOf(lane)})`
     : componentLabel(lane))
 

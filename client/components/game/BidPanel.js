@@ -80,7 +80,9 @@ export default function BidPanel({ roomCode }) {
   const laneLabel = (lane) => (ELLEN_LABEL[lane]
     ? ELLEN_LABEL[lane]
     : individualBid
-      ? `${componentLabel(currentDecl.scoring[0])} (${lane === myPlayerId ? 'Te' : players.find((p) => p.id === lane)?.name || '?'})`
+      ? (lane === myPlayerId
+          ? componentLabel(currentDecl.scoring[0]) // my own line reads like a normal kontra
+          : `${componentLabel(currentDecl.scoring[0])} (${players.find((p) => p.id === lane)?.name || '?'})`)
       : componentLabel(lane))
   const staged = pendingBidKontra || []
   // Toggle a group of lanes together (a single lane, or the combined declarer rekontra).

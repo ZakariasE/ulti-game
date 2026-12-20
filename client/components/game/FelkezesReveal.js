@@ -20,7 +20,7 @@ export default function FelkezesReveal() {
 
   return (
     <div className={styles.wrap}>
-      <div className={styles.label}>Kötelező ulti — {name} eredeti 5 lapja</div>
+      <div className={styles.label}>Kötelező ulti — {felkezesReveal.playerId === myPlayerId ? 'eredeti 5 lapod' : `${name} eredeti 5 lapja`}</div>
       <div className={styles.cards}>
         {sorted.map((card) => (
           <CardComponent key={card.id} card={card} size="large" />

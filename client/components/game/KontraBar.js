@@ -17,15 +17,28 @@ export default function KontraBar() {
   // the single contract. Otherwise lanes are scoring components.
   const individual = isIndividualKontra(declaration)
   const nameOf = (id) => (id === myPlayerId ? 'Te' : (players.find((p) => p.id === id)?.name || '?'))
+  const contractLabel = individual ? componentLabel(declaration.scoring[0]) : null
+  // A defender's own line reads like a normal kontra (no name); the declarer sees
+  // names only when the two lines actually differ.
   const laneLabel = (lane) => (individual
-    ? `${componentLabel(declaration.scoring[0])} (${nameOf(lane)})`
+    ? (lane === myPlayerId ? contractLabel : `${contractLabel} (${nameOf(lane)})`)
     : componentLabel(lane))
 
   // Lanes to display: those above ×1 (kontra carried over from bidding lives in
   // play.kontra too), plus any declared ellen mondás (active from ×1).
-  const doubled = Object.entries(kontra || {}).filter(([, k]) => k.level > 1 || k.ellen)
+  let doubled = Object.entries(kontra || {}).filter(([, k]) => k.level > 1 || k.ellen)
+  // Individual kontra at the same level on every line = a normal kontra: one tag.
+  const sameLevel = (lanes) => new Set(lanes.map((l) => (kontra?.[l]?.level || 1))).size === 1
+  const lineIds = individual ? Object.keys(kontra || {}).filter((l) => !kontra[l].ellen) : []
+  if (individual && doubled.length > 1 && sameLevel(lineIds) && doubled.length === lineIds.length) {
+    doubled = [[lineIds[0], kontra[lineIds[0]], contractLabel]]
+  }
   const myTurn = currentTurnId === myPlayerId
   const options = myTurn ? (kontraOptions || []) : []
+  // Declarer answering both equal individual lines: one combined button.
+  const chips = (individual && options.length > 1 && sameLevel(options))
+    ? [{ key: 'combined', lanes: options, label: contractLabel, k: kontra[options[0]] }]
+    : options.map((lane) => ({ key: lane, lanes: [lane], label: laneLabel(lane), k: kontra[lane] }))
   // Ellen mondások I (a defender) may declare with my first card.
   const ellen = myTurn ? (ellenOptions || []) : []
 
@@ -41,9 +54,9 @@ export default function KontraBar() {
     <div className={styles.bar}>
       {doubled.length > 0 && (
         <span className={styles.levels}>
-          {doubled.map(([lane, k]) => (
+          {doubled.map(([lane, k, label]) => (
             <span key={lane} className={styles.levelTag}>
-              {laneLabel(lane)}{k.level > 1 ? ` ×${k.level}` : ''}
+              {label || (k.ellen ? componentLabel(lane) : laneLabel(lane))}{k.level > 1 ? ` ×${k.level}` : ''}
             </span>
           ))}
         </span>
@@ -67,19 +80,19 @@ export default function KontraBar() {
       )}
       {options.length > 0 && (
         <span className={styles.actions}>
-          {options.map((lane) => {
-            const on = pendingKontra.includes(lane)
+          {chips.map((chip) => {
+            const on = chip.lanes.every((l) => pendingKontra.includes(l))
             return (
               <button
-                key={lane}
+                key={chip.key}
                 className={`${styles.btn} ${on ? styles.btnOn : ''}`}
-                onClick={() => toggle(lane)}
+                onClick={() => chip.lanes.forEach((l) => { if (pendingKontra.includes(l) === on) toggle(l) })}
               >
-                {nextName(kontra[lane])} {laneLabel(lane)}
+                {nextName(chip.k)} {chip.k?.ellen ? componentLabel(chip.lanes[0]) : chip.label}
               </button>
             )
           })}
-          {options.length > 1 && (
+          {chips.length > 1 && (
             <button className={styles.btnAll} onClick={toggleAll}>
               {allStaged ? 'Mégse' : 'Összes kontra'}
             </button>
