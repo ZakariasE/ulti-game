@@ -263,7 +263,9 @@ normal Parti = 4, red = 8); a bid won in the reopened round is a **normal** bid.
      (2n passes), redeal and double the whole-hand value (`redealMultiplier`
      ×2, compounding; resets when a hand is actually played). The multiplier is
      applied **only at scoring** (shown as `×2 (dupla)` / `×4 (négyszeres)` / …
-     in the round-over breakdown) — it is **not** reflected in the bidding
+     in the round-over breakdown as its **own line item**: component rows show
+     their pre-redeal value, then a *Részösszeg* row and a `×N (dupla/…)` row with
+     the points the redeal added; the flat ulti bónusz follows, unmultiplied) — it is **not** reflected in the bidding
      display or rank, since it doubles every bid equally.
    - **Per-component bidding-kontra.** On your turn you may **pass**, **kontra any
      subset** of the standing bid's components, or **outbid**. A kontra here is

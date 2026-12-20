@@ -24,6 +24,16 @@ export default function RoundResult({ roomCode }) {
 
   const declarer = players.find((p) => p.id === roundResult.declarerId)
 
+  // The all-pass redeal multiplier is shown as its own line item: component rows
+  // display their value before it, then a subtotal + "×N (dupla/…)" row with the
+  // points it added. Flat bonuses (ulti_bonus) aren't redeal-multiplied, so they
+  // are listed after that line.
+  const comps = roundResult.components
+  const flatComps = comps.filter((c) => c.flat)
+  const scaledComps = comps.filter((c) => !c.flat)
+  const redealMult = Math.max(1, ...scaledComps.map((c) => c.redealMult || 1))
+  const preRedeal = (c) => (c.flat ? c.delta : c.delta / (c.redealMult || 1))
+
   function nextRound() {
     setClicked(true)
     emit('round:continue', { roomCode })
@@ -62,7 +72,7 @@ export default function RoundResult({ roomCode }) {
             <tr><th>Bemondás</th><th>Eredmény</th><th>Tét</th><th className={styles.numCol}>Érték</th></tr>
           </thead>
           <tbody>
-            {roundResult.components.map((c) => (
+            {(redealMult > 1 ? scaledComps : comps).map((c) => (
               <tr key={c.key}>
                 <td>
                   {c.label}{c.hozam ? ' (hozám)' : ''}
@@ -85,20 +95,47 @@ export default function RoundResult({ roomCode }) {
                       // Csendes doubles on a DEFEATED attempt, which can coincide with a
                       // declarer win (a defender's failed attempt) — so show ×2 (bukó)
                       // whenever the attempt failed, not only on a declarer loss.
-                      ? <>{c.basePoints}{c.attemptFailed ? ' ×2 (bukó)' : ''}{c.redealMult > 1 ? ` ×${c.redealMult} (${redealWord(c.redealMult)})` : ''}</>
+                      ? <>{c.basePoints}{c.attemptFailed ? ' ×2 (bukó)' : ''}</>
                       : c.ellen
                         // Ellen mondás: the loss-doubling (ellen ulti) applies when the
                         // DEFENSE fails (= declarer wins), so key the bukó on defenseWon.
-                        ? <>{c.basePoints}{c.kontraLevel > 1 ? ` ×${c.kontraLevel}` : ''}{c.mult > 1 ? ` ×${c.mult}` : ''}{c.redealMult > 1 ? ` ×${c.redealMult} (${redealWord(c.redealMult)})` : ''}{!c.defenseWon && c.lossMult > 1 ? ` ×${c.lossMult} (bukó)` : ''}</>
-                        : <>{c.basePoints}{c.kontraLevel > 1 ? ` ×${c.kontraLevel}` : ''}{c.hundred ? ' ×2 (100)' : ''}{c.mult > 1 ? ` ×${c.mult}` : ''}{c.redealMult > 1 ? ` ×${c.redealMult} (${redealWord(c.redealMult)})` : ''}{!c.won && c.lossMult > 1 ? ` ×${c.lossMult} (bukó)` : ''}</>}
+                        ? <>{c.basePoints}{c.kontraLevel > 1 ? ` ×${c.kontraLevel}` : ''}{c.mult > 1 ? ` ×${c.mult}` : ''}{!c.defenseWon && c.lossMult > 1 ? ` ×${c.lossMult} (bukó)` : ''}</>
+                        : <>{c.basePoints}{c.kontraLevel > 1 ? ` ×${c.kontraLevel}` : ''}{c.hundred ? ' ×2 (100)' : ''}{c.mult > 1 ? ` ×${c.mult}` : ''}{!c.won && c.lossMult > 1 ? ` ×${c.lossMult} (bukó)` : ''}</>}
                 </td>
-                <td className={`${styles.numCol} ${c.delta >= 0 ? styles.pos : styles.neg}`}>
-                  {c.delta >= 0 ? '+' : ''}{c.delta}
+                <td className={`${styles.numCol} ${preRedeal(c) >= 0 ? styles.pos : styles.neg}`}>
+                  {preRedeal(c) >= 0 ? '+' : ''}{preRedeal(c)}
                 </td>
               </tr>
             ))}
           </tbody>
           <tfoot>
+            {redealMult > 1 && (() => {
+              // Redeal multiplier as its own line item: subtotal of the component
+              // values before the redeal, then the points the redeal added. Flat
+              // bonuses (not redeal-multiplied) follow after.
+              const sub = scaledComps.reduce((a, c) => a + preRedeal(c), 0)
+              const added = sub * (redealMult - 1)
+              return (
+                <>
+                  <tr className={styles.totalRow}>
+                    <td>Részösszeg</td><td></td><td></td>
+                    <td className={`${styles.numCol} ${sub >= 0 ? styles.pos : styles.neg}`}>{sub >= 0 ? '+' : ''}{sub}</td>
+                  </tr>
+                  <tr>
+                    <td>×{redealMult} ({redealWord(redealMult)})</td><td></td><td></td>
+                    <td className={`${styles.numCol} ${added >= 0 ? styles.pos : styles.neg}`}>{added >= 0 ? '+' : ''}{added}</td>
+                  </tr>
+                  {flatComps.map((c) => (
+                    <tr key={c.key}>
+                      <td>{c.label}</td>
+                      <td className={styles.win}>bónusz</td>
+                      <td>—</td>
+                      <td className={`${styles.numCol} ${c.delta >= 0 ? styles.pos : styles.neg}`}>{c.delta >= 0 ? '+' : ''}{c.delta}</td>
+                    </tr>
+                  ))}
+                </>
+              )
+            })()}
             {(() => {
               // Per-defender total (the sum of the Érték column) — NOT the pairwise
               // amount. The per-player table below shows the actual balance change.
