@@ -81,6 +81,20 @@ A bid is a **declaration**: a set of scoring components plus a **color** (Normal
 
 `applyConcede(state, id, hundred)` sets `play.conceded`/`conceded100`; `calculateRoundScore({ conceded, conceded100 })` forces every component lost (parti doubled only when `conceded100`) but still adds the `ulti_bonus`; `_markKotelezo` runs at hand end as usual. Server: `startConcede`/`respondConcede`/`decideConcede` in `GameState.js` (state on `play.concede`). Client: `ClaimBar` renders the whole negotiation (declarer confirm + defender rendben/csak-százzal vote + declarer rendben/lejátszom); `concede`/`concedeVote` staging in `GameContext`.
 
+**Nincs több ütés / Kimutattom (claim):** any time **between tricks** after trick 1
+(whoever leads next — even while the post-trick-1 kontra negotiation is open), the
+declarer may claim. Their hand is shown to the defenders; **both** must accept.
+Trump / no-trump-durchmars contracts: *Nincs több ütés* — every remaining card goes
+to the declarer (`applyClaimAll`, trump 7 placed last so an Ulti resolves). **Betli**:
+*Kimutattom* — the declarer takes no further trick, so the betli is won
+(`applyShowBetli`, synthetic tricks to a defender). Accepted → scored with the
+kontra levels reached so far; if the claim lands mid-negotiation, raises a defender
+already submitted are committed (`_flushKontraNego`). Refused → the hand is hidden
+again and play continues; no limit on retries. Card play is blocked while a claim is
+pending. `startClaim`/`respondClaim` (`play.claim = {kind:'all'|'betli', responses}`),
+`claim:start`/`claim:respond`, `claim:pending {kind}`; client `ClaimBar` (the finished
+trick stays on the table, so 3 cards in `currentTrick` also count as between tricks).
+
 **Quick félkez parti:** if the winning bid is a **pure Parti won in the 5-card félkez round** (only the parti component — no hozám / no teljes-kéz outbid, so `felkezesBid && scoring==['parti']`), the first trick is played and then, **if neither defender kontrázott the parti** (its kontra level is still 1, whether from bidding or the first trick's cards), the declarer **auto-wins the parti** and the round ends after that single trick. If either defender kontrázott, it plays out normally. `_isQuickPartiWin` (checked at trick 1 in `applyTrickEnd`) sets `play.quickPartiWin` → `calculateRoundScore({ forcePartiWon:true })`.
 
 **Combination rules:**

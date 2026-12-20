@@ -637,6 +637,7 @@ function applyPlayCard(state, playerId, cardId, announcedSuits) {
 
 function _playCardCore(state, playerId, cardId) {
   if (state.play.kontraNego) throw new Error('Kontra-egyeztetés folyamatban')
+  if (state.play.claim) throw new Error('Döntés folyamatban (nincs több ütés / kimutattom)')
   const player = state.players.find((p) => p.id === playerId)
   if (!player) throw new Error('Player not in game')
 
@@ -1019,16 +1020,40 @@ function _isBetliContract(decl) {
   return decl.scoring.some((k) => BETLI_CONTRACTS.has(k))
 }
 
-// The declarer offers to take every remaining trick. Both defenders must agree.
+// The declarer offers to end the hand between tricks; both defenders must agree.
+//   • kind 'all'   — "nincs több ütés": the declarer takes every remaining trick.
+//   • kind 'betli' — "kimutattom" (Betli): the declarer takes no further trick.
+// Allowed any time between tricks after the first, even while the post-trick-1
+// kontra negotiation is open (see _flushKontraNego).
 function startClaim(state, playerId) {
   if (state.phase !== 'PLAYING') throw new Error('Not in play')
   if (playerId !== state.play.declarerId) throw new Error('Only the declarer can claim')
   if (!state.play.openingLeadDone) throw new Error('Play has not started')
   if (state.play.currentTrick.cards.length !== 0) throw new Error('Finish the current trick first')
+  if (state.play.trickCount < 1) throw new Error('Play the first trick first')
   if (state.play.trickCount >= 10) throw new Error('No tricks left')
-  if (_isBetliContract(state.play.declaration)) throw new Error('Cannot claim in a Betli')
-  state.play.claim = { responses: {} }
-  return { hand: state.hands[playerId], defenderIds: state.play.defenderIds }
+  if (state.play.claim) throw new Error('A claim is already pending')
+  if (state.play.concede) throw new Error('Bedobás folyamatban')
+  const kind = _isBetliContract(state.play.declaration) ? 'betli' : 'all'
+  state.play.claim = { kind, responses: {} }
+  return { kind, hand: state.hands[playerId], defenderIds: state.play.defenderIds }
+}
+
+// A claim accepted mid kontra-negotiation ends the hand with the kontra levels
+// reached so far. Raises a defender already submitted this round (still waiting
+// on the other defender) are committed — accepting the claim counts as the other
+// defender's "mehet". Nothing is pending on the declarer's turn.
+function _flushKontraNego(state) {
+  const nego = state.play.kontraNego
+  if (!nego) return
+  if (nego.turn === 'defenders') {
+    const union = []
+    for (const id of state.play.defenderIds) {
+      for (const l of (nego.acted[id] || [])) if (!union.includes(l)) union.push(l)
+    }
+    if (union.length) _applyNegoRaises(state, union, 'defenders')
+  }
+  _closeKontraNego(state)
 }
 
 function respondClaim(state, playerId, agree) {
@@ -1041,8 +1066,30 @@ function respondClaim(state, playerId, agree) {
   }
   const allAgreed = state.play.defenderIds.every((id) => state.play.claim.responses[id] === true)
   if (!allAgreed) return { pending: true }
+  const kind = state.play.claim.kind
   state.play.claim = null
-  return { accepted: true, ...applyClaimAll(state) }
+  _flushKontraNego(state)
+  return { accepted: true, kind, ...(kind === 'betli' ? applyShowBetli(state) : applyClaimAll(state)) }
+}
+
+// "Kimutattom" (Betli): the declarer shows they can take no more tricks. Every
+// remaining card goes into synthetic tricks won by a defender, so the betli is
+// won (declarer took no trick) and per-defender kontra scores as usual.
+function applyShowBetli(state) {
+  const declarerId = state.play.declarerId
+  const winnerId = state.play.defenderIds[0]
+  const order = [declarerId, ...state.play.defenderIds]
+  const hands = order.map((id) => [...state.hands[id]])
+  const n = Math.max(...hands.map((h) => h.length))
+  for (let i = 0; i < n; i++) {
+    const cards = []
+    order.forEach((id, oi) => { if (hands[oi][i]) cards.push({ playerId: id, card: hands[oi][i] }) })
+    state.play.completedTricks.push({ winnerId, cards, points: countTrickPoints(cards, null) })
+  }
+  state.play.trickCount = 10
+  state.players.forEach((p) => { state.hands[p.id] = [] })
+  state.play.currentTrick = { ledSuit: null, leaderSeat: 0, cards: [] }
+  return applyRoundEnd(state)
 }
 
 // Award every remaining trick to the declarer and end the round. Remaining cards

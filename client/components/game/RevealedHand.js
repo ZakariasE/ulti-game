@@ -7,7 +7,7 @@ import styles from '../../styles/RevealedHand.module.css'
 
 export default function RevealedHand() {
   const { state } = useGame()
-  const { revealedHand, declaration, declarerId, players } = state
+  const { revealedHand, declaration, declarerId, players, claim } = state
 
   const sorted = useMemo(
     () => (revealedHand ? sortHand(revealedHand, declarationMode(declaration)) : []),
@@ -19,7 +19,7 @@ export default function RevealedHand() {
 
   return (
     <div className={styles.wrap}>
-      <div className={styles.label}>{declarerName} lapjai (terített)</div>
+      <div className={styles.label}>{declarerName} lapjai ({claim?.kind === 'betli' ? 'kimutattom' : 'nincs több ütés'})</div>
       <div className={styles.cards}>
         {sorted.map((card) => (
           <CardComponent key={card.id} card={card} size="large" />

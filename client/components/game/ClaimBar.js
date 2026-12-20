@@ -7,6 +7,9 @@ const BETLI = new Set(['betli', 'heart_betli', 'open_betli'])
 
 // "Nincs több ütés": the declarer claims all remaining tricks; both defenders
 // must agree, then the round ends immediately with the declarer winning.
+// "Kimutattom" (Betli): the same flow, but the declarer shows they take no more
+// tricks — accepted, the betli is won. Offered any time between tricks (even
+// during the post-trick-1 kontra negotiation); the hand is hidden on refusal.
 // "Bedobom": the declarer throws in.
 //   • Parti-less contracts concede immediately as a loss.
 //   • Parti contracts open a negotiation (no card is played): each defender
@@ -78,7 +81,9 @@ export default function ClaimBar({ roomCode }) {
     }
     return (
       <div className={`${styles.bar} ${styles.vote}`}>
-        <span>A felvevő az összes maradék ütést kéri (nincs több ütés). Elfogadod?</span>
+        <span>{claim.kind === 'betli'
+          ? 'A felvevő kimutatta: nem visz több ütést (kimutattom). Elfogadod?'
+          : 'A felvevő az összes maradék ütést kéri (nincs több ütés). Elfogadod?'}</span>
         <button
           className={`${styles.yes} ${claimVote === 'yes' ? styles.chosen : ''} ${claimVote === 'no' ? styles.dim : ''}`}
           disabled={!!claimVote}
@@ -105,9 +110,12 @@ export default function ClaimBar({ roomCode }) {
   // Only the declarer has controls beyond this point.
   if (!amDeclarer) return null
 
-  // The declarer may offer the claim between tricks (not in a Betli).
-  const canOffer = !declaration.scoring.some((k) => BETLI.has(k)) &&
-    currentTrick.length === 0 && completedTricks.length >= 1 && completedTricks.length < 10
+  // The declarer may offer the claim between tricks. The finished trick's 3
+  // cards stay on the table until the next lead, so a full trick counts as
+  // "between tricks" too.
+  const isBetli = declaration.scoring.some((k) => BETLI.has(k))
+  const betweenTricks = currentTrick.length === 0 || currentTrick.length === 3
+  const canOffer = betweenTricks && completedTricks.length >= 1 && completedTricks.length < 10
 
   // Bedobás is available any time the declarer is at play (even before the
   // opening lead). Parti contracts open the negotiation — BUT only once play has
@@ -127,7 +135,7 @@ export default function ClaimBar({ roomCode }) {
   return (
     <div className={styles.bar}>
       {canOffer && (
-        <button className={styles.claim} onClick={() => emit('claim:start', { roomCode })}>Nincs több ütés</button>
+        <button className={styles.claim} onClick={() => emit('claim:start', { roomCode })}>{isBetli ? 'Kimutattom' : 'Nincs több ütés'}</button>
       )}
       {confirming ? (
         <>

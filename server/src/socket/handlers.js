@@ -197,9 +197,9 @@ function registerHandlers(io, socket) {
   socket.on('claim:start', ({ roomCode }) => {
     try {
       const state = rooms.getRoom(roomCode)
-      const { hand } = startClaim(state, socket.id)
+      const { hand, kind } = startClaim(state, socket.id)
       io.to(roomCode).emit('declarer:revealed', { declarerId: socket.id, hand })
-      io.to(roomCode).emit('claim:pending', { declarerId: socket.id })
+      io.to(roomCode).emit('claim:pending', { declarerId: socket.id, kind })
     } catch (err) {
       socket.emit('game:error', { message: err.message })
     }

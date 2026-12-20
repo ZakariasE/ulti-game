@@ -408,7 +408,7 @@ function gameReducer(state, action) {
       return { ...state, felkezesReveal: action.cards ? { playerId: action.playerId, cards: action.cards } : null }
 
     case 'CLAIM_PENDING':
-      return { ...state, claim: { declarerId: action.declarerId }, claimVote: null }
+      return { ...state, claim: { declarerId: action.declarerId, kind: action.kind || 'all' }, claimVote: null }
 
     case 'SET_CLAIM_VOTE':
       return { ...state, claimVote: action.vote }
