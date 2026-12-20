@@ -263,11 +263,13 @@ function calculateRoundScore({ declaration, declarerId, defenderIds,
   //     won" — ellen ulti fails, and ellen négy ász wins only if the defense had
   //     already captured all four aces before the claim.
   if (kontra.ellen_ulti || kontra.ellen_negy_asz) {
-    const felkMult = felkezesBid ? 4 : 1
     const redealMult = redealMultiplier
     const addEllen = (laneKey, baseComp, defenseWon, lossMult, label) => {
       const k = kontra[laneKey]
       if (!k || !k.ellen) return
+      // ×4 only when the ellen mondás itself was said in the félkez 5-card round;
+      // one declared in teljes kéz is ×1 even if the bid was won in félkez.
+      const felkMult = (felkezesBid && k.felkez) ? 4 : 1
       const base = componentBasePoints(baseComp, declaration.color) // 4, or 8 red
       const level = k.level || 1
       const unit = base * 2 * felkMult * level * redealMult // ellen = ×2 base

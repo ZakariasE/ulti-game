@@ -134,8 +134,13 @@ kontra applies (it was never declared).
 
 Each component can be doubled **independently**. In teljes kéz (10-card play) the
 timing is:
-- **Initial kontra (×2):** a **defender** may Kontra a component as they play their
-  **1st** card (still card-timed — `eligibleKontra`/`applyKontra`, gated to `step===0`).
+- **Card-timed next step (×2):** each lane's **next** kontra step in teljes kéz is made
+  on the **1st card of whichever side is due** — a fresh lane: the defenders' Kontra;
+  a chain carried from the félkez bidding: the next step (e.g. after a félkez kontra the
+  declarer may Rekontra on the **opening lead**; after a félkez rekontra the defenders
+  may Szubkontra on their 1st card). Only **one** card-timed step per lane
+  (`playRaised` flag); a lane the due side lets pass stays **frozen**.
+  `eligibleKontra`/`applyKontra`/`_cardKontraDue`.
 - **Escalation (rekontra, szubkontra, …):** decided in a **post-trick-1
   negotiation**, NOT by card timing. After the first trick, before the second
   begins, the **declarer** may Rekontra any subset (or say **Mehet**); then the
@@ -143,8 +148,9 @@ timing is:
   alternates until a side says Mehet, at which point **kontra is locked for the
   rest of the hand** and trick 2 begins. State: `play.kontraNego = { turn, acted }`
   and `play.kontraLocked`; `respondKontraNego`/`kontraNegoOptions`/`kontraNegoPending`
-  in `GameState.js`; the negotiation only opens if some lane was actually kontrázott
-  (in trick 1 or seeded from bidding). Card play is blocked while it is open.
+  in `GameState.js`; the negotiation only covers lanes raised (or ellen declared)
+  card-timed in this play (`playRaised`), and opens only if there is one. Card play is
+  blocked while it is open.
   Client: `KontraNegoBar` + `kontra:nego` socket event (`{ lanes }`, empty = Mehet).
 
 You may kontra all components or just individual ones.
@@ -206,8 +212,9 @@ card in teljes). They live in the same per-lane kontra maps (`bidding.kontra` /
   trick with the trump 7; ellen négy ász if the two defenders **combined** capture
   all four aces in tricks. Scored **declarer-vs-BOTH-defenders** uniformly (feeds
   `declarerRaw`, so buli tracks it exactly like csendes ulti — no side-ledger).
-- **Value:** **2× the normal component** — ulti 4→8, négy ász 4→8 (×2 red; ×4 in
-  félkez → 32/8). The 2× is baked into the scoring base at kontra level 1; the
+- **Value:** **2× the normal component** — ulti 4→8, négy ász 4→8 (×2 red; ×4
+  **only if the ellen itself was said in the félkez 5-card round** → 32/8 — lane flag
+  `felkez`; one declared in teljes kéz is ×1 even when the bid was won in félkez). The 2× is baked into the scoring base at kontra level 1; the
   `level` then escalates through the same ladder. A **failed ellen ulti loss-doubles**
   (the defense pays the declarer 2×, like a lost declared ulti); **ellen négy ász
   does not**.

@@ -37,14 +37,13 @@ export function isIndividualKontra(decl) {
 }
 
 // Post-trick-1 negotiation: the kontra lanes `party`/`playerId` may raise now — a
-// level>1 lane whose last raise came from the OTHER side (a defender may raise only
-// their own lane in an individual-kontra contract). Mirror of server _negoDueLanes.
+// lane raised card-timed in this play (`playRaised`) whose last raise came from the
+// OTHER side (a defender may raise only their own lane in an individual-kontra
+// contract). Mirror of server _negoDueLanes.
 export function kontraNegoLanesFor(declaration, kontra, party, playerId) {
   const individual = isIndividualKontra(declaration)
   return Object.entries(kontra || {}).filter(([lane, k]) => {
-    // Ellen lanes are active from level 1 (owned by defenders); ordinary lanes only
-    // once kontrázott (level > 1).
-    if (!(k.ellen || k.level > 1)) return false
+    if (!k.playRaised) return false
     if (party === 'declarer') return k.lastParty === 'defenders'
     if (k.lastParty !== 'declarer') return false
     if (individual && lane !== playerId) return false

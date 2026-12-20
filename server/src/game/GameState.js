@@ -505,7 +505,7 @@ function _startPlay(state, declarerId, declaration) {
   // continues in play (post-trick-1 negotiation).
   for (const lane of ELLEN_LANES) {
     const bk = state.bidding.kontra && state.bidding.kontra[lane]
-    if (bk) kontra[lane] = { level: bk.level, step: bk.step || 0, lastParty: bk.lastParty, ellen: true }
+    if (bk) kontra[lane] = { level: bk.level, step: bk.step || 0, lastParty: bk.lastParty, ellen: true, felkez: true }
   }
 
   const cardsPlayed = {}
@@ -1185,18 +1185,9 @@ function decideConcede(state, playerId, playOn) {
 }
 
 // ── Kontra (per component, tied to card-play timing) ───────────────────────────
-
 // Each kontra state is { level (scoring multiplier), step (escalation count),
-// lastParty }. `step` (not the multiplier) drives timing/naming, since a 5-card
-// kontra is ×4 and a teljes-kéz kontra is ×2 — so level ≠ 2^step in general.
-// After `step` escalations, the NEXT is raised by:
-//   defenders when step is even, on their (step/2 + 1)-th card
-//   declarer  when step is odd,  on their ((step+1)/2 + 1)-th card
-function _kontraExpectation(step) {
-  const d = step || 0
-  if (d % 2 === 0) return { party: 'defenders', cardNum: d / 2 + 1 }
-  return { party: 'declarer', cardNum: (d + 1) / 2 + 1 }
-}
+// lastParty, playRaised? }. `step` (not the multiplier) drives naming, since a
+// 5-card kontra is ×4 and a teljes-kéz kontra is ×2 — level ≠ 2^step in general.
 
 // In an individual-kontra contract a defender may only escalate their OWN lane;
 // the declarer may answer any lane. Component lanes (uniform) have no such rule.
@@ -1228,23 +1219,21 @@ function applyKontra(state, playerId, lanes) {
     // create at level 1 (2× base applied at scoring), owned by the defenders.
     if (ELLEN_LANES.has(lane) && !state.play.kontra[lane]) {
       if (!ellenOK.has(lane)) throw new Error('Ezt az ellen mondást most nem mondhatod')
-      state.play.kontra[lane] = { level: 1, step: 0, lastParty: 'defenders', ellen: true }
+      // Declared in teljes kéz → no félkez ×4 at scoring (no `felkez` flag).
+      state.play.kontra[lane] = { level: 1, step: 0, lastParty: 'defenders', ellen: true, playRaised: true }
       raised.push(lane)
       continue
     }
     const k = state.play.kontra[lane]
     if (!k) throw new Error(`Not part of this declaration: ${lane}`)
-    // Card-timed kontra is the defenders' INITIAL kontra only (step 0); escalation
-    // is handled by the post-trick-1 negotiation.
-    if ((k.step || 0) !== 0) throw new Error('A rekontra a leosztás kontra-egyeztetésén dől el')
-    const exp = _kontraExpectation(0)
-    if (exp.party !== party) throw new Error('Not your side to double this now')
-    if (exp.cardNum !== myCardNum) throw new Error('Not the right moment to double')
-    if (k.lastParty === party) throw new Error('Waiting for the other side')
-    if (!_playLaneOk(state, playerId, lane, party)) throw new Error('Csak a saját kontrádat léptetheted')
+    // Card-timed: only the lane's next step, on the due side's 1st card; further
+    // escalation is the post-trick-1 negotiation.
+    if (myCardNum !== 1) throw new Error('Not the right moment to double')
+    if (!_cardKontraDue(state, playerId, lane, party)) throw new Error('Ezt most nem kontrázhatod')
     k.level *= 2 // teljes kéz (10 cards): a play kontra doubles
     k.step = (k.step || 0) + 1
     k.lastParty = party
+    k.playRaised = true
     raised.push(lane)
   }
   return { raised, kontra: state.play.kontra }
@@ -1264,9 +1253,9 @@ function applyKontra(state, playerId, lanes) {
 function _negoDueLanes(state, party, playerId) {
   const individual = isIndividualKontra(state.play.declaration)
   return Object.entries(state.play.kontra).filter(([lane, k]) => {
-    // Ellen lanes are "active" from level 1 (owned by the defenders); ordinary
-    // lanes only once they have been kontrázott (level > 1).
-    if (!(k.ellen || k.level > 1)) return false
+    // Only lanes raised (or ellen declared) card-timed in this teljes play carry
+    // into the negotiation; a carried-over lane the due side let pass stays frozen.
+    if (!k.playRaised) return false
     if (party === 'declarer') return k.lastParty === 'defenders'
     if (k.lastParty !== 'declarer') return false
     if (individual && lane !== playerId) return false
@@ -1278,7 +1267,7 @@ function _negoDueLanes(state, party, playerId) {
 // whichever side is due (declarer first when any lane awaits their rekontra).
 function _openKontraNego(state) {
   const lanes = Object.values(state.play.kontra)
-  const active = (k) => k.ellen || (k.level || 1) > 1
+  const active = (k) => !!k.playRaised
   if (!lanes.some(active)) return false
   const declarerDue = lanes.some((k) => active(k) && k.lastParty === 'defenders')
   const defendersDue = lanes.some((k) => active(k) && k.lastParty === 'declarer')
@@ -1389,18 +1378,22 @@ function eligibleKontra(state, playerId) {
   if (!player || player.seatIndex !== expectedSeat) return []
   const party = playerId === state.play.declarerId ? 'declarer' : 'defenders'
   const myCardNum = state.play.cardsPlayed[playerId] + 1
-  // Only the defenders' INITIAL kontra happens during card play (their 1st card,
-  // step 0). Every escalation — rekontra, szubkontra, … — is decided in the
-  // post-trick-1 negotiation instead (see kontraNego), not by card timing.
-  return Object.entries(state.play.kontra)
-    .filter(([lane, k]) => {
-      if (k.ellen) return false // ellen lanes are declared/escalated separately
-      if ((k.step || 0) !== 0) return false
-      const exp = _kontraExpectation(0)
-      return exp.party === party && exp.cardNum === myCardNum && k.lastParty !== party &&
-        _playLaneOk(state, playerId, lane, party)
-    })
-    .map(([lane]) => lane)
+  if (myCardNum !== 1) return []
+  return Object.keys(state.play.kontra).filter((lane) => _cardKontraDue(state, playerId, lane, party))
+}
+
+// Teljes kéz: the NEXT kontra step of each lane (kontra, or — for a chain carried
+// over from the félkez bidding — rekontra / szubkontra / …) is made card-timed, on
+// the 1st card of whichever side is due (defenders on a fresh lane or after a
+// declarer raise; the declarer — on the opening lead — after a defender raise).
+// Only one card-timed step per lane (`playRaised`); everything after it is the
+// post-trick-1 negotiation. A lane the due side lets pass stays frozen.
+function _cardKontraDue(state, playerId, lane, party) {
+  const k = state.play.kontra[lane]
+  if (!k || k.playRaised) return false
+  if (k.ellen && !k.lastParty) return false
+  const due = k.lastParty === 'defenders' ? 'declarer' : 'defenders'
+  return due === party && _playLaneOk(state, playerId, lane, party)
 }
 
 // Ellen mondások a defender may DECLARE right now during play: on their first card
