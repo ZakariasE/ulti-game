@@ -3,7 +3,7 @@ const { getLegalPlays, determineTrickWinner, countTrickPoints } = require('./rul
 const {
   getInitialBidderSeat, getNextBidderSeat, fewerComponents,
   buildDeclaration, simpleDeclaration, noTrumpDeclaration, declarationLabel,
-  expandDeclaration, effectiveRankValue, isIndividualKontra,
+  expandDeclaration, effectiveRankValue, isIndividualKontra, canOutbidTeljes,
 } = require('./bidding')
 const { calculateRoundScore } = require('./scoring')
 
@@ -217,6 +217,7 @@ function applyBidDiscard(state, playerId, cardIds, hozam, hozamOpen) {
     state.bidding.phase = 'ROB_OFFER'
     state.bidding.consecutivePasses = 0
     state.bidding.currentBidderSeat = getNextBidderSeat(player.seatIndex, state.players.length)
+    if (!_outbidPossible(state)) return _resolveBidding(state)
     return { reopened: true }
   }
   state.bidding.phase = 'DECLARE'
@@ -298,7 +299,18 @@ function applyDeclare(state, playerId, payload) {
 
   state.bidding.currentBidderSeat = getNextBidderSeat(player.seatIndex, state.players.length)
   state.bidding.phase = felkezesRound ? 'BID' : 'ROB_OFFER'
+  // Teljes-kéz round: if nothing can out-rank this bid, skip the pass round.
+  if (!felkezesRound && !_outbidPossible(state)) return { revealed, ..._resolveBidding(state) }
   return { revealed }
+}
+
+// Teljes-kéz (normal) round only — no bidding kontra there, so once no declaration
+// can beat the standing bid, the remaining rob/pass turns (incl. the high bidder's
+// own last turn) are pointless and bidding closes.
+function _outbidPossible(state) {
+  const cur = state.bidding.currentHighBid
+  if (!cur) return true
+  return canOutbidTeljes(cur.declaration, _felkezFactor(cur.round), state.bidding.kontra, state.options.fourAces)
 }
 
 function applyRob(state, playerId) {

@@ -189,6 +189,32 @@ function fewerComponents(next, current) {
   return next.scoring.length < current.scoring.length
 }
 
+// Every declaration that can be bid in a normal (teljes kéz, ×1) round.
+function _allTeljesDeclarations(fourAces) {
+  const out = [simpleDeclaration('normal'), simpleDeclaration('red')]
+  const pool = CHOOSABLE.filter((c) => fourAces || c !== 'four_aces')
+  for (let mask = 1; mask < (1 << pool.length); mask++) {
+    const comps = pool.filter((_, i) => mask & (1 << i))
+    if (comps.includes('forty_hundred') && comps.includes('twenty_hundred')) continue
+    for (const color of ['normal', 'red']) {
+      out.push(buildDeclaration(comps, color))
+      if (comps.includes('durchmars')) out.push(buildDeclaration(comps, color, undefined, { open: true }))
+    }
+  }
+  for (const key of Object.keys(NO_TRUMP_CONTRACTS)) out.push(noTrumpDeclaration(key))
+  return out
+}
+
+// Can ANY teljes-kéz declaration still out-rank the standing bid (incl. its félkez
+// factor and kontra)? If not, the remaining rob/pass turns are pointless.
+function canOutbidTeljes(current, curFelk, kontra, fourAces) {
+  const curVal = effectiveRankValue(current, curFelk, kontra)
+  return _allTeljesDeclarations(fourAces).some((d) => {
+    const v = effectiveRankValue(d, 1)
+    return v > curVal || (v === curVal && fewerComponents(d, current))
+  })
+}
+
 function isHigherDeclaration(next, current) {
   const dv = rankValue(next) - rankValue(current)
   if (dv !== 0) return dv > 0
@@ -235,6 +261,7 @@ module.exports = {
   rankValue,
   fewerComponents,
   isHigherDeclaration,
+  canOutbidTeljes,
   declarationLabel,
   getInitialBidderSeat,
   getNextBidderSeat,

@@ -45,9 +45,9 @@ Eight ranks per suit: Ász (Ace), Király (King), Felső (Over), Alsó (Under), 
 1. The player to the dealer's right is dealt **12 cards** (their 10 + the 2-card talon).
 2. That player **must discard 2** (forming a new face-down talon) and **declare an opening contract** (at least Simple).
 3. Going anticlockwise, each other player may **pass**, or **"rob"** — pick up the 2-card talon, then in one step choose the 2 to discard **and** declare a **higher** contract.
-4. Bidding ends only when **all three players pass in succession** after the last bid. The high bidder gets a final turn to rob their **own** talon and raise; if they pass too, bidding closes.
+4. Bidding ends only when **all three players pass in succession** after the last bid — **unless no higher bid is possible**: in a teljes-kéz (normal) round, once no declaration can out-rank the standing bid (incl. its félkez ×4 and kontra), bidding closes immediately (`canOutbidTeljes` in `bidding.js`, `_outbidPossible`). The félkez 5-card round still goes round (kontra is possible there). The high bidder gets a final turn to rob their **own** talon and raise; if they pass too, bidding closes.
 5. The highest bidder is the **declarer**; the other two are **defenders**.
-6. The final talon on the table counts toward the **defenders'** card points when scoring (its Aces/Tens go to the defense).
+6. The final talon on the table counts toward the **defenders'** card points when scoring (its Aces/Tens go to the defense). The declarer (who put it down) can view it during play (`talon:info` → `TalonPeek`).
 
 ### Declarations = bundles of components
 

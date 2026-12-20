@@ -80,6 +80,8 @@ function registerHandlers(io, socket) {
     try {
       const state = rooms.getRoom(roomCode)
       const res = applyDeclare(state, socket.id, payload)
+      // No higher bid possible (teljes kéz) → bidding closed straight away.
+      if (res && res.biddingComplete) return _announceResolved(io, roomCode, state, res)
       io.to(roomCode).emit('bid:state', { ...biddingSnapshot(state), handCounts: handCounts(state) })
       if (res && res.revealed) {
         io.to(roomCode).emit('felkezes:reveal', state.felkezesReveal)
