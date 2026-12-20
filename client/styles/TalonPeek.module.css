@@ -1,0 +1,26 @@
+.wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.toggle {
+  background: rgba(0, 0, 0, 0.25);
+  border: 1px dashed rgba(255, 255, 255, 0.35);
+  border-radius: 8px;
+  color: #f5d76e;
+  font-size: 12px;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+
+.toggle:hover {
+  background: rgba(0, 0, 0, 0.4);
+}
+
+.cards {
+  display: flex;
+  gap: 4px;
+}

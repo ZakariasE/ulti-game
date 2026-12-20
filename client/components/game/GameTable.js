@@ -16,6 +16,7 @@ import KontraBar from './KontraBar'
 import KontraNegoBar from './KontraNegoBar'
 import MarriageBar from './MarriageBar'
 import ClaimBar from './ClaimBar'
+import TalonPeek from './TalonPeek'
 import RevealedHand from './RevealedHand'
 import FelkezesReveal from './FelkezesReveal'
 import Announcements from './Announcements'
@@ -123,6 +124,7 @@ export default function GameTable({ roomCode }) {
       <KontraNegoBar roomCode={roomCode} />
       <MarriageBar />
       <ClaimBar roomCode={roomCode} />
+      <TalonPeek />
       <RevealedHand />
       <FelkezesReveal />
 

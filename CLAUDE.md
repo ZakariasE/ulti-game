@@ -155,7 +155,11 @@ timing is:
 
 You may kontra all components or just individual ones.
 
-**Individual (per-defender) kontra.** For **Betli** (all iterations) and the
+**Individual (per-defender) kontra** — when both defenders' lines stand at the
+same level it looks and acts like a **normal kontra** everywhere in the UI (one
+combined declarer button, one level tag, banners without per-defender names, no
+"egyéni kontra" note in the score report); names appear only when the lines differ.
+For **Betli** (all iterations) and the
 **no-trump Durchmars** (plain + terített) kontra is **per defender**: each
 defender kontras on their **own line** (they cannot kontra for each other), the
 declarer may answer each line separately, and the two lines score independently

@@ -67,6 +67,7 @@ const initialState = {
   marriagesByPlayer: {}, // playerId -> [{suit,value}]
   needsOpeningLead: false,
   revealedHand: null,
+  myTalon: null, // declarer only: the 2 talon cards they put down (viewable in play)
   revealedHands: null, // terített: { playerId -> [cards] } all hands, updated as cards are played
   felkezesReveal: null, // { playerId, cards } — required-ulti 5-card reveal
   claim: null, // { declarerId } while a "nincs több ütés" claim awaits defender votes
@@ -145,6 +146,7 @@ function resetForNewRound(state) {
     marriagesByPlayer: {},
     needsOpeningLead: false,
     revealedHand: null,
+    myTalon: null,
     revealedHands: null,
     felkezesReveal: null,
     claim: null,
@@ -400,6 +402,9 @@ function gameReducer(state, action) {
 
     case 'DECLARER_REVEALED':
       return { ...state, revealedHand: action.hand }
+
+    case 'TALON_INFO':
+      return { ...state, myTalon: action.cards || null }
 
     case 'HANDS_REVEALED':
       return { ...state, revealedHands: action.hands || null }

@@ -362,6 +362,8 @@ function _announceResolved(io, roomCode, state, result) {
     declaration: publicDeclaration(result.declaration),
     felkezesBid: !!state.play.felkezesBid, // drives the play info-bar stake (×4)
   })
+  // The declarer put the final talon down — let them look at it during play.
+  io.to(result.declarerId).emit('talon:info', { cards: state.talon })
   const decl = state.play.declaration
   io.to(result.declarerId).emit('opening:info', {
     needTrump: !decl.isNoTrump && decl.color === 'normal',

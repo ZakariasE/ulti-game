@@ -32,6 +32,7 @@ export default function GamePage() {
       'bid:state':         (d) => dispatch({ type: 'BID_STATE', ...d }),
       'felkezes:redeal':   (d) => dispatch({ type: 'FELKEZES_REDEAL', ...d }),
       'bid:resolved':      (d) => dispatch({ type: 'BID_RESOLVED', ...d }),
+      'talon:info':        (d) => dispatch({ type: 'TALON_INFO', cards: d.cards }),
       'declarer:trump':    (d) => dispatch({ type: 'DECLARER_TRUMP', ...d }),
       'declarer:marriages':(d) => dispatch({ type: 'DECLARER_MARRIAGES', ...d }),
       'marriage:announced':(d) => dispatch({ type: 'MARRIAGE_ANNOUNCED', ...d }),
