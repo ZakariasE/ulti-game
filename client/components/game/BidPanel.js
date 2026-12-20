@@ -49,9 +49,8 @@ export default function BidPanel({ roomCode }) {
   const myFelk = biddingMode === 'felkezes' ? 4 : 1
   // The standing bid's value includes any per-component kontra carried from the
   // félkez round (bkontra), so the displayed worth reflects the real stake.
-  const curKontrázva = Object.values(bkontra).some((k) => (k?.level || 1) > 1)
   const highBidText = currentDecl
-    ? `${declarationLabel(currentDecl)} (${bidTotalValue(currentDecl, curFelk, 1, bkontra)}${curKontrázva ? ', kontrázva' : ''}) — ${players.find((p) => p.id === currentHighBid.playerId)?.name || '?'}`
+    ? `${declarationLabel(currentDecl)} (${bidTotalValue(currentDecl, curFelk, 1, bkontra)}) — ${players.find((p) => p.id === currentHighBid.playerId)?.name || '?'}`
     : null
 
   // Per-lane bidding kontra (félkezes 5-card round only): the lanes of the
