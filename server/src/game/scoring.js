@@ -267,9 +267,11 @@ function calculateRoundScore({ declaration, declarerId, defenderIds,
     const addEllen = (laneKey, baseComp, defenseWon, lossMult, label) => {
       const k = kontra[laneKey]
       if (!k || !k.ellen) return
-      // ×4 only when the ellen mondás itself was said in the félkez 5-card round;
-      // one declared in teljes kéz is ×1 even if the bid was won in félkez.
-      const felkMult = (felkezesBid && k.felkez) ? 4 : 1
+      // An ellen is worth 2× what the declarer would get for saying that component
+      // at the same moment: said in the félkez 5-card round → ×4 (like a félkez
+      // component); said in teljes kéz against a félkez bid → ×2 (like a hozámondás
+      // add-on); against a teljes-kéz bid → ×1.
+      const felkMult = !felkezesBid ? 1 : (k.felkez ? 4 : 2)
       const base = componentBasePoints(baseComp, declaration.color) // 4, or 8 red
       const level = k.level || 1
       const unit = base * 2 * felkMult * level * redealMult // ellen = ×2 base

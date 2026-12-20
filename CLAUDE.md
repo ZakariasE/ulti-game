@@ -216,9 +216,10 @@ card in teljes). They live in the same per-lane kontra maps (`bidding.kontra` /
   trick with the trump 7; ellen négy ász if the two defenders **combined** capture
   all four aces in tricks. Scored **declarer-vs-BOTH-defenders** uniformly (feeds
   `declarerRaw`, so buli tracks it exactly like csendes ulti — no side-ledger).
-- **Value:** **2× the normal component** — ulti 4→8, négy ász 4→8 (×2 red; ×4
-  **only if the ellen itself was said in the félkez 5-card round** → 32/8 — lane flag
-  `felkez`; one declared in teljes kéz is ×1 even when the bid was won in félkez). The 2× is baked into the scoring base at kontra level 1; the
+- **Value:** **2× what the declarer would get for saying that component at the same
+  moment** (×2 red): said in the **félkez 5-card round** → ×4 like a félkez component
+  (32 / red 64; lane flag `felkez`); said in **teljes kéz against a félkez bid** → ×2
+  like a hozámondás add-on (16 / red 32); against a **teljes-kéz bid** → 8 / red 16. The 2× is baked into the scoring base at kontra level 1; the
   `level` then escalates through the same ladder. A **failed ellen ulti loss-doubles**
   (the defense pays the declarer 2×, like a lost declared ulti); **ellen négy ász
   does not**.
