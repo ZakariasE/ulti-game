@@ -66,3 +66,25 @@
 .pos { color: #2ecc71; font-weight: 700; }
 .neg { color: #e74c3c; font-weight: 700; }
 .zero { color: #777; }
+
+/* ── Buli receipt ─────────────────────────────────────────────── */
+.top { z-index: 300; }
+.receipt { width: min(560px, 100%); }
+.receiptTable td, .receiptTable th { border-right: 1px solid rgba(255, 255, 255, 0.08); }
+.cell {
+  display: table-cell;
+  position: relative;
+  text-align: center !important;
+  min-width: 70px;
+  font-variant-numeric: tabular-nums;
+}
+.mark {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 11px;
+  font-weight: 700;
+  color: #f5d76e;
+}
+.sumRow td { border-top: 2px solid rgba(255, 255, 255, 0.3); font-weight: 700; }

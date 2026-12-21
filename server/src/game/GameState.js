@@ -796,6 +796,8 @@ function applyRoundEnd(state) {
 
   const declarerId = state.play.declarerId
   const buliOn = state.options.buli.on && state.buli
+  // Kötelező credit before this hand — to mark which hand satisfied a saying.
+  const kotBefore = buliOn ? JSON.parse(JSON.stringify(state.buli.kotelezo || {})) : null
   if (buliOn) {
     // Buli: track ONLY the declarer's own RAW points (one unit, not the pairwise
     // ×2 — the pairwise expansion is done at Elszámolás). declarerRaw already
@@ -824,7 +826,7 @@ function applyRoundEnd(state) {
 
   state.roundResult = result
   state.phase = 'SCORING'
-  _logHand(state, result, buliOn)
+  _logHand(state, result, buliOn, kotBefore)
 
   // The buli ends when the planned hand count is reached, OR (kötelező games) as
   // soon as every player has satisfied BOTH required sayings — _markKotelezo above
@@ -1031,8 +1033,18 @@ function commitBuliSettlement(state) {
 // Append this hand to the points history: contract, each saying's result, each
 // player's point change and the running totals afterwards. Buli tracks only the
 // declarer's raw points (the standing); otherwise the pairwise deltas.
-function _logHand(state, result, buliOn) {
+function _logHand(state, result, buliOn, kotBefore) {
   if (!state.history) state.history = []
+  // Required sayings first satisfied in this hand: { pid: 'U' | 'B' | 'UB' }.
+  const kotelezo = {}
+  if (buliOn && state.options.kotelezo.on && kotBefore) {
+    for (const p of state.players) {
+      const was = kotBefore[p.id] || {}
+      const now = state.buli.kotelezo[p.id] || {}
+      const mark = (now.ulti && !was.ulti ? 'U' : '') + (now.betli && !was.betli ? 'B' : '')
+      if (mark) kotelezo[p.id] = mark
+    }
+  }
   const play = state.play
   const declarerId = play.declarerId
   const changes = buliOn ? { [declarerId]: result.declarerRaw || 0 } : { ...result.deltas }
@@ -1051,6 +1063,7 @@ function _logHand(state, result, buliOn) {
       won: !!c.won, ellen: !!c.ellen, kontra: c.kontraLevel || 1, delta: c.delta,
     })),
     changes,
+    kotelezo,
     totals: { ...(buliOn ? state.declaredScores : state.scores) },
   })
 }

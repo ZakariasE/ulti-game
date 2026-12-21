@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { useGame } from '../../context/GameContext'
 import { useSocket } from '../../context/SocketContext'
 import styles from '../../styles/RoundResult.module.css'
+import BuliReceipt from './BuliReceipt'
 
 // Shown when a buli ends: per-player buli points, kötelező penalties, premium,
 // and running declaredScores. Offers the next buli (needs all players to agree,
@@ -11,6 +12,7 @@ export default function BuliResult({ roomCode, onElszamolas }) {
   const { emit } = useSocket()
   const { phase, buli, players, declaredScores, readyState } = state
   const [clicked, setClicked] = useState(false)
+  const [showReceipt, setShowReceipt] = useState(false)
 
   // Reset the latch whenever a fresh buli result arrives.
   useEffect(() => { setClicked(false) }, [buli?.result])
@@ -61,6 +63,10 @@ export default function BuliResult({ roomCode, onElszamolas }) {
             {onElszamolas && <button className={styles.btn} onClick={onElszamolas}>Elszámolás</button>}
           </div>
         )}
+        <div style={{ display: 'flex', justifyContent: 'center', marginTop: '8px' }}>
+          <button className={styles.btn} onClick={() => setShowReceipt(true)}>Nyugta</button>
+        </div>
+        {showReceipt && <BuliReceipt buliIndex={r.index} onClose={() => setShowReceipt(false)} />}
       </div>
     </div>
   )
