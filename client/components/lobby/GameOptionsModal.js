@@ -2,9 +2,10 @@ import { useState } from 'react'
 import styles from '../../styles/GameOptionsModal.module.css'
 
 const DEFAULTS = {
-  felkezes: false,
+  felkezes: true,
   fourAces: true,
-  buli: { on: false, handsPerBuli: 18, premium: 50},
+  redealDouble: true, // all-pass redeal: dupla (×2, ×4, ×8…) vs tripla (×3, ×5, ×7, ×11…)
+  buli: { on: true, handsPerBuli: 18, premium: 50},
   kotelezo: { on: true, ultiPenalty: 220, betliPenalty: 110 },
   stake: 1,
 }
@@ -13,6 +14,7 @@ const DEFAULTS = {
 export default function GameOptionsModal({ onConfirm, onCancel }) {
   const [felkezes, setFelkezes] = useState(DEFAULTS.felkezes)
   const [fourAces, setFourAces] = useState(DEFAULTS.fourAces)
+  const [redealDouble, setRedealDouble] = useState(DEFAULTS.redealDouble)
   const [buliOn, setBuliOn] = useState(DEFAULTS.buli.on)
   const [handsPerBuli, setHandsPerBuli] = useState(DEFAULTS.buli.handsPerBuli)
   const [premium, setPremium] = useState(DEFAULTS.buli.premium)
@@ -27,6 +29,7 @@ export default function GameOptionsModal({ onConfirm, onCancel }) {
     onConfirm({
       felkezes,
       fourAces,
+      redealDouble,
       buli: { on: buliOn, handsPerBuli: Number(handsPerBuli) || 6, premium: Number(premium) || 0 },
       kotelezo: {
         on: kotelezoAvailable && kotelezoOn,
@@ -51,6 +54,15 @@ export default function GameOptionsModal({ onConfirm, onCancel }) {
 
         <div className={styles.block}>
           <Toggle on={felkezes} set={setFelkezes} label="Félkezes (5 lap, 4× érték)" />
+          {felkezes && (
+            <div className={styles.fields}>
+              <Toggle
+                on={redealDouble}
+                set={setRedealDouble}
+                label={redealDouble ? 'Újraosztás: dupla (×2, ×4, ×8…)' : 'Újraosztás: tripla (×3, ×5, ×7, ×11…)'}
+              />
+            </div>
+          )}
         </div>
 
         <div className={styles.block}>

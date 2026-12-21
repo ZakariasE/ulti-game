@@ -17,6 +17,9 @@ function normalizeOptions(options = {}) {
   return {
     felkezes: !!o.felkezes,
     fourAces: o.fourAces !== false, // Négy ász bemondás available (default on)
+    // Redeal multiplier series: true = dupla (×2, ×4, ×8, …), false = tripla —
+    // odd primes (×3, ×5, ×7, ×11, …). Default dupla.
+    redealDouble: o.redealDouble !== false,
     buli: {
       on: !!buli.on,
       handsPerBuli: Number(buli.handsPerBuli) > 0 ? Math.floor(Number(buli.handsPerBuli)) : 18,
@@ -41,7 +44,8 @@ function createGameState(roomCode, players = [], options = {}) {
     hands: {},
     talon: [],
     reserve: [], // félkezes: cards held back for the second deal
-    redealMultiplier: 1, // félkezes: ×2 per all-pass redeal (compounds within a hand)
+    redealMultiplier: 1, // félkezes: all-pass redeal multiplier (see _redealMultiplierFor)
+    redealCount: 0, // all-pass redeals so far this hand
     felkezesReveal: null, // { playerId, cards } — required-ulti 5-card reveal during bidding
     bidding: null,
     play: null,
@@ -461,7 +465,8 @@ function applyBiddingKontra(state, playerId, lanes) {
 // Félkezes: everyone passed twice with no bid → redeal, whole-hand value ×2
 // (compounds). The dealer/first bidder are unchanged.
 function _redealFelkezes(state) {
-  state.redealMultiplier *= 2
+  state.redealCount = (state.redealCount || 0) + 1
+  state.redealMultiplier = _redealMultiplierFor(state.redealCount, state.options.redealDouble)
   applyDeal(state)
   return { redeal: true, multiplier: state.redealMultiplier }
 }
@@ -1434,12 +1439,29 @@ function eligibleEllen(state, playerId) {
   return _availableEllenLanes(state.play.declaration, state.play.kontra)
 }
 
+// k-th redeal multiplier: dupla → 2^k (2, 4, 8, …); tripla → k-th odd prime
+// (3, 5, 7, 11, 13, …).
+function _redealMultiplierFor(k, double) {
+  if (k <= 0) return 1
+  if (double) return 2 ** k
+  let n = 1
+  let found = 0
+  while (found < k) {
+    n += 2
+    let prime = true
+    for (let d = 3; d * d <= n; d += 2) if (n % d === 0) { prime = false; break }
+    if (prime) found++
+  }
+  return n
+}
+
 function prepareNextRound(state) {
   state.round++
   state.dealerIndex = (state.dealerIndex + 1) % state.players.length
   state.talon = []
   state.reserve = []
   state.redealMultiplier = 1
+  state.redealCount = 0
   state.felkezesReveal = null
   state.felkezesFives = null
   state.talonInHand = null

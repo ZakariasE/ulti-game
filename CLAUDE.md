@@ -269,12 +269,14 @@ card in teljes). They live in the same per-lane kontra maps (`bidding.kontra` /
 
 When a room is **created**, the host picks options in a modal (`GameOptionsModal`).
 They are normalized in `createGameState` and stored on `state.options`
-(`felkezes`, `buli:{on,handsPerBuli,premium}`, `kotelezo:{on,ultiPenalty,betliPenalty}`,
+(`felkezes`, `redealDouble`, `buli:{on,handsPerBuli,premium}`, `kotelezo:{on,ultiPenalty,betliPenalty}`,
 `stake`), echoed to all clients, and shown in the waiting room. All four toggles
 are independent, except **Kötelező** is only selectable when Félkezes **and** Buli
-are both on. Defaults: Félkezes off; Buli off, 18 hands/buli, premium 50; Kötelező
-on (Ulti 220 / Betli-40-100 110); stake 1. Base (non-house-rule) play is unchanged
-when everything is off.
+are both on. Lobby defaults (client `GameOptionsModal`): Félkezes **on** (redeal
+dupla); Buli **on**, 18 hands/buli, premium 50; Kötelező **on** (Ulti 220 /
+Betli-40-100 110); stake 1. (Server `normalizeOptions` still treats a missing
+flag as off, so tests passing `{}` get the base game.) Base (non-house-rule) play
+is unchanged when everything is off.
 
 ### Félkezes ("half-hand")
 
@@ -287,8 +289,11 @@ normal Parti = 4, red = 8); a bid won in the reopened round is a **normal** bid.
    - **Named trump:** in Félkezes every trump goal names its concrete suit
      (Makk/Zöld/Tök/Piros) **at declaration** — no hidden trump. Piros = red (×2).
    - **Pre-bid redeal:** if the bidding goes **two full go-arounds with no bid**
-     (2n passes), redeal and double the whole-hand value (`redealMultiplier`
-     ×2, compounding; resets when a hand is actually played). The multiplier is
+     (2n passes), redeal and multiply the whole-hand value. The k-th redeal sets
+     `redealMultiplier` to **2^k** (dupla: ×2, ×4, ×8…) or, with the lobby
+     **tripla** option (`options.redealDouble=false`), the **k-th odd prime**
+     (×3, ×5, ×7, ×11…) — `_redealMultiplierFor`, `state.redealCount`; resets when a
+     hand is actually played. The multiplier is
      applied **only at scoring** (shown as `×2 (dupla)` / `×4 (négyszeres)` / …
      in the round-over breakdown as its **own line item**: component rows show
      their pre-redeal value, then a *Részösszeg* row and a `×N (dupla/…)` row with

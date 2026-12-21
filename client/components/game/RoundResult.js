@@ -5,7 +5,12 @@ import styles from '../../styles/RoundResult.module.css'
 
 // Hungarian word for a redeal multiplier (all-pass félkez redeals double the
 // whole hand's final score — applied only here, never in the bid's rank).
-const REDEAL_WORDS = { 2: 'dupla', 4: 'négyszeres', 8: 'nyolcszoros', 16: 'tizenhatszoros', 32: 'harminckétszeres' }
+const REDEAL_WORDS = {
+  2: 'dupla', 4: 'négyszeres', 8: 'nyolcszoros', 16: 'tizenhatszoros', 32: 'harminckétszeres',
+  // tripla series (odd primes)
+  3: 'tripla', 5: 'ötszörös', 7: 'hétszeres', 11: 'tizenegyszeres', 13: 'tizenháromszoros',
+  17: 'tizenhétszeres', 19: 'tizenkilencszeres', 23: 'huszonháromszoros',
+}
 const redealWord = (n) => REDEAL_WORDS[n] || `${n}-szeres`
 
 export default function RoundResult({ roomCode }) {
