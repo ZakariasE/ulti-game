@@ -45,7 +45,14 @@ export default function GameTable({ roomCode }) {
   }
 
   const me = players.find((p) => p.id === myPlayerId)
-  const opponents = players.filter((p) => p.id !== myPlayerId)
+  // Opponents in table order, clockwise from me: play goes anticlockwise, so the
+  // previous player (seat − 1) sits on my left and the next player (seat + 1) on
+  // my right.
+  const n = players.length
+  const seatOf = (offset) => players.find((p) => me && p.seatIndex === (me.seatIndex + offset + n) % n)
+  const opponents = me
+    ? [seatOf(-1), seatOf(1)].filter(Boolean)
+    : players.filter((p) => p.id !== myPlayerId)
   const declarerPlayer = declarerId ? players.find((p) => p.id === declarerId) : null
 
   // My side: the declarer plays alone; the two defenders are partners. You can
