@@ -1143,6 +1143,17 @@ function applyClaimAll(state) {
 function applyConcede(state, playerId, hundred) {
   if (state.phase !== 'PLAYING') throw new Error('Not in play')
   if (playerId !== state.play.declarerId) throw new Error('Only the declarer can concede')
+  // Bedobás before any card is played comes with an automatic kontra: every one
+  // of the declarer's lanes gets one extra doubling on top of its current level
+  // (ellen lanes are the defense's own sayings and are left alone).
+  if (!state.play.openingLeadDone) {
+    for (const k of Object.values(state.play.kontra)) {
+      if (k.ellen) continue
+      k.level *= 2
+      k.step = (k.step || 0) + 1
+      k.lastParty = 'defenders'
+    }
+  }
   state.play.conceded = true
   state.play.conceded100 = !!hundred
   return applyRoundEnd(state)
