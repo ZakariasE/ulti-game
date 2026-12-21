@@ -80,6 +80,17 @@ A bid is a **declaration**: a set of scoring components plus a **color** (Normal
   2. Each defender answers **rendben** (`ok`) or **csak százzal** (`hundred`) via `concede:respond {choice}` → `respondConcede`. Independent per defender (client keeps a local `concedeVote`, like the claim vote); resolves only once both have answered.
   3. If **both** said `ok` → plain concede (`applyConcede(hundred:false)`). If **either** said `hundred` → `stage:'declarer'` (`concede:pending {stage:'declarer'}`) and the declarer decides via `concede:decide {playOn}` → `decideConcede`: **Rendben** (`playOn:false`) → concede with 100 (`applyConcede(hundred:true)` → `conceded100`, parti paid as if defenders reached 100); **Lejátszom** (`playOn:true`) → `play.concede=null`, `concede:cancelled` broadcast, **play continues as if nothing happened**.
 
+**Ellen ulti on a bedobás:** if an ellen ulti is declared, *Bedobom* always opens
+the negotiation (any contract, even before the first card). Defenders may also
+answer **csak ellen ultival** (or *százzal és ellen ultival* when both apply). After
+a plain **rendben** concede the ellen ulti is **void** (not paid); if demanded and the
+declarer accepts, it is paid as a defense win; *lejátszom* plays on. Ellen négy ász is
+still paid on any concede. `_concedeOptions` → `play.concede = { stage, responses,
+options:{hundred,ellen}, demands }`; `respondConcede` choice `ok|hundred|ellen|both`;
+`applyConcede(state, id, hundred, ellenUlti)` → `play.concededEllenUlti` →
+`calculateRoundScore({ concededEllenUlti })`. The client always sends `concede:start`;
+the server decides whether to negotiate (`concede:pending` carries `options`/`demands`).
+
 `applyConcede(state, id, hundred)` sets `play.conceded`/`conceded100`; `calculateRoundScore({ conceded, conceded100 })` forces every component lost (parti doubled only when `conceded100`) but still adds the `ulti_bonus`; `_markKotelezo` runs at hand end as usual. Server: `startConcede`/`respondConcede`/`decideConcede` in `GameState.js` (state on `play.concede`). Client: `ClaimBar` renders the whole negotiation (declarer confirm + defender rendben/csak-százzal vote + declarer rendben/lejátszom); `concede`/`concedeVote` staging in `GameContext`.
 
 **Nincs több ütés / Kimutattom (claim):** any time **between tricks** after trick 1
@@ -228,8 +239,9 @@ card in teljes). They live in the same per-lane kontra maps (`bidding.kontra` /
   event is captured by the ellen_ulti row, so the automatic csendes row is
   suppressed). An ellen mondás also disables the quick-félkez-parti shortcut (it
   must play out).
-- **Termination:** on a **concede (bedobás)** the defenders **win** both mondások
-  (at whatever kontra level was reached). On a **claim (nincs több ütés)** the
+- **Termination:** on a **concede (bedobás)** the defenders **win** ellen négy ász;
+  ellen ulti only if they demanded it (*csak ellen ultival*) and the declarer
+  accepted — after a plain *rendben* it is void (see Bedobás). On a **claim (nincs több ütés)** the
   declarer sweeps every remaining trick/card, so ellen ulti **fails** and ellen
   négy ász **wins only if the defense had already captured all four aces** before
   the claim — this falls out of the normal card evaluation (`applyClaimAll` fills

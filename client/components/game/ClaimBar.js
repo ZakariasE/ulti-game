@@ -30,42 +30,47 @@ export default function ClaimBar({ roomCode }) {
 
   // ── Bedobás negotiation (parti contracts) ──────────────────────────────────
   if (concede) {
+    const opts = concede.options || { hundred: true, ellen: false }
     if (concede.stage === 'defenders') {
       if (amDeclarer) {
         return <div className={styles.bar}><span className={styles.waiting}>Várakozás az ellenfelek válaszára…</span></div>
       }
       const vote = (v) => {
         dispatch({ type: 'SET_CONCEDE_VOTE', vote: v })
-        emit('concede:respond', { roomCode, choice: v === 'hundred' ? 'hundred' : 'ok' })
+        emit('concede:respond', { roomCode, choice: v })
       }
+      // Rendben, plus one button per demand the defenders may make (and a combined
+      // one when both apply).
+      const choices = [['ok', 'Rendben', styles.yes]]
+      if (opts.hundred) choices.push(['hundred', 'Csak százzal', styles.no])
+      if (opts.ellen) choices.push(['ellen', 'Csak ellen ultival', styles.no])
+      if (opts.hundred && opts.ellen) choices.push(['both', 'Százzal és ellen ultival', styles.no])
       return (
         <div className={`${styles.bar} ${styles.vote}`}>
           <span>A felvevő bedobná a kezet. Elfogadod?</span>
-          <button
-            className={`${styles.yes} ${concedeVote === 'ok' ? styles.chosen : ''} ${concedeVote === 'hundred' ? styles.dim : ''}`}
-            disabled={!!concedeVote}
-            onClick={() => vote('ok')}
-          >
-            {concedeVote === 'ok' ? '✓ Rendben' : 'Rendben'}
-          </button>
-          <button
-            className={`${styles.no} ${concedeVote === 'hundred' ? styles.chosen : ''} ${concedeVote === 'ok' ? styles.dim : ''}`}
-            disabled={!!concedeVote}
-            onClick={() => vote('hundred')}
-          >
-            {concedeVote === 'hundred' ? '✓ Csak százzal' : 'Csak százzal'}
-          </button>
+          {choices.map(([v, label, cls]) => (
+            <button
+              key={v}
+              className={`${cls} ${concedeVote === v ? styles.chosen : ''} ${concedeVote && concedeVote !== v ? styles.dim : ''}`}
+              disabled={!!concedeVote}
+              onClick={() => vote(v)}
+            >
+              {concedeVote === v ? `✓ ${label}` : label}
+            </button>
+          ))}
           {concedeVote && <span className={styles.waiting}>a másik játékosra várunk…</span>}
         </div>
       )
     }
 
-    // stage === 'declarer': at least one defender demanded százzal.
+    // stage === 'declarer': at least one defender made a demand.
     if (amDeclarer) {
+      const d = concede.demands || { hundred: true }
+      const what = d.hundred && d.ellen ? 'százzal és ellen ultival' : d.ellen ? 'ellen ultival' : 'százzal'
       return (
         <div className={styles.bar}>
-          <span className={styles.confirm}>Az egyik ellenfél csak százzal fogadja el. Rendben, vagy lejátszod?</span>
-          <button className={styles.no} onClick={() => emit('concede:decide', { roomCode, playOn: false })}>Rendben (százzal)</button>
+          <span className={styles.confirm}>Az ellenfelek csak {what} fogadják el. Rendben, vagy lejátszod?</span>
+          <button className={styles.no} onClick={() => emit('concede:decide', { roomCode, playOn: false })}>Rendben ({what})</button>
           <button className={styles.cancel} onClick={() => emit('concede:decide', { roomCode, playOn: true })}>Lejátszom</button>
         </div>
       )
@@ -123,14 +128,16 @@ export default function ClaimBar({ roomCode }) {
   // begun; before any card is played the declarer just throws in and loses (no
   // rendben / csak százzal cycle). Others always concede at once.
   const beforeAnyCard = completedTricks.length === 0 && currentTrick.length === 0
-  const negotiate = declaration.hasParti && !beforeAnyCard
+  // The server decides whether a negotiation is needed (parti once play has begun,
+  // or a declared ellen ulti); this only picks the confirm text.
+  const hasEllenUlti = !!state.kontra?.ellen_ulti?.ellen
+  const negotiate = (declaration.hasParti && !beforeAnyCard) || hasEllenUlti
   const startBedobas = () => {
-    if (negotiate) emit('concede:start', { roomCode })
-    else emit('play:concede', { roomCode, hundred: false })
+    emit('concede:start', { roomCode })
     setConfirming(false)
   }
   const confirmText = negotiate
-    ? 'Biztosan bedobod? Az ellenfelek döntenek, hogy százzal számoljon-e.'
+    ? 'Biztosan bedobod? Az ellenfelek dönthetnek a feltételekről.'
     : 'Biztosan bedobod? Elveszíted a leosztást.'
 
   return (

@@ -244,7 +244,7 @@ function registerHandlers(io, socket) {
         // Bedobás before any card was played — immediate loss, no negotiation.
         io.to(roomCode).emit('round:completed', _roundCompleted(state))
       } else {
-        io.to(roomCode).emit('concede:pending', { stage: res.stage, declarerId: socket.id })
+        io.to(roomCode).emit('concede:pending', { stage: res.stage, declarerId: socket.id, options: res.options })
       }
     } catch (err) {
       socket.emit('game:error', { message: err.message })
@@ -258,7 +258,10 @@ function registerHandlers(io, socket) {
       if (res.resolved) {
         io.to(roomCode).emit('round:completed', _roundCompleted(state))
       } else if (res.stage === 'declarer') {
-        io.to(roomCode).emit('concede:pending', { stage: 'declarer', declarerId: state.play.declarerId })
+        io.to(roomCode).emit('concede:pending', {
+          stage: 'declarer', declarerId: state.play.declarerId,
+          options: state.play.concede.options, demands: res.demands,
+        })
       }
     } catch (err) {
       socket.emit('game:error', { message: err.message })

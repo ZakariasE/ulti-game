@@ -92,7 +92,7 @@ function _csendesUlti({ declaration, declarerId, completedTricks, felkezesBid, r
 function calculateRoundScore({ declaration, declarerId, defenderIds,
                                completedTricks, talon, declarerPoints, kontra = {}, marriages = {},
                                felkezesBid = false, redealMultiplier = 1, ultiBonus = 0,
-                               conceded = false, conceded100 = false, forcePartiWon = false }) {
+                               conceded = false, conceded100 = false, concededEllenUlti = false, forcePartiWon = false }) {
   const trumpSuit = declaration.trumpSuit
   const announced = marriages[declarerId] || [] // declarer's own (for 40-100 / 20-100)
 
@@ -292,7 +292,9 @@ function calculateRoundScore({ declaration, declarerId, defenderIds,
     if (conceded) {
       // Declarer threw in → the defenders win their ellen mondások (at whatever
       // kontra level was reached before the concede).
-      addEllen('ellen_ulti', 'ulti', true, 2, 'Ellen ulti')
+      // Ellen ulti only if the defense demanded it and the declarer accepted
+      // ("csak ellen ultival"); after a plain "rendben" concede it is void.
+      if (concededEllenUlti) addEllen('ellen_ulti', 'ulti', true, 2, 'Ellen ulti')
       addEllen('ellen_negy_asz', 'four_aces', true, 1, 'Ellen négy ász')
     } else if (completedTricks.length === 10) {
       // Ellen ulti: the defense wins the last trick with the trump 7.

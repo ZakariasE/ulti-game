@@ -446,7 +446,11 @@ function gameReducer(state, action) {
     case 'CONCEDE_PENDING':
       return {
         ...state,
-        concede: { stage: action.stage, declarerId: action.declarerId },
+        concede: {
+          stage: action.stage, declarerId: action.declarerId,
+          options: action.options || { hundred: true, ellen: false }, // what defenders may demand
+          demands: action.demands || null, // declarer stage: what was demanded
+        },
         // reset my vote when a fresh defender round opens; keep it once we move on
         concedeVote: action.stage === 'defenders' ? null : state.concedeVote,
       }
