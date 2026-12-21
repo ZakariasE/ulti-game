@@ -27,11 +27,11 @@ function registerAccountHandlers(io, socket) {
   })
 
   // The signed-in player's statistics / one game's details.
-  socket.on('profile:get', async (_payload, ack) => {
+  socket.on('profile:get', async (payload, ack) => {
     if (typeof ack !== 'function') return
     if (!socket.data.user) return ack({ error: 'Jelentkezz be a profilodhoz' })
     try {
-      ack({ user: socket.data.user, ...(await profile.getProfile(socket.data.user.id)) })
+      ack({ user: socket.data.user, ...(await profile.getProfile(socket.data.user.id, payload && payload.currency)) })
     } catch (err) {
       ack({ error: _msg(err) })
     }

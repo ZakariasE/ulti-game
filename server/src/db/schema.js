@@ -49,6 +49,7 @@ CREATE INDEX IF NOT EXISTS hands_game ON hands(game_id);
 -- Full replay of the hand (trimmed JSON, v1 — see _buildReplay in GameState.js).
 ALTER TABLE hands ADD COLUMN IF NOT EXISTS replay JSONB;
 
+
 CREATE TABLE IF NOT EXISTS results (
   id      SERIAL PRIMARY KEY,
   game_id INT NOT NULL REFERENCES games(id) ON DELETE CASCADE,
@@ -79,6 +80,18 @@ CREATE TABLE IF NOT EXISTS pair_results (
 );
 CREATE INDEX IF NOT EXISTS pair_payee ON pair_results(payee_user);
 CREATE INDEX IF NOT EXISTS pair_payer ON pair_results(payer_user);
+
+-- Stake currency (per game) and the exchange-rate day each money row was
+-- recorded on (fx_rates: units per 1 EUR, ECB daily reference rates).
+CREATE TABLE IF NOT EXISTS fx_rates (
+  day   DATE PRIMARY KEY,
+  rates JSONB NOT NULL
+);
+ALTER TABLE games ADD COLUMN IF NOT EXISTS currency TEXT NOT NULL DEFAULT 'HUF';
+ALTER TABLE results ADD COLUMN IF NOT EXISTS currency TEXT NOT NULL DEFAULT 'HUF';
+ALTER TABLE results ADD COLUMN IF NOT EXISTS fx_day DATE;
+ALTER TABLE pair_results ADD COLUMN IF NOT EXISTS currency TEXT NOT NULL DEFAULT 'HUF';
+ALTER TABLE pair_results ADD COLUMN IF NOT EXISTS fx_day DATE;
 `
 
 module.exports = { SCHEMA }

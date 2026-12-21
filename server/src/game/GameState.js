@@ -1,3 +1,4 @@
+const { normalizeCurrency } = require('./currency')
 const { createDeck, shuffle, deal, dealFelkezes } = require('./deck')
 const { getLegalPlays, determineTrickWinner, countTrickPoints } = require('./rules')
 const {
@@ -32,6 +33,7 @@ function normalizeOptions(options = {}) {
       betliPenalty: Number.isFinite(Number(kotelezo.betliPenalty)) ? Number(kotelezo.betliPenalty) : 110,
     },
     stake: Number.isFinite(Number(o.stake)) ? Number(o.stake) : 1,
+    currency: normalizeCurrency(o.currency),
   }
 }
 

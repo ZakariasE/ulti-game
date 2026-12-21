@@ -10,6 +10,7 @@
 // Data is copied synchronously (the game state keeps changing); the writes are
 // queued per game so the game row always exists before its results.
 const db = require('../db')
+const fx = require('./fx')
 
 const queues = new WeakMap() // state → promise chain
 
@@ -46,6 +47,7 @@ function _gameInfo(state) {
     roomCode: state.roomCode,
     options: JSON.parse(JSON.stringify(state.options)),
     stake: Number(state.options.stake) || 0,
+    currency: fx.normalizeCurrency(state.options.currency),
     buli: !!state.options.buli.on,
     players: state.players.map((p) => ({ id: p.id, name: p.name, userId: p.userId || null, seat: p.seatIndex })),
   }
@@ -134,12 +136,15 @@ function _withReplay(state, entry) {
 }
 
 async function _write(state, game, unit) {
+  // The rate day this money is valued at (null if no rate is known yet).
+  const rates = await fx.currentRates().catch(() => null)
+  const fxDay = rates ? rates.day : null
   const gameId = await db.tx(async (q) => {
     let gameId = state._dbGameId
     if (!gameId) {
       const { rows } = await q(
-        'INSERT INTO games (room_code, options, n_players, stake, buli) VALUES ($1, $2, $3, $4, $5) RETURNING id',
-        [game.roomCode, JSON.stringify(game.options), game.players.length, game.stake, game.buli],
+        'INSERT INTO games (room_code, options, n_players, stake, buli, currency) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id',
+        [game.roomCode, JSON.stringify(game.options), game.players.length, game.stake, game.buli, game.currency],
       )
       gameId = rows[0].id
       for (const p of game.players) {
@@ -152,12 +157,12 @@ async function _write(state, game, unit) {
         [gameId, h.buliIndex, h.n, h.declarerId, h.contract, JSON.stringify(h), replay ? JSON.stringify(replay) : null])
     }
     for (const r of unit.results) {
-      await q('INSERT INTO results (game_id, unit, unit_no, pid, user_id, points, money, detail) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)',
-        [gameId, unit.kind, unit.no, r.pid, userOf(game.players, r.pid), r.points, r.money, r.detail ? JSON.stringify(r.detail) : null])
+      await q('INSERT INTO results (game_id, unit, unit_no, pid, user_id, points, money, detail, currency, fx_day) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)',
+        [gameId, unit.kind, unit.no, r.pid, userOf(game.players, r.pid), r.points, r.money, r.detail ? JSON.stringify(r.detail) : null, game.currency, fxDay])
     }
     for (const p of unit.pairs) {
-      await q('INSERT INTO pair_results (game_id, unit, unit_no, payee_pid, payee_user, payer_pid, payer_user, points, money) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)',
-        [gameId, unit.kind, unit.no, p.payee, userOf(game.players, p.payee), p.payer, userOf(game.players, p.payer), p.points, p.money])
+      await q('INSERT INTO pair_results (game_id, unit, unit_no, payee_pid, payee_user, payer_pid, payer_user, points, money, currency, fx_day) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)',
+        [gameId, unit.kind, unit.no, p.payee, userOf(game.players, p.payee), p.payer, userOf(game.players, p.payer), p.points, p.money, game.currency, fxDay])
     }
     await q('UPDATE games SET last_at = now() WHERE id = $1', [gameId])
     return gameId
@@ -165,18 +170,20 @@ async function _write(state, game, unit) {
   state._dbGameId = gameId // only once the transaction has committed
 }
 
-// The stake was changed on the Elszámolás screen: the whole game's recorded
-// money follows it (points are stake-independent, money = points × stake).
+// The stake / currency was changed on the Elszámolás screen: the whole game's
+// recorded money follows it (points are stake-independent, money = points ×
+// stake, in the game's currency; each row keeps the rate day it was recorded on).
 function updateStake(state) {
   if (!hasAccounts(state)) return null
   const stake = Number(state.options.stake) || 0
+  const currency = fx.normalizeCurrency(state.options.currency)
   return _enqueue(state, async () => {
     const gameId = state._dbGameId
     if (!gameId) return
     await db.tx(async (q) => {
-      await q('UPDATE games SET stake = $2, last_at = now() WHERE id = $1', [gameId, stake])
-      await q('UPDATE results SET money = points * $2 WHERE game_id = $1', [gameId, stake])
-      await q('UPDATE pair_results SET money = points * $2 WHERE game_id = $1', [gameId, stake])
+      await q('UPDATE games SET stake = $2, currency = $3, last_at = now() WHERE id = $1', [gameId, stake, currency])
+      await q('UPDATE results SET money = points * $2, currency = $3 WHERE game_id = $1', [gameId, stake, currency])
+      await q('UPDATE pair_results SET money = points * $2, currency = $3 WHERE game_id = $1', [gameId, stake, currency])
     })
   })
 }

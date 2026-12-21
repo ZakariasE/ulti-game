@@ -1,3 +1,4 @@
+const { CURRENCIES } = require('../game/currency')
 const rooms = require('../rooms/RoomManager')
 const {
   applyDeal, applyBidDiscard, applyDeclare, applyRob, applyBidPass,
@@ -378,14 +379,16 @@ function registerHandlers(io, socket) {
 
   // Elszámolás: any player may change the stake. Shared by the table, and the
   // recorded account money is rewritten with it.
-  socket.on('buli:stake', ({ roomCode, stake }) => {
+  socket.on('buli:stake', ({ roomCode, stake, currency }) => {
     try {
       const { state } = _seat(socket, roomCode)
       if (state.phase !== 'BULI_OVER') throw new Error('A tétet csak a buli végén lehet módosítani')
       const value = Number(stake)
       if (!Number.isFinite(value) || value < 0 || value > 1e6) throw new Error('Érvénytelen tét')
+      if (currency != null && !CURRENCIES.includes(currency)) throw new Error('Érvénytelen pénznem')
       state.options.stake = value
-      io.to(roomCode).emit('buli:stake', { stake: value })
+      if (currency != null) state.options.currency = currency
+      io.to(roomCode).emit('buli:stake', { stake: value, currency: state.options.currency })
       updateStake(state)
     } catch (err) {
       socket.emit('game:error', { message: err.message })
