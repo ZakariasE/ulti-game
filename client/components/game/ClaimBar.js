@@ -39,7 +39,7 @@ export default function ClaimBar({ roomCode }) {
       }
       return (
         <div className={`${styles.bar} ${styles.vote}`}>
-          <span>A felvevő bedobná a partit. Elfogadod?</span>
+          <span>A felvevő bedobná a kezet. Elfogadod?</span>
           <button
             className={`${styles.yes} ${concedeVote === 'ok' ? styles.chosen : ''} ${concedeVote === 'hundred' ? styles.dim : ''}`}
             disabled={!!concedeVote}
