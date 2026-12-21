@@ -453,9 +453,10 @@ Unmet at buli end costs **−220** (Ulti) / **−110** (Betli/40-100), individua
 ### Elszámolás (settlement)
 
 Opened **per player** from the `BULI_OVER` screen as its own full screen (`Elszamolas.js`).
-- **Tét / pont** can be changed there by any player: `buli:stake {stake}` (BULI_OVER only) sets
-  `state.options.stake` for the whole table (broadcast `buli:stake`) and rewrites the game's
-  recorded account money (`updateStake` in `stats/recorder.js`: money = points × stake).
+- **Tét / pont + pénznem** can be changed there by any player: `buli:stake {stake, currency}`
+  (BULI_OVER only) sets `state.options.stake` / `.currency` for the whole table (broadcast
+  `buli:stake`) and rewrites the game's recorded account money and currency (`updateStake` in
+  `stats/recorder.js`: money = points × stake).
 - **Lezárás** (with a confirm) → `game:close`: that player leaves for good (`state.closedIds`,
   seat unbound, `game:left` → client `LEFT_GAME` → start screen; rejoining that game is
   refused). Others get `game:closed`; once anyone has closed, **no further buli** can start
@@ -471,6 +472,17 @@ through the all-pairs expansion.
 ---
 
 ## Architecture / Code Map
+
+### Language (HU / EN)
+`client/lib/i18n`: Hungarian UI strings are the keys — wrap them as `t('…')` (`useT()` in
+components) or `tr('…')` (reducer / lib code), with `{name}`-style interpolation; `en.js` maps
+them to English, `hu.js` maps the remaining English server errors to Hungarian. Ulti's own terms
+(Parti, Betli, Kontra, Buli, Félkéz, Talon, Jelentés…) are **not** translated. Server errors are
+translated where shown (`ErrorToast`, lobby / auth / profile errors). The choice lives in
+`localStorage['ulti:lang']`; the HU/EN switch and the **Szabályok / Rules** button are in the
+top-right corner (`CornerMenu`; inside the top bar at the table). Rules text:
+`components/rules/content.js` (both languages — keep in step with this file). **New UI text
+must go through `t()` and get an `en.js` entry.**
 
 ### Layout
 - **Monorepo** (npm workspaces): `server/` (Node/Express/Socket.io) + `client/` (Next.js/React).
@@ -573,6 +585,13 @@ through the all-pairs expansion.
   from `state.handLog` (snapshots in `applyDeal` / `_startPlay`) and `play.events`
   (`_logEvent`); kept in `state._replays` (off the broadcast history) until recorded.
   Viewer: `components/profile/ReplayModal.js` (▶ on each hand in a game's detail).
+- **Currency:** `options.currency` (lobby + Elszámolás; 13 ECB currencies, default HUF —
+  `server/src/game/currency.js` ↔ `client/lib/currency.js`, keep in sync). Every money row in
+  `results` / `pair_results` stores its `currency` and `fx_day` (the ECB rate day when it was
+  recorded; `stats/fx.js` fetches the daily ECB XML into `fx_rates`, 12 h cache, newest stored day
+  as fallback). The profile (`profile:get {currency}`) converts each row into the viewer's display
+  currency at its own day's rate (`fx.converter`) and also returns `totals.byCurrency`. Client
+  formats money with `fmtMoney(v, currency)`.
 - **Advanced stats** (*Részletes statisztika* tab, `profile:advanced` → `stats/advanced.js`):
   declarer / defender win rates, per contract type and per saying, filterable by role, round
   (félkez / teljes), contract type and cards held (✓ must hold / ✗ must not; *Adu* = the

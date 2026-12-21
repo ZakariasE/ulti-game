@@ -131,3 +131,12 @@
 .tabs .tabOn, .tabs .tabOn:hover:not(:disabled) {
   color: var(--gold-bright); background: var(--panel); border-color: var(--panel-border);
 }
+.curPick {
+  margin-left: auto; align-self: center; display: flex; align-items: center; gap: 8px;
+  font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; font-weight: 700; color: var(--cream-dim);
+}
+.curPick select {
+  background: rgba(24, 15, 8, 0.85); color: var(--cream); border: 1px solid var(--panel-border);
+  border-radius: 8px; padding: 4px 8px; font: inherit; font-size: 13px; text-transform: none; letter-spacing: 0;
+}
+.tileSub { font-size: 12px; color: var(--cream-dim); }

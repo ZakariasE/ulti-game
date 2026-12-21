@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import styles from '../../styles/GameOptionsModal.module.css'
+import { CURRENCIES, DEFAULT_CURRENCY } from '../../lib/currency'
+import { useT } from '../../lib/i18n'
 
 const DEFAULTS = {
   felkezes: true,
@@ -8,10 +10,12 @@ const DEFAULTS = {
   buli: { on: true, handsPerBuli: '', premium: 50}, // '' = auto: 18 (3 fő) / 24 (4 fő)
   kotelezo: { on: true, ultiPenalty: 220, betliPenalty: 110 },
   stake: 1,
+  currency: DEFAULT_CURRENCY,
 }
 
 // House-rule chooser shown when creating a room. Calls onConfirm(options).
 export default function GameOptionsModal({ onConfirm, onCancel }) {
+  const t = useT()
   const [felkezes, setFelkezes] = useState(DEFAULTS.felkezes)
   const [fourAces, setFourAces] = useState(DEFAULTS.fourAces)
   const [redealDouble, setRedealDouble] = useState(DEFAULTS.redealDouble)
@@ -22,6 +26,7 @@ export default function GameOptionsModal({ onConfirm, onCancel }) {
   const [ultiPenalty, setUltiPenalty] = useState(DEFAULTS.kotelezo.ultiPenalty)
   const [betliPenalty, setBetliPenalty] = useState(DEFAULTS.kotelezo.betliPenalty)
   const [stake, setStake] = useState(DEFAULTS.stake)
+  const [currency, setCurrency] = useState(DEFAULTS.currency)
 
   const kotelezoAvailable = felkezes && buliOn
 
@@ -37,6 +42,7 @@ export default function GameOptionsModal({ onConfirm, onCancel }) {
         betliPenalty: Number(betliPenalty) || 0,
       },
       stake: Number(stake) || 0,
+      currency,
     })
   }
 
@@ -50,33 +56,33 @@ export default function GameOptionsModal({ onConfirm, onCancel }) {
   return (
     <div className={styles.overlay}>
       <div className={styles.modal}>
-        <h2>Játékbeállítások</h2>
+        <h2>{t('Játékbeállítások')}</h2>
 
         <div className={styles.block}>
-          <Toggle on={felkezes} set={setFelkezes} label="Félkezes (5 lap, 4× érték)" />
+          <Toggle on={felkezes} set={setFelkezes} label={t('Félkezes (5 lap, 4× érték)')} />
           {felkezes && (
             <div className={styles.fields}>
               <Toggle
                 on={redealDouble}
                 set={setRedealDouble}
-                label={redealDouble ? 'Újraosztás: dupla (×2, ×4, ×8…)' : 'Újraosztás: tripla (×3, ×5, ×7, ×11…)'}
+                label={redealDouble ? t('Újraosztás: dupla (×2, ×4, ×8…)') : t('Újraosztás: tripla (×3, ×5, ×7, ×11…)')}
               />
             </div>
           )}
         </div>
 
         <div className={styles.block}>
-          <Toggle on={fourAces} set={setFourAces} label="Négy ász bemondás" />
+          <Toggle on={fourAces} set={setFourAces} label={t('Négy ász bemondás')} />
         </div>
 
         <div className={styles.block}>
           <Toggle on={buliOn} set={setBuliOn} label="Buli" />
           {buliOn && (
             <div className={styles.fields}>
-              <label>Leosztások / buli
-                <input type="number" min="1" value={handsPerBuli} placeholder="auto: 18 / 4 főnél 24" onChange={(e) => setHandsPerBuli(e.target.value)} />
+              <label>{t('Leosztások / buli')}
+                <input type="number" min="1" value={handsPerBuli} placeholder={t('auto: 18 / 4 főnél 24')} onChange={(e) => setHandsPerBuli(e.target.value)} />
               </label>
-              <label>Prémium
+              <label>{t('Prémium')}
                 <input type="number" value={premium} onChange={(e) => setPremium(e.target.value)} />
               </label>
             </div>
@@ -84,14 +90,14 @@ export default function GameOptionsModal({ onConfirm, onCancel }) {
         </div>
 
         <div className={`${styles.block} ${!kotelezoAvailable ? styles.disabledBlock : ''}`}>
-          <Toggle on={kotelezoAvailable && kotelezoOn} set={(v) => kotelezoAvailable && setKotelezoOn(v)} label="Kötelező mondások" />
-          {!kotelezoAvailable && <div className={styles.note}>Csak Félkezes + Buli mellett</div>}
+          <Toggle on={kotelezoAvailable && kotelezoOn} set={(v) => kotelezoAvailable && setKotelezoOn(v)} label={t('Kötelező mondások')} />
+          {!kotelezoAvailable && <div className={styles.note}>{t('Csak Félkezes + Buli mellett')}</div>}
           {kotelezoAvailable && kotelezoOn && (
             <div className={styles.fields}>
-              <label>Ulti büntetés
+              <label>{t('Ulti büntetés')}
                 <input type="number" value={ultiPenalty} onChange={(e) => setUltiPenalty(e.target.value)} />
               </label>
-              <label>Betli / 40-100 büntetés
+              <label>{t('Betli / 40-100 büntetés')}
                 <input type="number" value={betliPenalty} onChange={(e) => setBetliPenalty(e.target.value)} />
               </label>
             </div>
@@ -100,15 +106,20 @@ export default function GameOptionsModal({ onConfirm, onCancel }) {
 
         <div className={styles.block}>
           <div className={styles.fields}>
-            <label>Tét (pontonként)
+            <label>{t('Tét (pontonként)')}
               <input type="number" value={stake} onChange={(e) => setStake(e.target.value)} />
+            </label>
+            <label>{t('Pénznem')}
+              <select value={currency} onChange={(e) => setCurrency(e.target.value)}>
+                {CURRENCIES.map((c) => <option key={c} value={c}>{c}</option>)}
+              </select>
             </label>
           </div>
         </div>
 
         <div className={styles.actions}>
-          <button className={styles.btnPrimary} onClick={confirm}>Szoba létrehozása</button>
-          <button className={styles.btnSecondary} onClick={onCancel}>Mégse</button>
+          <button className={styles.btnPrimary} onClick={confirm}>{t('Szoba létrehozása')}</button>
+          <button className={styles.btnSecondary} onClick={onCancel}>{t('Mégse')}</button>
         </div>
       </div>
     </div>

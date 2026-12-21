@@ -30,6 +30,15 @@
   background: #fffaf0;
   color: var(--ink);
 }
+.curSelect {
+  height: 34px;
+  padding: 0 8px;
+  background: #fffaf0;
+  color: var(--ink);
+  border: 1px solid rgba(90, 60, 30, 0.35);
+  border-radius: 6px;
+  font: inherit;
+}
 .smallBtn {
   height: 34px;
   padding: 0 14px;

@@ -1,11 +1,13 @@
 import { useGame } from '../../context/GameContext'
 import { sideNet } from '../../lib/bids'
 import styles from '../../styles/BuliScoreboard.module.css'
+import { useT } from '../../lib/i18n'
 
 // Compact buli status shown during play: which buli, hand progress, each
 // player's running declaredScore, their individual-kontra side balance, and
 // their kötelező obligations.
 export default function BuliScoreboard({ onOpenHistory }) {
+  const t = useT()
   const { state } = useGame()
   const { options, buli, declaredScores, sidePairs, players, myPlayerId, phase } = state
 
@@ -21,10 +23,10 @@ export default function BuliScoreboard({ onOpenHistory }) {
     <div
       className={`${styles.bar} ${onOpenHistory ? styles.clickable : ''}`}
       onClick={onOpenHistory}
-      title="Kattints a pontok történetéhez"
+      title={t('Kattints a pontok történetéhez')}
     >
       <span className={styles.label}>
-        Buli #{buli.index} · {handNo}/{buli.handsPerBuli} leosztás
+        Buli #{buli.index} · {handNo}/{buli.handsPerBuli} {t('leosztás')}
       </span>
       <div className={styles.players}>
         {players.map((p) => {
@@ -34,19 +36,19 @@ export default function BuliScoreboard({ onOpenHistory }) {
           const k = buli.kotelezo?.[p.id] || { ulti: false, betli: false }
           return (
             <span key={p.id} className={styles.player}>
-              <span className={styles.side} title="Egyéni kontra egyenleg (betli/durchmars kontrákból)">
+              <span className={styles.side} title={t('Egyéni kontra egyenleg (betli/durchmars kontrákból)')}>
                 {side !== 0 ? <span className={side > 0 ? styles.pos : styles.neg}>↔ {side > 0 ? `+${side}` : side}</span> : ''}
               </span>
               <span className={styles.playerRow}>
-                <span className={styles.name}>{p.id === myPlayerId ? 'Te' : p.name}</span>
+                <span className={styles.name}>{p.id === myPlayerId ? t('Te') : p.name}</span>
                 <span className={buliPts >= 0 ? styles.pos : styles.neg}>{buliPts >= 0 ? `+${buliPts}` : buliPts}</span>
-                <span className={styles.total}>(össz {total >= 0 ? `+${total}` : total})</span>
+                <span className={styles.total}>({t('össz')} {total >= 0 ? `+${total}` : total})</span>
                 {kotelezoOn && (
                   <span className={styles.badges}>
-                    <span className={k.ulti ? styles.done : styles.todo} title="Kötelező ulti">
+                    <span className={k.ulti ? styles.done : styles.todo} title={t('Kötelező ulti')}>
                       Ulti {k.ulti ? '✓' : '✗'}
                     </span>
-                    <span className={k.betli ? styles.done : styles.todo} title="Kötelező betli vagy 40-100">
+                    <span className={k.betli ? styles.done : styles.todo} title={t('Kötelező betli vagy 40-100')}>
                       Betli {k.betli ? '✓' : '✗'}
                     </span>
                   </span>

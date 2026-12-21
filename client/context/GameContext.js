@@ -1,19 +1,20 @@
 import { createContext, useContext, useReducer } from 'react'
 import { declarationLabel, componentLabel, kontraLevelName, isIndividualKontra } from '../lib/bids'
 import { SUIT_NAMES } from '../lib/cards'
+import { tr } from '../lib/i18n'
 
 const GameContext = createContext(null)
 
 // Resolve a player's display name from state ("Te" for the local player).
 function nameOf(state, id) {
-  if (id === state.myPlayerId) return 'Te'
-  return state.players.find((p) => p.id === id)?.name || 'Valaki'
+  if (id === state.myPlayerId) return tr('Te')
+  return state.players.find((p) => p.id === id)?.name || tr('Valaki')
 }
 
 // "<Name> <third-person verb>" — or, for me, the second-person form on its own
 // ("Passzoltál", not "Te passzolt").
 function said(state, id, third, second) {
-  return id === state.myPlayerId ? second : `${nameOf(state, id)} ${third}`
+  return id === state.myPlayerId ? tr(second) : `${nameOf(state, id)} ${tr(third)}`
 }
 
 const ELLEN_LANE_LABELS = { ellen_ulti: 'Ellen ulti', ellen_negy_asz: 'Ellen négy ász' }
@@ -118,7 +119,7 @@ function bidActionToast(state, entry, decl, kontra) {
     return { text: `${said(state, entry.playerId, 'bemondta', 'Bemondtad')}: ${entry.label}`, kind: 'contract', bubble: entry.label }
   }
   if (entry.action === 'pass') {
-    return { text: said(state, entry.playerId, 'passzolt', 'Passzoltál'), kind: 'pass', bubble: 'Passz' }
+    return { text: said(state, entry.playerId, 'passzolt', 'Passzoltál'), kind: 'pass', bubble: tr('Passz') }
   }
   if (entry.action === 'rob') {
     return { text: said(state, entry.playerId, 'felvette a talont', 'Felvetted a talont'), kind: 'contract', bubble: 'Felveszem a talont' }
@@ -131,9 +132,9 @@ function bidActionToast(state, entry, decl, kontra) {
     const rest = entry.components.filter((l) => !isNewEllen(l))
     const parts = []
     if (ellen.length) parts.push(`${said(state, entry.playerId, 'bemondta', 'Bemondtad')}: ${ellen.map((l) => ELLEN_LANE_LABELS[l]).join(', ')}`)
-    if (rest.length) parts.push(`${who} — kontra: ${laneLabels(decl, rest)}`)
+    if (rest.length) parts.push(`${who} — Kontra: ${laneLabels(decl, rest)}`)
     const bubble = [
-      ellen.length ? `Bemondom: ${ellen.map((l) => ELLEN_LANE_LABELS[l]).join(', ')}` : '',
+      ellen.length ? `${tr('Bemondom')}: ${ellen.map((l) => ELLEN_LANE_LABELS[l]).join(', ')}` : '',
       rest.length ? `Kontra: ${laneLabels(decl, rest)}` : '',
     ].filter(Boolean).join(' · ')
     return { text: parts.join(' · '), kind: 'kontra', bubble }
@@ -278,7 +279,7 @@ function gameReducer(state, action) {
     }
 
     case 'FELKEZES_REDEAL':
-      return { ...state, felkezesReveal: null, ...announce(state, `Új osztás — a lap értéke most ×${action.multiplier}`, 'contract') }
+      return { ...state, felkezesReveal: null, ...announce(state, tr('Új osztás — a leosztás értéke most ×{n}', { n: action.multiplier }), 'contract') }
 
     case 'BID_RESOLVED':
       return {
@@ -302,7 +303,7 @@ function gameReducer(state, action) {
       return {
         ...state,
         trumpSuit: action.trumpSuit,
-        ...(reveal ? announce(state, `Adu: ${SUIT_NAMES[action.trumpSuit]}`, 'trump') : {}),
+        ...(reveal ? announce(state, `${tr('Adu')}: ${SUIT_NAMES[action.trumpSuit]}`, 'trump') : {}),
       }
     }
 
@@ -312,7 +313,7 @@ function gameReducer(state, action) {
         announcedMarriages: action.announcedMarriages,
         marriagesByPlayer: { ...state.marriagesByPlayer, [state.declarerId]: action.announcedMarriages },
         ...(action.announcedMarriages?.length
-          ? announce(state, `${said(state, state.declarerId, 'jelentett', 'Jelentettél')}: ${marriageText(action.announcedMarriages)}`, 'marriage', state.declarerId, `Jelentés: ${marriageText(action.announcedMarriages)}`)
+          ? announce(state, `${said(state, state.declarerId, 'jelentett', 'Jelentettél')}: ${marriageText(action.announcedMarriages)}`, 'marriage', state.declarerId, `${tr('Jelentés')}: ${marriageText(action.announcedMarriages)}`)
           : {}),
       }
 
@@ -321,7 +322,7 @@ function gameReducer(state, action) {
         ...state,
         marriagesByPlayer: { ...state.marriagesByPlayer, [action.playerId]: action.marriages },
         ...(action.marriages?.length
-          ? announce(state, `${said(state, action.playerId, 'jelentett', 'Jelentettél')}: ${marriageText(action.marriages)}`, 'marriage', action.playerId, `Jelentés: ${marriageText(action.marriages)}`)
+          ? announce(state, `${said(state, action.playerId, 'jelentett', 'Jelentettél')}: ${marriageText(action.marriages)}`, 'marriage', action.playerId, `${tr('Jelentés')}: ${marriageText(action.marriages)}`)
           : {}),
       }
 
@@ -382,7 +383,7 @@ function gameReducer(state, action) {
         const bubble = []
         if (ellen.length) {
           parts.push(`${said(state, action.byId, 'bemondta', 'Bemondtad')}: ${ellen.map((l) => ELLEN_LANE_LABELS[l]).join(', ')}`)
-          bubble.push(`Bemondom: ${ellen.map((l) => ELLEN_LANE_LABELS[l]).join(', ')}`)
+          bubble.push(`${tr('Bemondom')}: ${ellen.map((l) => ELLEN_LANE_LABELS[l]).join(', ')}`)
         }
         if (rest.length) {
           const restStep = action.kontra?.[rest[0]]?.step || 1
@@ -507,7 +508,7 @@ function gameReducer(state, action) {
         ...state,
         concede: null,
         concedeVote: null,
-        ...announce(state, 'A felvevő mégis lejátssza a leosztást', 'kontra'),
+        ...announce(state, tr('A felvevő mégis lejátssza a leosztást'), 'kontra'),
       }
 
     case 'CLAIM_RESULT':
@@ -520,7 +521,7 @@ function gameReducer(state, action) {
             claim: null,
             claimVote: null,
             revealedHand: null,
-            ...announce(state, 'A felvevő kérését elutasították', 'kontra'),
+            ...announce(state, tr('A felvevő kérését elutasították'), 'kontra'),
           }
 
     case 'ROUND_COMPLETED':
@@ -556,7 +557,7 @@ function gameReducer(state, action) {
 
     case 'BULI_STAKE':
       // Stake changed on the Elszámolás screen (shared by the table).
-      return { ...state, options: { ...state.options, stake: action.stake } }
+      return { ...state, options: { ...state.options, stake: action.stake, ...(action.currency ? { currency: action.currency } : {}) } }
 
     case 'GAME_CLOSED':
       return { ...state, closedIds: action.closedIds || [], players: action.players || state.players, readyState: null }

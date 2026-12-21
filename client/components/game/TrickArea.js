@@ -1,6 +1,7 @@
 import { useGame } from '../../context/GameContext'
 import CardComponent from './CardComponent'
 import styles from '../../styles/TrickArea.module.css'
+import { useT } from '../../lib/i18n'
 
 // Where each seat's card lands (offset from the table centre, px + tilt) and the
 // direction it slides in from / sweeps back to.
@@ -16,6 +17,7 @@ export const SEAT_GEOMETRY = {
 // The cards of the current trick, each in front of the player who played it.
 // A finished trick lingers, then sweeps toward the winner's seat.
 export default function TrickArea({ positions = {} }) {
+  const t = useT()
   const { state } = useGame()
   const { currentTrick, lastTrickWinnerId, phase } = state
   const winnerGeo = lastTrickWinnerId ? SEAT_GEOMETRY[positions[lastTrickWinnerId]] : null
@@ -37,7 +39,7 @@ export default function TrickArea({ positions = {} }) {
         )
       })}
       {currentTrick.length === 0 && phase === 'PLAYING' && (
-        <p className={styles.empty}>Várakozás az első lapra…</p>
+        <p className={styles.empty}>{t('Várakozás az első lapra…')}</p>
       )}
     </div>
   )

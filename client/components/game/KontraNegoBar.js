@@ -2,6 +2,7 @@ import { useGame } from '../../context/GameContext'
 import { useSocket } from '../../context/SocketContext'
 import { componentLabel, kontraLevelName, isIndividualKontra, kontraNegoLanesFor } from '../../lib/bids'
 import styles from '../../styles/KontraBar.module.css'
+import { useT } from '../../lib/i18n'
 
 // The next escalation name is driven by the step count, not the multiplier (a
 // 5-card kontra is ×4, so level ≠ 2^step).
@@ -11,6 +12,7 @@ function nextName(k) { return kontraLevelName(2 ** (((k && k.step) || 0) + 1)) }
 // the lanes your side is due to escalate, or "Mehet" to pass. A pass ends the
 // negotiation and locks kontra; otherwise it flips to the other side.
 export default function KontraNegoBar({ roomCode }) {
+  const t = useT()
   const { state, dispatch } = useGame()
   const { emit } = useSocket()
   const { kontraNego, kontra, declaration, declarerId, myPlayerId, players, kontraNegoStaged } = state
@@ -18,7 +20,7 @@ export default function KontraNegoBar({ roomCode }) {
 
   const amDeclarer = myPlayerId === declarerId
   const myParty = amDeclarer ? 'declarer' : 'defenders'
-  const nameOf = (id) => (id === myPlayerId ? 'Te' : (players.find((p) => p.id === id)?.name || '?'))
+  const nameOf = (id) => (id === myPlayerId ? t('Te') : (players.find((p) => p.id === id)?.name || '?'))
   const individual = isIndividualKontra(declaration)
   const laneLabel = (lane) => (individual && !kontra[lane]?.ellen
     ? `${componentLabel(declaration.scoring[0])} (${nameOf(lane)})`
@@ -27,11 +29,11 @@ export default function KontraNegoBar({ roomCode }) {
   const amPending = kontraNego.turn === myParty && (kontraNego.pending || []).includes(myPlayerId)
 
   if (!amPending) {
-    const who = kontraNego.turn === 'declarer' ? nameOf(declarerId) : 'az ellenfelek'
+    const who = kontraNego.turn === 'declarer' ? nameOf(declarerId) : t('az ellenfelek')
     const verb = kontraNego.turn === 'declarer' ? 'rekontrázhat' : 'szubkontrázhat'
     return (
       <div className={styles.bar}>
-        <span className={styles.hint}>Kontra-egyeztetés — {who} {verb}…</span>
+        <span className={styles.hint}>{t(kontraNego.turn === 'declarer' ? 'Kontra-egyeztetés — {who} rekontrázhat…' : 'Kontra-egyeztetés — {who} szubkontrázhat…', { who })}</span>
       </div>
     )
   }

@@ -1,5 +1,6 @@
 // Helpers for stored hand replays (v1 — see _buildReplay in server GameState.js).
 import { componentLabel } from './bids'
+import { tr } from '../lib/i18n'
 
 export function cardFromId(id) {
   const i = id.indexOf('_')
@@ -17,30 +18,30 @@ export function replayStartHands(r) {
 
 // Per-defender lanes are "S<seat>"; everything else is a component / ellen key.
 export function laneText(lane, seatName) {
-  return /^S\d$/.test(lane) ? `${seatName(Number(lane[1]))} vonala` : componentLabel(lane)
+  return /^S\d$/.test(lane) ? tr('{name} vonala', { name: seatName(Number(lane[1])) }) : componentLabel(lane)
 }
 
 export function bidText(b, seatName) {
   const [, action, extra] = b
-  if (action === 'declare') return `Bemondta: ${extra}`
-  if (action === 'pass') return 'Passz'
-  if (action === 'rob') return 'Felvette a talont'
+  if (action === 'declare') return `${tr('Bemondta')}: ${extra}`
+  if (action === 'pass') return tr('Passz')
+  if (action === 'rob') return tr('Felvette a talont')
   if (action === 'kontra') return `Kontra: ${(extra || []).map((l) => laneText(l, seatName)).join(', ')}`
   return action
 }
 
 export function eventText(e, seatName) {
-  const who = typeof e.by === 'number' ? seatName(e.by) : 'Védők'
+  const who = typeof e.by === 'number' ? seatName(e.by) : tr('Védők')
   if (e.mehet) return `${who}: mehet`
-  if (e.claim) return `${who}: ${e.claim === 'betli' ? 'kimutattom' : 'nincs több ütés'} — elfogadva`
-  if (e.concede) return `${who}: bedobom${e.hundred ? ' (százzal)' : ''}${e.ellen ? ' (ellen ultival)' : ''}`
-  if (e.k) return `${who}: ${e.nego ? 'emel' : 'kontra'} — ${e.k.map((l) => laneText(l, seatName)).join(', ')}`
+  if (e.claim) return `${who}: ${e.claim === 'betli' ? 'kimutattom' : 'nincs több ütés'} — ${tr('elfogadva')}`
+  if (e.concede) return `${who}: bedobom${e.hundred ? ` (${tr('százzal')})` : ''}${e.ellen ? ` (${tr('ellen ultival')})` : ''}`
+  if (e.k) return `${who}: ${e.nego ? tr('emel') : 'kontra'} — ${e.k.map((l) => laneText(l, seatName)).join(', ')}`
   return ''
 }
 
 // "1. ütés előtt" / "3. ütés, 2. lap" — when an event happened.
 export function eventWhen(e) {
-  if (e.t === 0 && e.i === 0) return 'kezdés előtt'
-  if (e.i === 0) return `${e.t}. ütés után`
-  return `${e.t + 1}. ütés, ${e.i + 1}. lap`
+  if (e.t === 0 && e.i === 0) return tr('kezdés előtt')
+  if (e.i === 0) return tr('{n}. ütés után', { n: e.t })
+  return tr('{t}. ütés, {i}. lap', { t: e.t + 1, i: e.i + 1 })
 }

@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import { getSocket, TOKEN_KEY } from '../lib/socket'
+import { tr } from '../lib/i18n'
 
 const SocketContext = createContext(null)
 
@@ -7,7 +8,7 @@ const SocketContext = createContext(null)
 function request(event, payload) {
   return new Promise((resolve, reject) => {
     getSocket().timeout(10000).emit(event, payload, (err, res) => {
-      if (err) return reject(new Error('A szerver nem válaszol'))
+      if (err) return reject(new Error(tr('A szerver nem válaszol')))
       if (res && res.error) return reject(new Error(res.error))
       resolve(res)
     })

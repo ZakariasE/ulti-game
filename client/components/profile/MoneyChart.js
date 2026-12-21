@@ -1,6 +1,9 @@
 import { useState } from 'react'
 import styles from '../../styles/Profile.module.css'
 import { fmtSigned } from './format'
+import { fmtMoney } from '../../lib/currency'
+import { getLang } from '../../lib/i18n'
+import { useT } from '../../lib/i18n'
 
 // Running balance after each recorded hand / buli. One series → no legend; a
 // zero baseline, recessive grid, and a crosshair + tooltip on hover.
@@ -8,7 +11,8 @@ const W = 880
 const H = 220
 const PAD = { l: 56, r: 16, t: 14, b: 26 }
 
-export default function MoneyChart({ timeline }) {
+export default function MoneyChart({ timeline, currency }) {
+  const t = useT()
   const [hover, setHover] = useState(null)
   if (!timeline.length) return null
   const pts = [{ money: 0, at: null }, ...timeline]
@@ -35,15 +39,15 @@ export default function MoneyChart({ timeline }) {
   return (
     <div className={styles.chartWrap}>
       <svg viewBox={`0 0 ${W} ${H}`} className={styles.chart} onMouseMove={onMove} onMouseLeave={() => setHover(null)}
-        role="img" aria-label="Egyenleg alakulása">
+        role="img" aria-label={t('Egyenleg alakulása')}>
         {ticks.map((t) => (
           <g key={t}>
             <line x1={PAD.l} x2={W - PAD.r} y1={y(t)} y2={y(t)} className={t === 0 ? styles.zero : styles.grid} />
             <text x={PAD.l - 8} y={y(t)} className={styles.axis} textAnchor="end" dominantBaseline="middle">{fmtNum(t)}</text>
           </g>
         ))}
-        <text x={PAD.l} y={H - 6} className={styles.axis}>kezdet</text>
-        <text x={W - PAD.r} y={H - 6} className={styles.axis} textAnchor="end">most</text>
+        <text x={PAD.l} y={H - 6} className={styles.axis}>{t('kezdet')}</text>
+        <text x={W - PAD.r} y={H - 6} className={styles.axis} textAnchor="end">{t('most')}</text>
         <path d={path} className={styles.line} />
         {hp && (
           <g>
@@ -54,8 +58,8 @@ export default function MoneyChart({ timeline }) {
       </svg>
       {hp && (
         <div className={styles.tooltip} style={{ left: `${(x(hover) / W) * 100}%`, top: `${(y(hp.money) / H) * 100}%` }}>
-          <strong>{fmtSigned(hp.money)}</strong>
-          <span>{hp.at ? new Date(hp.at).toLocaleString('hu-HU', { dateStyle: 'short', timeStyle: 'short' }) : 'kezdet'}</span>
+          <strong>{currency ? fmtMoney(hp.money, currency, { signed: true }) : fmtSigned(hp.money)}</strong>
+          <span>{hp.at ? new Date(hp.at).toLocaleString(getLang() === 'en' ? 'en-GB' : 'hu-HU', { dateStyle: 'short', timeStyle: 'short' }) : t('kezdet')}</span>
         </div>
       )}
     </div>
@@ -63,7 +67,7 @@ export default function MoneyChart({ timeline }) {
 }
 
 function fmtNum(v) {
-  return Number(v.toFixed(2)).toLocaleString('hu-HU')
+  return Number(v.toFixed(2)).toLocaleString(getLang() === 'en' ? 'en-GB' : 'hu-HU')
 }
 
 function niceTicks(lo, hi, n) {

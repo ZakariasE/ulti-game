@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n'
 // Client mirror of server/src/game/bidding.js — keep in sync.
 
 export const TRUMP_COMPONENTS = {
@@ -85,7 +86,7 @@ function componentBasePoints(component, color, open = false) {
 // Validate a chosen trump bundle. Returns { ok, error, scoring, hasParti }.
 export function validateBundle(components) {
   const comps = [...new Set(components)]
-  if (comps.length === 0) return { ok: false, error: 'Válassz legalább egy bemondást' }
+  if (comps.length === 0) return { ok: false, error: tr('Válassz legalább egy bemondást') }
   if (comps.includes('forty_hundred') && comps.includes('twenty_hundred')) {
     return { ok: false, error: 'Csak a 40-100 vagy a 20-100 egyike' }
   }

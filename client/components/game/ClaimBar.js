@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useGame } from '../../context/GameContext'
 import { useSocket } from '../../context/SocketContext'
 import styles from '../../styles/ClaimBar.module.css'
+import { useT } from '../../lib/i18n'
 
 const BETLI = new Set(['betli', 'heart_betli', 'open_betli'])
 
@@ -16,6 +17,7 @@ const BETLI = new Set(['betli', 'heart_betli', 'open_betli'])
 //     answers rendben / csak százzal; if either demands százzal, the declarer
 //     chooses rendben (concede with 100) or lejátszom (cancel, play continues).
 export default function ClaimBar({ roomCode }) {
+  const t = useT()
   const { state, dispatch } = useGame()
   const { emit } = useSocket()
   const {
@@ -34,7 +36,7 @@ export default function ClaimBar({ roomCode }) {
     const opts = concede.options || { hundred: true, ellen: false }
     if (concede.stage === 'defenders') {
       if (amDeclarer) {
-        return <div className={styles.bar}><span className={styles.waiting}>Várakozás az ellenfelek válaszára…</span></div>
+        return <div className={styles.bar}><span className={styles.waiting}>{t('Várakozás az ellenfelek válaszára…')}</span></div>
       }
       const vote = (v) => {
         dispatch({ type: 'SET_CONCEDE_VOTE', vote: v })
@@ -42,13 +44,13 @@ export default function ClaimBar({ roomCode }) {
       }
       // Rendben, plus one button per demand the defenders may make (and a combined
       // one when both apply).
-      const choices = [['ok', 'Rendben', styles.yes]]
-      if (opts.hundred) choices.push(['hundred', 'Csak százzal', styles.no])
-      if (opts.ellen) choices.push(['ellen', 'Csak ellen ultival', styles.no])
-      if (opts.hundred && opts.ellen) choices.push(['both', 'Százzal és ellen ultival', styles.no])
+      const choices = [['ok', t('Rendben'), styles.yes]]
+      if (opts.hundred) choices.push(['hundred', t('Csak százzal'), styles.no])
+      if (opts.ellen) choices.push(['ellen', t('Csak ellen ultival'), styles.no])
+      if (opts.hundred && opts.ellen) choices.push(['both', t('Százzal és ellen ultival'), styles.no])
       return (
         <div className={`${styles.bar} ${styles.vote}`}>
-          <span>A felvevő bedobná a kezet. Elfogadod?</span>
+          <span>{t('A felvevő bedobná a kezet. Elfogadod?')}</span>
           {choices.map(([v, label, cls]) => (
             <button
               key={v}
@@ -59,7 +61,7 @@ export default function ClaimBar({ roomCode }) {
               {concedeVote === v ? `✓ ${label}` : label}
             </button>
           ))}
-          {concedeVote && <span className={styles.waiting}>a másik játékosra várunk…</span>}
+          {concedeVote && <span className={styles.waiting}>{t('a másik játékosra várunk…')}</span>}
         </div>
       )
     }
@@ -67,16 +69,16 @@ export default function ClaimBar({ roomCode }) {
     // stage === 'declarer': at least one defender made a demand.
     if (amDeclarer) {
       const d = concede.demands || { hundred: true }
-      const what = d.hundred && d.ellen ? 'százzal és ellen ultival' : d.ellen ? 'ellen ultival' : 'százzal'
+      const what = t(d.hundred && d.ellen ? 'százzal és ellen ultival' : d.ellen ? 'ellen ultival' : 'százzal')
       return (
         <div className={styles.bar}>
-          <span className={styles.confirm}>Az ellenfelek csak {what} fogadják el. Rendben, vagy lejátszod?</span>
-          <button className={styles.no} onClick={() => emit('concede:decide', { roomCode, playOn: false })}>Rendben ({what})</button>
-          <button className={styles.cancel} onClick={() => emit('concede:decide', { roomCode, playOn: true })}>Lejátszom</button>
+          <span className={styles.confirm}>{t('Az ellenfelek csak {what} fogadják el. Rendben, vagy lejátszod?', { what })}</span>
+          <button className={styles.no} onClick={() => emit('concede:decide', { roomCode, playOn: false })}>{t('Rendben')} ({what})</button>
+          <button className={styles.cancel} onClick={() => emit('concede:decide', { roomCode, playOn: true })}>{t('Lejátszom')}</button>
         </div>
       )
     }
-    return <div className={styles.bar}><span className={styles.waiting}>Várakozás a felvevő döntésére…</span></div>
+    return <div className={styles.bar}><span className={styles.waiting}>{t('Várakozás a felvevő döntésére…')}</span></div>
   }
 
   // ── Claim: "nincs több ütés" ───────────────────────────────────────────────
@@ -89,29 +91,29 @@ export default function ClaimBar({ roomCode }) {
     return (
       <div className={`${styles.bar} ${styles.vote}`}>
         <span>{claim.kind === 'betli'
-          ? 'A felvevő kimutatta: nem visz több ütést (kimutattom). Elfogadod?'
-          : 'A felvevő az összes maradék ütést kéri (nincs több ütés). Elfogadod?'}</span>
+          ? t('A felvevő kimutatta: nem visz több ütést (kimutattom). Elfogadod?')
+          : t('A felvevő az összes maradék ütést kéri (nincs több ütés). Elfogadod?')}</span>
         <button
           className={`${styles.yes} ${claimVote === 'yes' ? styles.chosen : ''} ${claimVote === 'no' ? styles.dim : ''}`}
           disabled={!!claimVote}
           onClick={() => vote('yes')}
         >
-          {claimVote === 'yes' ? '✓ Elfogadva' : 'Elfogadom'}
+          {claimVote === 'yes' ? `✓ ${t('Elfogadva')}` : t('Elfogadom')}
         </button>
         <button
           className={`${styles.no} ${claimVote === 'no' ? styles.chosen : ''} ${claimVote === 'yes' ? styles.dim : ''}`}
           disabled={!!claimVote}
           onClick={() => vote('no')}
         >
-          {claimVote === 'no' ? '✗ Elutasítva' : 'Elutasítom'}
+          {claimVote === 'no' ? `✗ ${t('Elutasítva')}` : t('Elutasítom')}
         </button>
-        {claimVote && <span className={styles.waiting}>a másik játékosra várunk…</span>}
+        {claimVote && <span className={styles.waiting}>{t('a másik játékosra várunk…')}</span>}
       </div>
     )
   }
 
   if (amDeclarer && claim) {
-    return <div className={styles.bar}><span className={styles.waiting}>Várakozás az ellenfelek válaszára…</span></div>
+    return <div className={styles.bar}><span className={styles.waiting}>{t('Várakozás az ellenfelek válaszára…')}</span></div>
   }
 
   // Only the declarer has controls beyond this point.
@@ -138,22 +140,22 @@ export default function ClaimBar({ roomCode }) {
     setConfirming(false)
   }
   const confirmText = negotiate
-    ? 'Biztosan bedobod? Az ellenfelek dönthetnek a feltételekről.'
-    : 'Biztosan bedobod? Elveszíted a leosztást.'
+    ? t('Biztosan bedobod? Az ellenfelek dönthetnek a feltételekről.')
+    : t('Biztosan bedobod? Elveszíted a leosztást.')
 
   return (
     <div className={styles.bar}>
       {canOffer && (
-        <button className={styles.claim} onClick={() => emit('claim:start', { roomCode })}>{isBetli ? 'Kimutattom' : 'Nincs több ütés'}</button>
+        <button className={styles.claim} onClick={() => emit('claim:start', { roomCode })}>{isBetli ? t('Kimutattom') : t('Nincs több ütés')}</button>
       )}
       {confirming ? (
         <>
           <span className={styles.confirm}>{confirmText}</span>
-          <button className={styles.no} onClick={startBedobas}>Igen</button>
-          <button className={styles.cancel} onClick={() => setConfirming(false)}>Mégse</button>
+          <button className={styles.no} onClick={startBedobas}>{t('Igen')}</button>
+          <button className={styles.cancel} onClick={() => setConfirming(false)}>{t('Mégse')}</button>
         </>
       ) : (
-        <button className={styles.concede} onClick={() => setConfirming(true)}>Bedobom</button>
+        <button className={styles.concede} onClick={() => setConfirming(true)}>{t('Bedobom')}</button>
       )}
     </div>
   )

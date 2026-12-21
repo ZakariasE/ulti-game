@@ -1,34 +1,36 @@
 import { useGame } from '../../context/GameContext'
 import styles from '../../styles/HistoryModal.module.css'
+import { useT } from '../../lib/i18n'
 
 const fmt = (n) => (n > 0 ? `+${n}` : `${n}`)
 
 // Points history: one row per hand (contract, each saying's result, every
 // player's change and running total), plus buli settlement rows.
 export default function HistoryModal({ onClose }) {
+  const t = useT()
   const { state } = useGame()
   const { history, players, myPlayerId, options } = state
   const buliMode = !!options?.buli?.on
-  const name = (id) => (id === myPlayerId ? 'Te' : players.find((p) => p.id === id)?.name || '?')
+  const name = (id) => (id === myPlayerId ? t('Te') : players.find((p) => p.id === id)?.name || '?')
   const rows = history || []
 
   return (
     <div className={styles.overlay} onClick={onClose}>
       <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
         <div className={styles.head}>
-          <h2>Pontok története</h2>
-          <button className={styles.close} onClick={onClose} aria-label="Bezárás">×</button>
+          <h2>{t('Pontok története')}</h2>
+          <button className={styles.close} onClick={onClose} aria-label={t('Bezárás')}>×</button>
         </div>
-        {buliMode && <p className={styles.note}>Buliban csak a felvevő pontja számít (nyers pont).</p>}
+        {buliMode && <p className={styles.note}>{t('Buliban csak a felvevő pontja számít (nyers pont).')}</p>}
         {rows.length === 0 ? (
-          <p className={styles.note}>Még nincs lejátszott leosztás.</p>
+          <p className={styles.note}>{t('Még nincs lejátszott leosztás.')}</p>
         ) : (
           <div className={styles.scroll}>
             <table className={styles.table}>
               <thead>
                 <tr>
                   <th>#</th>
-                  <th>Bemondás</th>
+                  <th>{t('Bemondás')}</th>
                   {players.map((p) => <th key={p.id} className={styles.num}>{name(p.id)}</th>)}
                 </tr>
               </thead>
@@ -36,7 +38,7 @@ export default function HistoryModal({ onClose }) {
                 {rows.map((h, i) => (h.type === 'settlement' ? (
                   <tr key={i} className={styles.settle}>
                     <td></td>
-                    <td>Buli #{h.buliIndex} elszámolás <span className={styles.sub}>(prémium / büntetés)</span></td>
+                    <td>Buli #{h.buliIndex} {t('elszámolás')} <span className={styles.sub}>({t('prémium / büntetés')})</span></td>
                     {players.map((p) => (
                       <td key={p.id} className={styles.num}>
                         <span className={h.changes[p.id] > 0 ? styles.pos : h.changes[p.id] < 0 ? styles.neg : styles.zero}>
@@ -54,8 +56,8 @@ export default function HistoryModal({ onClose }) {
                         <strong>{name(h.declarerId)}</strong>: {h.contract}
                         {h.felkez && <span className={styles.tag}>félkez</span>}
                         {h.redeal && <span className={styles.tag}>×{h.redeal}</span>}
-                        {h.conceded && <span className={styles.tag}>bedobva</span>}
-                        {h.empty && <span className={styles.tag}>üres</span>}
+                        {h.conceded && <span className={styles.tag}>{t('bedobva')}</span>}
+                        {h.empty && <span className={styles.tag}>{t('üres')}</span>}
                       </div>
                       <div className={styles.sayings}>
                         {h.sayings.map((s, j) => (

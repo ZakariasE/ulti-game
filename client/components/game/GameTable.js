@@ -24,8 +24,10 @@ import Announcements from './Announcements'
 import ErrorToast from './ErrorToast'
 import CornerMenu from '../CornerMenu'
 import styles from '../../styles/GameTable.module.css'
+import { useT } from '../../lib/i18n'
 
 export default function GameTable({ roomCode }) {
+  const t = useT()
   const { state } = useGame()
   const [showElszamolas, setShowElszamolas] = useState(false)
   const [showHistory, setShowHistory] = useState(false)
@@ -44,7 +46,7 @@ export default function GameTable({ roomCode }) {
   const fmtMarriages = (list) => {
     if (!list || !list.length) return ''
     const values = list.map((m) => m.value).join(', ')
-    return `${list.length > 1 ? 'jelentések' : 'jelentés'}: ${values}`
+    return `${t(list.length > 1 ? 'jelentések' : 'jelentés')}: ${values}`
   }
 
   const me = players.find((p) => p.id === myPlayerId)
@@ -96,8 +98,8 @@ export default function GameTable({ roomCode }) {
   const winnerPlayer = players.find((p) => p.id === lastTrickWinnerId)
   let caption = null
   if (phase === 'PLAYING') {
-    if (lastTrickWinnerId) caption = winnerPlayer?.id === myPlayerId ? 'Vitted az ütést' : `${winnerPlayer?.name} vitte az ütést`
-    else caption = myTurn ? 'Te jössz' : `${turnPlayer?.name || '…'} következik`
+    if (lastTrickWinnerId) caption = winnerPlayer?.id === myPlayerId ? t('Vitted az ütést') : t('{name} vitte az ütést', { name: winnerPlayer?.name })
+    else caption = myTurn ? t('Te jössz') : t('{name} következik', { name: turnPlayer?.name || '…' })
   }
 
   // Terített hands show at each opponent's seat, in place of the card backs.
@@ -106,16 +108,16 @@ export default function GameTable({ roomCode }) {
 
   // A bemutatott ulti (original 5 cards) or a claim (nincs több ütés / kimutattom)
   // is shown big in the middle of the table, with the bid panel kept below it.
-  const nameOf = (pid) => (pid === myPlayerId ? 'Te' : players.find((p) => p.id === pid)?.name || '?')
+  const nameOf = (pid) => (pid === myPlayerId ? t('Te') : players.find((p) => p.id === pid)?.name || '?')
   let centerReveal = null
   if (state.revealedHand && declarerId !== myPlayerId) {
     centerReveal = {
-      label: `${nameOf(declarerId)} lapjai — ${state.claim?.kind === 'betli' ? 'kimutattom' : 'nincs több ütés'}`,
+      label: `${t('{name} lapjai', { name: nameOf(declarerId) })} — ${state.claim?.kind === 'betli' ? 'kimutattom' : 'nincs több ütés'}`,
       cards: sortHand(state.revealedHand, revealMode),
     }
   } else if (state.felkezesReveal && state.felkezesReveal.playerId !== myPlayerId) {
     centerReveal = {
-      label: `Kötelező ulti — ${nameOf(state.felkezesReveal.playerId)} eredeti 5 lapja`,
+      label: `${t('Kötelező ulti')} — ${t('{name} eredeti 5 lapja', { name: nameOf(state.felkezesReveal.playerId) })}`,
       cards: sortHand(state.felkezesReveal.cards, 'trump'),
     }
   }
@@ -135,23 +137,23 @@ export default function GameTable({ roomCode }) {
         <div className={styles.contract}>
           {standing ? (
             <>
-              <span className={styles.label}>{declaration ? 'Bemondás' : 'Licit'}</span>
+              <span className={styles.label}>{declaration ? t('Bemondás') : t('Licit')}</span>
               <strong className={styles.contractName}>{declarationLabel(standing)}</strong>
               {shownTrump
                 ? <span className={`${styles.suit} ${styles['suit_' + shownTrump]}`}>{SUIT_NAMES[shownTrump]}</span>
-                : declaration && !declaration.isNoTrump ? <span className={styles.suit}>adu rejtve</span> : null}
-              {kontraTags.map((t) => (
-                <span key={t.key} className={`${styles.kontraTag} ${t.ellen ? styles.kontraTagEllen : ''}`}>{t.text}</span>
+                : declaration && !declaration.isNoTrump ? <span className={styles.suit}>{t('adu rejtve')}</span> : null}
+              {kontraTags.map((kt) => (
+                <span key={kt.key} className={`${styles.kontraTag} ${kt.ellen ? styles.kontraTagEllen : ''}`}>{kt.text}</span>
               ))}
-              {declaration && <span className={styles.meta}>érték <strong>{playStake}</strong></span>}
+              {declaration && <span className={styles.meta}>{t('érték')} <strong>{playStake}</strong></span>}
               <span className={styles.meta}>
-                {declaration ? 'felvevő ' : ''}
+                {declaration ? `${t('felvevő')} ` : ''}
                 <strong>{(declaration ? declarerPlayer?.id : currentHighBid?.playerId) === myPlayerId
-                  ? 'te' : (declaration ? declarerPlayer?.name : players.find((p) => p.id === currentHighBid?.playerId)?.name)}</strong>
+                  ? t('te') : (declaration ? declarerPlayer?.name : players.find((p) => p.id === currentHighBid?.playerId)?.name)}</strong>
               </span>
             </>
           ) : (
-            <span className={styles.meta}>{phase === 'BIDDING' ? 'Licit folyamatban…' : ''}</span>
+            <span className={styles.meta}>{phase === 'BIDDING' ? t('Licit folyamatban…') : ''}</span>
           )}
         </div>
         <div className={styles.score}>
@@ -159,7 +161,7 @@ export default function GameTable({ roomCode }) {
         </div>
         <div className={styles.room}>
           {!options?.buli?.on && (
-            <button className={styles.ghostBtn} onClick={() => setShowHistory(true)}>Pontok története</button>
+            <button className={styles.ghostBtn} onClick={() => setShowHistory(true)}>{t('Pontok története')}</button>
           )}
           <span className={styles.roomCode}>{roomCode}</span>
           <CornerMenu inline />
@@ -231,7 +233,7 @@ export default function GameTable({ roomCode }) {
           </div>
           <div className={styles.myHand}>
             {iSitOut
-              ? <p className={styles.sitOutNote}>Te osztasz — ebből a leosztásból kimaradsz. A két szomszédod lapjait látod.</p>
+              ? <p className={styles.sitOutNote}>{t('Te osztasz — ebből a leosztásból kimaradsz. A két szomszédod lapjait látod.')}</p>
               : <PlayerHand roomCode={roomCode} />}
           </div>
           <div className={styles.myPile}>

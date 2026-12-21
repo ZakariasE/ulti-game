@@ -7,6 +7,7 @@ import { seatTokenKey } from '../../lib/socket'
 import WaitingRoom from '../../components/lobby/WaitingRoom'
 import GameTable from '../../components/game/GameTable'
 import DrawScreen from '../../components/game/DrawScreen'
+import { tr } from '../../lib/i18n'
 
 export default function GamePage() {
   const router = useRouter()
@@ -35,7 +36,7 @@ export default function GamePage() {
       },
       // Not a player here (or the room is gone) → lobby with the code filled in.
       'room:rejoinFailed': () => router.push(`/?join=${roomCode}`),
-      'room:replaced':     () => dispatch({ type: 'ERROR', message: 'A játék egy másik ablakban folytatódik' }),
+      'room:replaced':     () => dispatch({ type: 'ERROR', message: tr('A játék egy másik ablakban folytatódik') }),
       'room:playerJoined': (d) => dispatch({ type: 'ROOM_PLAYER_JOINED', ...d }),
       'game:started':      (d) => dispatch({ type: 'GAME_STARTED', ...d }),
       'hand:dealt':        (d) => dispatch({ type: 'HAND_DEALT', ...d }),

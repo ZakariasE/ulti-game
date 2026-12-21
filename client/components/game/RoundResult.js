@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { useGame } from '../../context/GameContext'
 import { useSocket } from '../../context/SocketContext'
 import styles from '../../styles/RoundResult.module.css'
+import { useT, tr } from '../../lib/i18n'
 
 // Hungarian word for a redeal multiplier (all-pass félkez redeals double the
 // whole hand's final score — applied only here, never in the bid's rank).
@@ -11,9 +12,10 @@ const REDEAL_WORDS = {
   3: 'tripla', 5: 'ötszörös', 7: 'hétszeres', 11: 'tizenegyszeres', 13: 'tizenháromszoros',
   17: 'tizenhétszeres', 19: 'tizenkilencszeres', 23: 'huszonháromszoros',
 }
-const redealWord = (n) => REDEAL_WORDS[n] || `${n}-szeres`
+const redealWord = (n) => (REDEAL_WORDS[n] ? tr(REDEAL_WORDS[n]) : `${n}×`)
 
 export default function RoundResult({ roomCode }) {
+  const t = useT()
   const { state } = useGame()
   const { emit } = useSocket()
   const { roundResult, scores, players, phase, readyState, options, declaredScores } = state
@@ -47,23 +49,23 @@ export default function RoundResult({ roomCode }) {
   return (
     <div className={styles.overlay}>
       <div className={styles.modal}>
-        <h2>Leosztás vége</h2>
+        <h2>{t('Leosztás vége')}</h2>
         <p>
-          Felvevő: <strong>{declarer?.name}</strong> — pont: {roundResult.cardTotal}
+          {t('Felvevő')}: <strong>{declarer?.name}</strong> — {t('pont')}: {roundResult.cardTotal}
         </p>
 
         {roundResult.partiDetail && (
           <div className={styles.parti}>
-            <div className={styles.partiTitle}>Parti részletezés</div>
-            {[['declarer', 'Felvevő'], ['defenders', 'Ellenfelek']].map(([key, label]) => {
+            <div className={styles.partiTitle}>{t('Parti részletezés')}</div>
+            {[['declarer', t('Felvevő')], ['defenders', t('Ellenfelek')]].map(([key, label]) => {
               const d = roundResult.partiDetail[key]
               if (!d) return null
               return (
                 <div key={key} className={styles.partiLine}>
                   <span className={styles.partiSide}>{label}:</span>{' '}
-                  {d.hits} <span className={styles.hu}>ütés</span>
-                  {' + '}{d.announcements} <span className={styles.hu}>jelentés</span>
-                  {' + '}{d.lastTrick} <span className={styles.hu}>utolsó ütés</span>
+                  {d.hits} <span className={styles.hu}>{t('ütés')}</span>
+                  {' + '}{d.announcements} <span className={styles.hu}>{t('jelentés')}</span>
+                  {' + '}{d.lastTrick} <span className={styles.hu}>{t('utolsó ütés')}</span>
                   {d.talon > 0 && <>{' + '}{d.talon} <span className={styles.hu}>talon</span></>}
                   {' = '}<strong>{d.total}</strong>
                 </div>
@@ -74,17 +76,17 @@ export default function RoundResult({ roomCode }) {
 
         <table className={styles.scoreTable}>
           <thead>
-            <tr><th>Bemondás</th><th>Eredmény</th><th>Tét</th><th className={styles.numCol}>Érték</th></tr>
+            <tr><th>{t('Mondás')}</th><th>{t('Eredmény')}</th><th>{t('Tét')}</th><th className={styles.numCol}>{t('Érték')}</th></tr>
           </thead>
           <tbody>
             {(redealMult > 1 ? scaledComps : comps).map((c) => (
               <tr key={c.key}>
                 <td>
-                  {c.label}{c.hozam ? ' (hozám)' : ''}
+                  {t(c.label)}{c.hozam ? ' (hozám)' : ''}
                   {/* Equal lines = a normal kontra (shown in Tét); list per-defender only when they differ. */}
                   {c.individual && c.perDefender && new Set(c.perDefender.map((d) => d.level)).size > 1 && (
                     <span className={styles.hu}>
-                      {' '}— egyéni kontra: {c.perDefender.map((d) => {
+                      {' '}— {t('egyéni kontra')}: {c.perDefender.map((d) => {
                         const nm = players.find((p) => p.id === d.id)?.name || '?'
                         return `${nm} ×${d.level}`
                       }).join(', ')}
@@ -92,7 +94,7 @@ export default function RoundResult({ roomCode }) {
                   )}
                 </td>
                 <td className={c.won ? styles.win : styles.loss}>
-                  {c.flat ? 'bónusz' : (c.won ? 'nyert' : 'vesztett')}
+                  {c.flat ? t('bónusz') : (c.won ? t('nyert') : t('vesztett'))}
                 </td>
                 <td>
                   {c.flat
@@ -101,12 +103,12 @@ export default function RoundResult({ roomCode }) {
                       // Csendes doubles on a DEFEATED attempt, which can coincide with a
                       // declarer win (a defender's failed attempt) — so show ×2 (bukó)
                       // whenever the attempt failed, not only on a declarer loss.
-                      ? <>{c.basePoints}{c.attemptFailed ? ' ×2 (bukó)' : ''}</>
+                      ? <>{c.basePoints}{c.attemptFailed ? ` ×2 (${t('bukó')})` : ''}</>
                       : c.ellen
                         // Ellen mondás: the loss-doubling (ellen ulti) applies when the
                         // DEFENSE fails (= declarer wins), so key the bukó on defenseWon.
-                        ? <>{c.basePoints}{c.kontraLevel > 1 ? ` ×${c.kontraLevel}` : ''}{c.mult > 1 ? ` ×${c.mult}` : ''}{!c.defenseWon && c.lossMult > 1 ? ` ×${c.lossMult} (bukó)` : ''}</>
-                        : <>{c.basePoints}{c.kontraLevel > 1 ? ` ×${c.kontraLevel}` : ''}{c.hundred ? ' ×2 (100)' : ''}{c.mult > 1 ? ` ×${c.mult}` : ''}{!c.won && c.lossMult > 1 ? ` ×${c.lossMult} (bukó)` : ''}</>}
+                        ? <>{c.basePoints}{c.kontraLevel > 1 ? ` ×${c.kontraLevel}` : ''}{c.mult > 1 ? ` ×${c.mult}` : ''}{!c.defenseWon && c.lossMult > 1 ? ` ×${c.lossMult} (${t('bukó')})` : ''}</>
+                        : <>{c.basePoints}{c.kontraLevel > 1 ? ` ×${c.kontraLevel}` : ''}{c.hundred ? ' ×2 (100)' : ''}{c.mult > 1 ? ` ×${c.mult}` : ''}{!c.won && c.lossMult > 1 ? ` ×${c.lossMult} (${t('bukó')})` : ''}</>}
                 </td>
                 <td className={`${styles.numCol} ${preRedeal(c) >= 0 ? styles.pos : styles.neg}`}>
                   {preRedeal(c) >= 0 ? '+' : ''}{preRedeal(c)}
@@ -124,7 +126,7 @@ export default function RoundResult({ roomCode }) {
               return (
                 <>
                   <tr className={styles.totalRow}>
-                    <td>Részösszeg</td><td></td><td></td>
+                    <td>{t('Részösszeg')}</td><td></td><td></td>
                     <td className={`${styles.numCol} ${sub >= 0 ? styles.pos : styles.neg}`}>{sub >= 0 ? '+' : ''}{sub}</td>
                   </tr>
                   <tr>
@@ -133,8 +135,8 @@ export default function RoundResult({ roomCode }) {
                   </tr>
                   {flatComps.map((c) => (
                     <tr key={c.key}>
-                      <td>{c.label}</td>
-                      <td className={styles.win}>bónusz</td>
+                      <td>{t(c.label)}</td>
+                      <td className={styles.win}>{t('bónusz')}</td>
                       <td>—</td>
                       <td className={`${styles.numCol} ${c.delta >= 0 ? styles.pos : styles.neg}`}>{c.delta >= 0 ? '+' : ''}{c.delta}</td>
                     </tr>
@@ -148,8 +150,8 @@ export default function RoundResult({ roomCode }) {
               const net = roundResult.declarerRaw || 0
               return (
                 <tr className={styles.totalRow}>
-                  <td>Összesen (felvevő)</td>
-                  <td className={net >= 0 ? styles.win : styles.loss}>{net >= 0 ? 'nyert' : 'vesztett'}</td>
+                  <td>{t('Összesen (felvevő)')}</td>
+                  <td className={net >= 0 ? styles.win : styles.loss}>{net >= 0 ? t('nyert') : t('vesztett')}</td>
                   <td></td>
                   <td className={`${styles.numCol} ${net >= 0 ? styles.pos : styles.neg}`}>{net >= 0 ? '+' : ''}{net}</td>
                 </tr>
@@ -160,7 +162,7 @@ export default function RoundResult({ roomCode }) {
 
         <table className={styles.scoreTable}>
           <thead>
-            <tr><th>Játékos</th><th>Változás</th><th>Egyenleg</th></tr>
+            <tr><th>{t('Játékos')}</th><th>{t('Változás')}</th><th>{t('Egyenleg')}</th></tr>
           </thead>
           <tbody>
             {players.map((p) => {
@@ -185,12 +187,12 @@ export default function RoundResult({ roomCode }) {
 
         {clicked ? (
           <p className={styles.waiting}>
-            Várakozás a többi játékosra
-            {readyState ? ` (${readyState.readyCount}/${readyState.total} kész)` : '...'}
+            {t('Várakozás a többi játékosra')}
+            {readyState ? ` (${readyState.readyCount}/${readyState.total} ${t('kész')})` : '...'}
           </p>
         ) : (
           <button className={styles.btn} onClick={nextRound}>
-            Következő leosztás
+            {t('Következő leosztás')}
           </button>
         )}
       </div>

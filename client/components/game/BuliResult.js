@@ -3,11 +3,13 @@ import { useGame } from '../../context/GameContext'
 import { useSocket } from '../../context/SocketContext'
 import styles from '../../styles/RoundResult.module.css'
 import BuliReceipt from './BuliReceipt'
+import { useT } from '../../lib/i18n'
 
 // Shown when a buli ends: per-player buli points, kötelező penalties, premium,
 // and running declaredScores. Offers the next buli (needs all players to agree,
 // like the next-hand button) or the final settlement.
 export default function BuliResult({ roomCode, onElszamolas }) {
+  const t = useT()
   const { state } = useGame()
   const { emit } = useSocket()
   const { phase, buli, players, declaredScores, readyState, closedIds = [] } = state
@@ -30,11 +32,11 @@ export default function BuliResult({ roomCode, onElszamolas }) {
   return (
     <div className={styles.overlay}>
       <div className={styles.modal}>
-        <h2>Buli vége (#{r.index})</h2>
+        <h2>{t('Buli vége')} (#{r.index})</h2>
 
         <table className={styles.scoreTable}>
           <thead>
-            <tr><th>Játékos</th><th>Buli pont</th><th>Büntetés</th><th>Prémium</th><th>Összesen</th></tr>
+            <tr><th>{t('Játékos')}</th><th>{t('Buli pont')}</th><th>{t('Büntetés')}</th><th>{t('Prémium')}</th><th>{t('Összesen')}</th></tr>
           </thead>
           <tbody>
             {players.map((p) => {
@@ -56,22 +58,22 @@ export default function BuliResult({ roomCode, onElszamolas }) {
 
         {closedBy.length ? (
           <>
-            <p className={styles.waiting}>{closedBy.join(', ')} lezárta a játékot — több buli nem indítható.</p>
-            {onElszamolas && <button className={styles.btn} onClick={onElszamolas}>Elszámolás</button>}
+            <p className={styles.waiting}>{t('{names} lezárta a játékot — több buli nem indítható.', { names: closedBy.join(', ') })}</p>
+            {onElszamolas && <button className={styles.btn} onClick={onElszamolas}>{t('Elszámolás')}</button>}
           </>
         ) : clicked ? (
           <p className={styles.waiting}>
-            Várakozás a többi játékosra
-            {readyState ? ` (${readyState.readyCount}/${readyState.total} kész)` : '...'}
+            {t('Várakozás a többi játékosra')}
+            {readyState ? ` (${readyState.readyCount}/${readyState.total} ${t('kész')})` : '...'}
           </p>
         ) : (
           <div style={{ display: 'flex', gap: '10px', justifyContent: 'center' }}>
-            <button className={styles.btn} onClick={nextBuli}>Következő buli</button>
-            {onElszamolas && <button className={styles.btn} onClick={onElszamolas}>Elszámolás</button>}
+            <button className={styles.btn} onClick={nextBuli}>{t('Következő buli')}</button>
+            {onElszamolas && <button className={styles.btn} onClick={onElszamolas}>{t('Elszámolás')}</button>}
           </div>
         )}
         <div style={{ display: 'flex', justifyContent: 'center' }}>
-          <button className={styles.btn} onClick={() => setShowReceipt(true)}>Nyugta</button>
+          <button className={styles.btn} onClick={() => setShowReceipt(true)}>{t('Nyugta')}</button>
         </div>
         {showReceipt && <BuliReceipt buliIndex={r.index} onClose={() => setShowReceipt(false)} />}
       </div>

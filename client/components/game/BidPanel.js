@@ -7,6 +7,7 @@ import {
 } from '../../lib/bids'
 import { SUIT_NAMES } from '../../lib/cards'
 import styles from '../../styles/BidPanel.module.css'
+import { useT } from '../../lib/i18n'
 
 const FELKEZES_SUITS = ['makk', 'zold', 'tok', 'piros']
 const ELLEN_LABEL = { ellen_ulti: 'Ellen ulti', ellen_negy_asz: 'Ellen négy ász' }
@@ -18,6 +19,7 @@ const TRUMP_ONLY = ['ulti', 'four_aces', 'forty_hundred', 'twenty_hundred']
 const BETLI_CONTRACTS = ['betli', 'heart_betli', 'open_betli']
 
 export default function BidPanel({ roomCode }) {
+  const t = useT()
   const { state, dispatch } = useGame()
   const { emit } = useSocket()
   const { currentTurnId, biddingPhase, biddingMode, currentHighBid, myPlayerId, players, options,
@@ -53,7 +55,7 @@ export default function BidPanel({ roomCode }) {
     ? `${declarationLabel(currentDecl)} (${bidTotalValue(currentDecl, curFelk, 1, bkontra)}) — ${players.find((p) => p.id === currentHighBid.playerId)?.name || '?'}` +
       // Ellen mondások said against it (defense), with who said them.
       Object.entries(bkontra).filter(([, k]) => k?.ellen).map(([lane, k]) =>
-        ` · ${ELLEN_LABEL[lane]}${k.level > 1 ? ` ×${k.level}` : ''} — ${k.by === myPlayerId ? 'Te' : players.find((p) => p.id === k.by)?.name || '?'}`).join('')
+        ` · ${ELLEN_LABEL[lane]}${k.level > 1 ? ` ×${k.level}` : ''} — ${k.by === myPlayerId ? t('Te') : players.find((p) => p.id === k.by)?.name || '?'}`).join('')
     : null
 
   // Per-lane bidding kontra (félkezes 5-card round only): the lanes of the
@@ -115,9 +117,9 @@ export default function BidPanel({ roomCode }) {
     const bidder = players.find((p) => p.id === currentTurnId)
     return (
       <div className={styles.panel}>
-        <h3>Licit</h3>
-        {highBidText && <p>Jelenlegi bemondás: <strong>{highBidText}</strong></p>}
-        <p className={styles.waiting}>{bidder?.name || '...'} következik...</p>
+        <h3>{t('Licit')}</h3>
+        {highBidText && <p>{t('Jelenlegi bemondás:')} <strong>{highBidText}</strong></p>}
+        <p className={styles.waiting}>{t('{name} következik...', { name: bidder?.name || '...' })}</p>
       </div>
     )
   }
@@ -148,13 +150,13 @@ export default function BidPanel({ roomCode }) {
     const confirm = () => emit('bid:discard', { roomCode, cardIds: pendingDiscard, hozam: noHozam ? [] : hozamPick, hozamOpen: hzOpen })
     return (
       <div className={styles.panel}>
-        <h3>{noHozam ? 'Talon' : 'Talon + hozámondás'}</h3>
+        <h3>{noHozam ? 'Talon' : t('Talon + hozámondás')}</h3>
         <p className={styles.waiting}>
-          {noHozam ? 'Válassz 2 eldobandó lapot (lent).' : 'Válassz 2 eldobandó lapot (lent). Hozzámondhatsz továbbiakat (×2):'}
+          {noHozam ? t('Válassz 2 eldobandó lapot (lent).') : t('Válassz 2 eldobandó lapot (lent). Hozzámondhatsz továbbiakat (×2):')}
         </p>
         {!noHozam && (
           <div className={styles.section}>
-            <div className={styles.sectionTitle}>Hozámondás{colorLabel} — mind ×2</div>
+            <div className={styles.sectionTitle}>{t('Hozámondás')}{colorLabel} — {t('mind ×2')}</div>
             <div className={styles.chips}>
               {addable.map((c) => {
                 const on = hozamPick.includes(c)
@@ -187,13 +189,13 @@ export default function BidPanel({ roomCode }) {
               </div>
             )}
             {hozamPick.length > 0 && decl?.hasParti && hozamPick.some((c) => c === 'forty_hundred' || c === 'twenty_hundred' || c === 'durchmars') && (
-              <p className={styles.hint}>Figyelem: nem-parti bemondás hozzáadásával a parti elveszik.</p>
+              <p className={styles.hint}>{t('Figyelem: nem-parti bemondás hozzáadásával a parti elveszik.')}</p>
             )}
           </div>
         )}
         <div className={styles.actions}>
           <button className={styles.btnPrimary} disabled={!discardReady} onClick={confirm}>
-            {discardReady ? (!noHozam && hozamPick.length ? 'Talon + hozámondás' : 'Talon lerakása') : 'Válassz 2 lapot'}
+            {discardReady ? (!noHozam && hozamPick.length ? t('Talon + hozámondás') : t('Talon lerakása')) : t('Válassz 2 lapot')}
           </button>
         </div>
       </div>
@@ -203,14 +205,14 @@ export default function BidPanel({ roomCode }) {
   if (biddingPhase === 'ROB_OFFER') {
     return (
       <div className={styles.panel}>
-        <h3>Te licitálsz</h3>
-        {highBidText && <p>Jelenlegi bemondás: <strong>{highBidText}</strong></p>}
+        <h3>{t('Te licitálsz')}</h3>
+        {highBidText && <p>{t('Jelenlegi bemondás:')} <strong>{highBidText}</strong></p>}
         <div className={styles.actions}>
           <button className={styles.btnPrimary} onClick={() => emit('bid:rob', { roomCode })}>
-            Talon felvétele
+            {t('Talon felvétele')}
           </button>
           <button className={styles.btnSecondary} onClick={() => emit('bid:pass', { roomCode })}>
-            Passz
+            {t('Passz')}
           </button>
         </div>
       </div>
@@ -238,7 +240,7 @@ export default function BidPanel({ roomCode }) {
   } else if (noTrumpMode) {
     candidate = picked.length > 0 && picked.every((c) => c === 'durchmars')
       ? makeDeclaration('notrump', { contract: openNow ? 'open_durchmars' : 'durchmars_nt' })
-      : { invalid: true, error: 'Színtelen mellé csak durchmars mondható' }
+      : { invalid: true, error: t('Színtelen mellé csak durchmars mondható') }
   } else {
     candidate = picked.length === 0
       ? makeDeclaration('simple', { color: effColor })
@@ -310,11 +312,11 @@ export default function BidPanel({ roomCode }) {
 
   return (
     <div className={styles.panel}>
-      <h3>Mondd be a játékod</h3>
-      {highBidText && <p>Ezt kell überelni: <strong>{highBidText}</strong></p>}
+      <h3>{t('Mondd be a játékod')}</h3>
+      {highBidText && <p>{t('Ezt kell überelni:')} <strong>{highBidText}</strong></p>}
 
       <div className={styles.section}>
-        <div className={styles.sectionTitle}>Bemondás</div>
+        <div className={styles.sectionTitle}>{t('Bemondás')}</div>
         <div className={styles.chips}>
           {(options?.fourAces === false ? CHOOSABLE.filter((c) => c !== 'four_aces') : CHOOSABLE).map((comp) => (
             <button
@@ -357,30 +359,30 @@ export default function BidPanel({ roomCode }) {
                 {SUIT_NAMES[s]}{s === 'piros' ? ' ♥ (×2)' : ''}
               </button>
             ))}
-            <button className={`${styles.chip} ${felkTrump === 'notrump' ? styles.chipOn : ''}`} onClick={() => chooseFelkTrump('notrump')}>Színtelen</button>
+            <button className={`${styles.chip} ${felkTrump === 'notrump' ? styles.chipOn : ''}`} onClick={() => chooseFelkTrump('notrump')}>{t('Színtelen')}</button>
           </div>
         ) : (
           <div className={styles.colorRow}>
-            <button className={`${styles.chip} ${color === 'normal' ? styles.chipOn : ''}`} onClick={() => chooseColor('normal')}>Sima</button>
+            <button className={`${styles.chip} ${color === 'normal' ? styles.chipOn : ''}`} onClick={() => chooseColor('normal')}>{t('Sima')}</button>
             <button className={`${styles.chip} ${styles.red} ${color === 'red' ? styles.chipOn : ''}`} onClick={() => chooseColor('red')}>Piros ♥ (×2)</button>
-            <button className={`${styles.chip} ${color === 'notrump' ? styles.chipOn : ''}`} onClick={() => chooseColor('notrump')}>Színtelen</button>
+            <button className={`${styles.chip} ${color === 'notrump' ? styles.chipOn : ''}`} onClick={() => chooseColor('notrump')}>{t('Színtelen')}</button>
           </div>
         ))}
         <div className={styles.preview}>
           {candidate.invalid
             ? <span className={styles.invalid}>{candidate.error}</span>
             : (!isNt && namedTrump && !felkTrump)
-              ? <span className={styles.invalid}>Válassz színt vagy Színtelen</span>
+              ? <span className={styles.invalid}>{t('Válassz színt vagy Színtelen')}</span>
               : !discardReady
-                ? <span className={styles.invalid}>Válassz 2 eldobandó lapot (lent)</span>
-                : <>Bemondás: <strong>{isNt || noTrumpMode ? declarationLabel(candidate) : (picked.length === 0 ? (effColor === 'red' ? 'Szimpla (piros)' : 'Szimpla') : declarationLabel(candidate))}</strong>{!isNt && !noTrumpMode && namedTrump && felkTrump ? ` — ${SUIT_NAMES[felkTrump]}` : ''} — {declarationValue(candidate) * mult} pont</>}
+                ? <span className={styles.invalid}>{t('Válassz 2 eldobandó lapot (lent)')}</span>
+                : <>{t('Bemondás')}: <strong>{isNt || noTrumpMode ? declarationLabel(candidate) : (picked.length === 0 ? (effColor === 'red' ? 'Szimpla (piros)' : 'Szimpla') : declarationLabel(candidate))}</strong>{!isNt && !noTrumpMode && namedTrump && felkTrump ? ` — ${SUIT_NAMES[felkTrump]}` : ''} — {declarationValue(candidate) * mult} {t('pont')}</>}
         </div>
         <div className={styles.actions}>
           <button className={styles.btnPrimary} disabled={!candHigher} onClick={declareBid}>
-            {candValid && !candHigher ? 'Magasabbat kell mondani' : 'Bemondom'}
+            {candValid && !candHigher ? t('Magasabbat kell mondani') : t('Bemondom')}
           </button>
           {biddingPhase === 'BID' && (
-            <button className={styles.btnSecondary} disabled={mustKontra} onClick={() => emit('bid:pass', { roomCode })}>Passz</button>
+            <button className={styles.btnSecondary} disabled={mustKontra} onClick={() => emit('bid:pass', { roomCode })}>{t('Passz')}</button>
           )}
           {/* Per-component bidding kontra (félkez 5-card round): individual chips
               right next to Bemondom/Passz. Toggle any subset, then Kontrázok. */}
@@ -416,16 +418,16 @@ export default function BidPanel({ roomCode }) {
             // Declaring an ellen mondás is a saying (Bemondom), not a kontra.
             const nEllen = staged.filter((l) => ELLEN_LABEL[l]).length
             const nKontra = staged.length - nEllen
-            const label = nKontra === 0 ? 'Bemondom' : nEllen === 0 ? `Kontrázok (${nKontra})` : 'Bemondom + kontrázok'
+            const label = nKontra === 0 ? t('Bemondom') : nEllen === 0 ? `${t('Kontrázok')} (${nKontra})` : t('Bemondom + kontrázok')
             return <button className={styles.btnKontraGo} onClick={commitBidKontra}>{label}</button>
           })()}
         </div>
         {mustKontra && (
-          <p className={styles.hint}><strong>Kötelező kontrázni vagy überelni ezt a betlit</strong> (a bemondó betlije befejezi a kötelező mondását).</p>
+          <p className={styles.hint}><strong>{t('Kötelező kontrázni vagy überelni ezt a betlit')}</strong> {t('(a bemondó betlije befejezi a kötelező mondását).')}</p>
         )}
         {!isNt && !noTrumpMode && !namedTrump && (
           <p className={styles.hint}>
-            Az adu színt (Makk/Zöld/Tök) az első hívásnál választod ki. A Piros = piros adu. Színtelen = adu nélkül.
+            {t('Az adu színt (Makk/Zöld/Tök) az első hívásnál választod ki. A Piros = piros adu. Színtelen = adu nélkül.')}
           </p>
         )}
       </div>

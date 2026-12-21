@@ -1,5 +1,6 @@
 import { useGame } from '../../context/GameContext'
 import styles from '../../styles/HistoryModal.module.css'
+import { useT } from '../../lib/i18n'
 
 const fmt = (n) => (n > 0 ? `+${n}` : `${n}`)
 
@@ -7,9 +8,10 @@ const fmt = (n) => (n > 0 ? `+${n}` : `${n}`)
 // declarer's cell is filled (their raw buli points); a cell gets a U / B on its
 // right when that hand satisfied the player's kötelező ulti / betli.
 export default function BuliReceipt({ buliIndex, onClose }) {
+  const t = useT()
   const { state } = useGame()
   const { history, players, myPlayerId } = state
-  const name = (id) => (id === myPlayerId ? 'Te' : players.find((p) => p.id === id)?.name || '?')
+  const name = (id) => (id === myPlayerId ? t('Te') : players.find((p) => p.id === id)?.name || '?')
   const rows = (history || []).filter((h) => h.type === 'hand' && h.buliIndex === buliIndex)
   const totals = {}
   players.forEach((p) => { totals[p.id] = rows.reduce((s, h) => s + (h.changes[p.id] || 0), 0) })
@@ -18,8 +20,8 @@ export default function BuliReceipt({ buliIndex, onClose }) {
     <div className={`${styles.overlay} ${styles.top}`} onClick={onClose}>
       <div className={`${styles.modal} ${styles.receipt}`} onClick={(e) => e.stopPropagation()}>
         <div className={styles.head}>
-          <h2>Buli #{buliIndex} — nyugta</h2>
-          <button className={styles.close} onClick={onClose} aria-label="Bezárás">×</button>
+          <h2>Buli #{buliIndex} — {t('nyugta')}</h2>
+          <button className={styles.close} onClick={onClose} aria-label={t('Bezárás')}>×</button>
         </div>
         <div className={styles.scroll}>
           <table className={`${styles.table} ${styles.receiptTable}`}>
@@ -50,7 +52,7 @@ export default function BuliReceipt({ buliIndex, onClose }) {
             </tbody>
             <tfoot>
               <tr className={styles.sumRow}>
-                <td>Össz.</td>
+                <td>{t('Össz.')}</td>
                 {players.map((p) => (
                   <td key={p.id} className={styles.cell}>
                     <span className={totals[p.id] > 0 ? styles.pos : totals[p.id] < 0 ? styles.neg : styles.zero}>{fmt(totals[p.id])}</span>

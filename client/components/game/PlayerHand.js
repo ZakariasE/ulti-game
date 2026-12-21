@@ -5,8 +5,10 @@ import { sortHand } from '../../lib/cards'
 import { declarationMode } from '../../lib/bids'
 import CardComponent from './CardComponent'
 import styles from '../../styles/PlayerHand.module.css'
+import { useT } from '../../lib/i18n'
 
 export default function PlayerHand({ roomCode }) {
+  const t = useT()
   const { emit } = useSocket()
   const { state, dispatch } = useGame()
   const { myHand, legalCardIds, phase, biddingPhase, currentTurnId, myPlayerId,
@@ -61,7 +63,7 @@ export default function PlayerHand({ roomCode }) {
     <div className={styles.wrap}>
       {isDiscarding && (
         <div className={styles.discardBar}>
-          <span>Válassz 2 eldobandó lapot{discardOnly ? ' (fent erősítsd meg + hozámondás)' : ', majd mondj be'} ({discardSel.length}/2)</span>
+          <span>{t(discardOnly ? 'Válassz 2 eldobandó lapot (fent erősítsd meg + hozámondás)' : 'Válassz 2 eldobandó lapot, majd mondj be')} ({discardSel.length}/2)</span>
         </div>
       )}
       <div className={styles.hand}>

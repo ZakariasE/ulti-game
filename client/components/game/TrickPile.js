@@ -2,10 +2,12 @@ import { useState } from 'react'
 import { useGame } from '../../context/GameContext'
 import CardComponent from './CardComponent'
 import styles from '../../styles/TrickPile.module.css'
+import { useT } from '../../lib/i18n'
 
 // A little stack of won tricks shown in front of a player. Hovering reveals the
 // captured cards grouped by trick — but only for piles on the viewer's side.
 export default function TrickPile({ ownerId, revealable, align = 'center', drop = 'up' }) {
+  const t = useT()
   const { state } = useGame()
   const [open, setOpen] = useState(false)
 
@@ -27,11 +29,11 @@ export default function TrickPile({ ownerId, revealable, align = 'center', drop 
           <div key={i} className={styles.stackCard} style={{ left: i * 4, top: i * 2 }} />
         ))}
       </div>
-      <div className={styles.count}>{tricks.length} ütés</div>
+      <div className={styles.count}>{tricks.length} {t('ütés')}</div>
 
       {open && revealable && (
         <div className={`${styles.popover} ${styles[align]} ${styles[drop]}`}>
-          <div className={styles.popTitle}>Megnyert ütések</div>
+          <div className={styles.popTitle}>{t('Megnyert ütések')}</div>
           <div className={styles.groups}>
             {tricks.map((t) => (
               <div key={t.num} className={styles.group}>

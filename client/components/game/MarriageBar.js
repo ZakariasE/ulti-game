@@ -1,9 +1,11 @@
 import { useGame } from '../../context/GameContext'
 import { SUIT_NAMES } from '../../lib/cards'
 import styles from '../../styles/MarriageBar.module.css'
+import { useT } from '../../lib/i18n'
 
 // Jelentés (K+O) picker: announced by default, click a suit to opt OUT.
 export default function MarriageBar() {
+  const t = useT()
   const { state, dispatch } = useGame()
   const { marriageOptions, pendingMarriages, trumpSuit, pendingTrump, declaration,
     currentTurnId, myPlayerId, phase } = state
@@ -20,7 +22,7 @@ export default function MarriageBar() {
 
   return (
     <div className={styles.bar}>
-      <span className={styles.label}>Jelentések:</span>
+      <span className={styles.label}>{t('Jelentések:')}</span>
       {marriageOptions.map((suit) => {
         const value = suit === effectiveTrump ? 40 : 20
         const on = pendingMarriages.includes(suit)
@@ -34,7 +36,7 @@ export default function MarriageBar() {
           </button>
         )
       })}
-      <span className={styles.hint}>alapból bejelentve — kattints egyre a kihagyáshoz</span>
+      <span className={styles.hint}>{t('alapból bejelentve — kattints egyre a kihagyáshoz')}</span>
     </div>
   )
 }

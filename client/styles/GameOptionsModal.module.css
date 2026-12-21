@@ -92,7 +92,7 @@
   min-width: 120px;
 }
 
-.fields input {
+.fields input, .fields select {
   background: rgba(255, 248, 232, 0.08);
   border: 1px solid var(--panel-border);
   border-radius: 6px;
@@ -130,3 +130,6 @@
   flex: 1;
 }
 .btnSecondary:hover { background: var(--leather-hover); }
+
+.fields select { font-family: inherit; }
+.fields select option { background: #24150b; color: var(--cream); }

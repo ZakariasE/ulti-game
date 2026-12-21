@@ -9,8 +9,10 @@ import GameOptionsModal from '../components/lobby/GameOptionsModal'
 import AuthModal from '../components/lobby/AuthModal'
 import styles from '../styles/Lobby.module.css'
 import CardFan from '../components/lobby/CardFan'
+import { useT } from '../lib/i18n'
 
 export default function Lobby() {
+  const t = useT()
   const router = useRouter()
   const { emit, socket, connected, user, logout } = useSocket()
   const { state, dispatch } = useGame()
@@ -69,8 +71,8 @@ export default function Lobby() {
   }, [socket, playerName, user, dispatch, router])
 
   function handleCreate() {
-    if (!connected) return setError('Nincs kapcsolat a szerverrel. Fut a szerver?')
-    if (!effectiveName) return setError('Előbb add meg a neved')
+    if (!connected) return setError(t('Nincs kapcsolat a szerverrel. Fut a szerver?'))
+    if (!effectiveName) return setError(t('Előbb add meg a neved'))
     setError('')
     setShowOptions(true)
   }
@@ -81,9 +83,9 @@ export default function Lobby() {
   }
 
   function handleJoin() {
-    if (!connected) return setError('Nincs kapcsolat a szerverrel. Fut a szerver?')
-    if (!effectiveName) return setError('Előbb add meg a neved')
-    if (!joinCode.trim()) return setError('Add meg a szobakódot')
+    if (!connected) return setError(t('Nincs kapcsolat a szerverrel. Fut a szerver?'))
+    if (!effectiveName) return setError(t('Előbb add meg a neved'))
+    if (!joinCode.trim()) return setError(t('Add meg a szobakódot'))
     setError('')
     emit('room:join', { roomCode: joinCode.trim().toUpperCase(), playerName: effectiveName })
   }
@@ -94,9 +96,9 @@ export default function Lobby() {
       <div className={styles.page}>
         <CardFan />
         <h1 className={styles.title}>Ulti</h1>
-        <p className={styles.subtitle}>Magyar kártyajáték</p>
+        <p className={styles.subtitle}>{t('Magyar kártyajáték')}</p>
         <p className={styles.status}>
-          {connected ? '● Csatlakozva' : '○ Csatlakozás a szerverhez...'}
+          {connected ? `● ${t('Csatlakozva')}` : `○ ${t('Csatlakozás a szerverhez...')}`}
         </p>
 
         <div className={styles.card}>
@@ -105,28 +107,28 @@ export default function Lobby() {
               <div className={styles.account}>
                 <span>Bejelentkezve: <strong>{user.username}</strong></span>
                 <span className={styles.accountLinks}>
-                  <Link href="/profile" className={styles.linkBtn}>Profil</Link>
-                  <button className={styles.linkBtn} onClick={logout}>Kilépés</button>
+                  <Link href="/profile" className={styles.linkBtn}>{t('Profil')}</Link>
+                  <button className={styles.linkBtn} onClick={logout}>{t('Kilépés')}</button>
                 </span>
               </div>
-              <label className={styles.label}>Játékosnév</label>
+              <label className={styles.label}>{t('Játékosnév')}</label>
               <div className={styles.nameFixed}>{user.username}</div>
             </>
           ) : (
             <>
               <div className={styles.account}>
-                <span>Vendégként játszol</span>
+                <span>{t('Vendégként játszol')}</span>
                 <span className={styles.accountLinks}>
-                  <button className={styles.linkBtn} onClick={() => setAuthMode('login')}>Bejelentkezés</button>
-                  <button className={styles.linkBtn} onClick={() => setAuthMode('register')}>Regisztráció</button>
+                  <button className={styles.linkBtn} onClick={() => setAuthMode('login')}>{t('Bejelentkezés')}</button>
+                  <button className={styles.linkBtn} onClick={() => setAuthMode('register')}>{t('Regisztráció')}</button>
                 </span>
               </div>
-              <label className={styles.label}>Neved</label>
+              <label className={styles.label}>{t('Neved')}</label>
               <input
                 className={styles.input}
                 value={playerName}
                 onChange={(e) => setPlayerName(e.target.value)}
-                placeholder="Add meg a neved"
+                placeholder={t('Add meg a neved')}
                 maxLength={20}
               />
             </>
@@ -134,21 +136,21 @@ export default function Lobby() {
 
           {inviteCode ? (
             <>
-              <p className={styles.invite}>Meghívtak a(z) <strong>{inviteCode}</strong> szobába — {user ? 'csatlakozz' : 'add meg a neved és csatlakozz'}.</p>
+              <p className={styles.invite}>{t('Meghívtak a(z)')} <strong>{inviteCode}</strong> {t('szobába')} — {user ? t('csatlakozz') : t('add meg a neved és csatlakozz')}.</p>
               <button className={styles.btnPrimary} onClick={handleJoin}>
-                Csatlakozás a szobához
+                {t('Csatlakozás a szobához')}
               </button>
-              <div className={styles.divider}>vagy</div>
+              <div className={styles.divider}>{t('vagy')}</div>
             </>
           ) : null}
 
           <button className={inviteCode ? styles.btnSecondary : styles.btnPrimary} onClick={handleCreate}>
-            Új szoba létrehozása
+            {t('Új szoba létrehozása')}
           </button>
 
-          <div className={styles.divider}>vagy</div>
+          <div className={styles.divider}>{t('vagy')}</div>
 
-          <label className={styles.label}>Szobakód</label>
+          <label className={styles.label}>{t('Szobakód')}</label>
           <input
             className={styles.input}
             value={joinCode}
@@ -157,10 +159,10 @@ export default function Lobby() {
             maxLength={6}
           />
           <button className={styles.btnSecondary} onClick={handleJoin}>
-            Csatlakozás
+            {t('Csatlakozás')}
           </button>
 
-          {error && <p className={styles.error}>{error}</p>}
+          {error && <p className={styles.error}>{t(error)}</p>}
         </div>
       </div>
       {authMode && <AuthModal key={authMode} initialMode={authMode} onClose={() => setAuthMode(null)} />}

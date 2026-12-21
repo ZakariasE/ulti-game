@@ -4,6 +4,8 @@ import { useSocket } from '../../context/SocketContext'
 import { sideNet } from '../../lib/bids'
 import styles from '../../styles/RoundResult.module.css'
 import own from '../../styles/Elszamolas.module.css'
+import { useT } from '../../lib/i18n'
+import { CURRENCIES, DEFAULT_CURRENCY, fmtMoney } from '../../lib/currency'
 
 // Final settlement screen (opened per player from the buli result): turns the
 // declaredScores standings into pairwise money owed at the table's stake.
@@ -13,13 +15,17 @@ import own from '../../styles/Elszamolas.module.css'
 // it). Lezárás leaves the game for good — after that nobody can start another
 // buli.
 export default function Elszamolas({ roomCode, onClose }) {
+  const t = useT()
   const { state } = useGame()
   const { emit } = useSocket()
   const { players, declaredScores, sidePairs, options, myPlayerId, buli, closedIds = [] } = state
   const stake = options?.stake ?? 1
+  const currency = options?.currency || DEFAULT_CURRENCY
   const [stakeInput, setStakeInput] = useState(String(stake))
+  const [curInput, setCurInput] = useState(currency)
   const [confirmClose, setConfirmClose] = useState(false)
   useEffect(() => { setStakeInput(String(stake)) }, [stake])
+  useEffect(() => { setCurInput(currency) }, [currency])
 
   const S = (id) => declaredScores?.[id] ?? 0
   const n = players.length
@@ -43,20 +49,17 @@ export default function Elszamolas({ roomCode, onClose }) {
       else if (aToB < 0) pairs.push({ from: b, to: a, amount: -aToB })
     }
   }
-  const name = (p) => (p.id === myPlayerId ? 'Te' : p.name)
+  const name = (p) => (p.id === myPlayerId ? t('Te') : p.name)
   const anySide = players.some((p) => sideOf(p.id) !== 0)
-  const fmt = (v) => {
-    const r = Number(Number(v).toFixed(2))
-    return r > 0 ? `+${r.toLocaleString('hu-HU')}` : r.toLocaleString('hu-HU')
-  }
+  const fmt = (v) => fmtMoney(v, currency, { signed: true })
 
   const parsed = Number(String(stakeInput).replace(',', '.'))
   const stakeValid = stakeInput !== '' && Number.isFinite(parsed) && parsed >= 0
-  const stakeChanged = stakeValid && parsed !== stake
+  const stakeChanged = stakeValid && (parsed !== stake || curInput !== currency)
 
   function saveStake(e) {
     e.preventDefault()
-    if (stakeChanged) emit('buli:stake', { roomCode, stake: parsed })
+    if (stakeChanged) emit('buli:stake', { roomCode, stake: parsed, currency: curInput })
   }
 
   const buliCount = buli?.index || 1
@@ -65,12 +68,12 @@ export default function Elszamolas({ roomCode, onClose }) {
   return (
     <div className={own.screen}>
       <div className={`${styles.modal} ${own.sheet}`}>
-        <h2>Elszámolás</h2>
-        <p>{buliCount > 1 ? `${buliCount} buli összesítve` : 'A buli eredménye'} · tét: {stake} / pont</p>
+        <h2>{t('Elszámolás')}</h2>
+        <p>{buliCount > 1 ? t('{n} buli összesítve', { n: buliCount }) : t('A buli eredménye')} · {t('tét')}: {fmtMoney(stake, currency)} {t('/ pont')}</p>
 
         <table className={styles.scoreTable}>
           <thead>
-            <tr><th>Játékos</th><th>Pont</th>{anySide && <th>Kontra</th>}<th>Egyenleg</th></tr>
+            <tr><th>{t('Játékos')}</th><th>{t('Pont')}</th>{anySide && <th>Kontra</th>}<th>{t('Egyenleg')}</th></tr>
           </thead>
           <tbody>
             {players.map((p) => {
@@ -89,35 +92,38 @@ export default function Elszamolas({ roomCode, onClose }) {
         </table>
 
         <div>
-          <div className={styles.partiTitle}>Ki kinek fizet</div>
+          <div className={styles.partiTitle}>{t('Ki kinek fizet')}</div>
           {pairs.length ? pairs.map((pr, i) => (
             <div key={i} className={styles.partiLine}>
-              <strong>{name(pr.from)}</strong> → <strong>{name(pr.to)}</strong>: {Number(pr.amount.toFixed(2)).toLocaleString('hu-HU')}
+              <strong>{name(pr.from)}</strong> → <strong>{name(pr.to)}</strong>: {fmtMoney(pr.amount, currency)}
             </div>
-          )) : <div className={styles.partiLine}>Senki nem tartozik (döntetlen).</div>}
+          )) : <div className={styles.partiLine}>{t('Senki nem tartozik (döntetlen).')}</div>}
         </div>
 
         <form className={own.stakeRow} onSubmit={saveStake}>
-          <label htmlFor="stake">Tét / pont</label>
+          <label htmlFor="stake">{t('Tét / pont')}</label>
           <input id="stake" className={own.stakeInput} value={stakeInput} inputMode="decimal"
             onChange={(e) => setStakeInput(e.target.value)} />
-          <button type="submit" className={own.smallBtn} disabled={!stakeChanged}>Módosítás</button>
+          <select className={own.curSelect} value={curInput} onChange={(e) => setCurInput(e.target.value)} aria-label={t('Pénznem')}>
+            {CURRENCIES.map((c) => <option key={c} value={c}>{c}</option>)}
+          </select>
+          <button type="submit" className={own.smallBtn} disabled={!stakeChanged}>{t('Módosítás')}</button>
         </form>
 
         {othersClosed.length > 0 && (
-          <p className={own.note}>{othersClosed.map((p) => p.name).join(', ')} már lezárta a játékot.</p>
+          <p className={own.note}>{t('{names} már lezárta a játékot.', { names: othersClosed.map((p) => p.name).join(', ') })}</p>
         )}
 
         {confirmClose ? (
           <div className={own.actions}>
-            <span className={own.confirmText}>Lezárod? Több buli nem indítható.</span>
-            <button className={styles.btn} onClick={() => setConfirmClose(false)}>Mégse</button>
-            <button className={`${styles.btn} ${own.closeBtn}`} onClick={() => emit('game:close', { roomCode })}>Lezárom</button>
+            <span className={own.confirmText}>{t('Lezárod? Több buli nem indítható.')}</span>
+            <button className={styles.btn} onClick={() => setConfirmClose(false)}>{t('Mégse')}</button>
+            <button className={`${styles.btn} ${own.closeBtn}`} onClick={() => emit('game:close', { roomCode })}>{t('Lezárom')}</button>
           </div>
         ) : (
           <div className={own.actions}>
-            <button className={styles.btn} onClick={onClose}>Vissza</button>
-            <button className={`${styles.btn} ${own.closeBtn}`} onClick={() => setConfirmClose(true)}>Lezárás</button>
+            <button className={styles.btn} onClick={onClose}>{t('Vissza')}</button>
+            <button className={`${styles.btn} ${own.closeBtn}`} onClick={() => setConfirmClose(true)}>{t('Lezárás')}</button>
           </div>
         )}
       </div>

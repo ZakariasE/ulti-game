@@ -1,12 +1,14 @@
 import { useGame } from '../../context/GameContext'
 import { componentLabel, kontraLevelName, isIndividualKontra } from '../../lib/bids'
 import styles from '../../styles/KontraBar.module.css'
+import { useT } from '../../lib/i18n'
 
 // The escalation name is driven by the step count, not the multiplier (a 5-card
 // kontra is ×4 so level ≠ 2^step). Next escalation = step+1.
 function nextName(k) { return kontraLevelName(2 ** (((k && k.step) || 0) + 1)) }
 
 export default function KontraBar() {
+  const t = useT()
   const { state, dispatch } = useGame()
   const { phase, declaration, kontra, kontraOptions, ellenOptions, pendingKontra, currentTurnId, myPlayerId, players } = state
 
@@ -16,7 +18,7 @@ export default function KontraBar() {
   // per DEFENDER (keyed by player id): label each lane by the defender's name and
   // the single contract. Otherwise lanes are scoring components.
   const individual = isIndividualKontra(declaration)
-  const nameOf = (id) => (id === myPlayerId ? 'Te' : (players.find((p) => p.id === id)?.name || '?'))
+  const nameOf = (id) => (id === myPlayerId ? t('Te') : (players.find((p) => p.id === id)?.name || '?'))
   const contractLabel = individual ? componentLabel(declaration.scoring[0]) : null
   // A defender's own line reads like a normal kontra (no name); the declarer sees
   // names only when the two lines actually differ.
@@ -75,7 +77,7 @@ export default function KontraBar() {
               </button>
             )
           })}
-          <span className={styles.hint}>kártya lerakásakor véglegesül</span>
+          <span className={styles.hint}>{t('kártya lerakásakor véglegesül')}</span>
         </span>
       )}
       {options.length > 0 && (
@@ -94,10 +96,10 @@ export default function KontraBar() {
           })}
           {chips.length > 1 && (
             <button className={styles.btnAll} onClick={toggleAll}>
-              {allStaged ? 'Mégse' : 'Összes kontra'}
+              {allStaged ? t('Mégse') : t('Összes kontra')}
             </button>
           )}
-          <span className={styles.hint}>kártya lerakásakor véglegesül</span>
+          <span className={styles.hint}>{t('kártya lerakásakor véglegesül')}</span>
         </span>
       )}
     </div>
