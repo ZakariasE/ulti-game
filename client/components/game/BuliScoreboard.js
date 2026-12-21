@@ -5,7 +5,7 @@ import styles from '../../styles/BuliScoreboard.module.css'
 // Compact buli status shown during play: which buli, hand progress, each
 // player's running declaredScore, their individual-kontra side balance, and
 // their kötelező obligations.
-export default function BuliScoreboard() {
+export default function BuliScoreboard({ onOpenHistory }) {
   const { state } = useGame()
   const { options, buli, declaredScores, sidePairs, players, myPlayerId, phase } = state
 
@@ -18,7 +18,11 @@ export default function BuliScoreboard() {
     : buli.handsPlayed
 
   return (
-    <div className={styles.bar}>
+    <div
+      className={`${styles.bar} ${onOpenHistory ? styles.clickable : ''}`}
+      onClick={onOpenHistory}
+      title="Kattints a pontok történetéhez"
+    >
       <span className={styles.label}>
         Buli #{buli.index} · {handNo}/{buli.handsPerBuli} leosztás
       </span>

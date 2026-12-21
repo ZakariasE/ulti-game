@@ -514,7 +514,7 @@ through the all-pairs expansion.
 - `play`: `{ declarerId, defenderIds, declaration (may carry `hozam:[...]` add-ons ×2), felkezesBid (bool → drives ×4),
   kontra{comp:{level,step,lastParty}} (per-component, all modes; seeded from bidding.kontra; play kontra ×2/level),
   cardsPlayed{pid}, marriages, currentTrick, completedTricks, declarerFive, openingLeadDone, claim }`.
-- Top-level: `scores` (non-buli), `declaredScores` (buli, RAW), `buli:{index,handsPlayed,points,kotelezo,over,history}`,
+- Top-level: `history` (points log: `{type:'hand', n, declarerId, contract, sayings[], changes, totals, …}` per hand via `_logHand` in `applyRoundEnd`, plus `{type:'settlement'}` rows from `commitBuliSettlement`; sent with `round:completed` / `buli:completed` / `game:started`, shown by `HistoryModal` — opened by clicking the `BuliScoreboard`, or the *Pontok története* button in non-buli games), `scores` (non-buli), `declaredScores` (buli, RAW), `buli:{index,handsPlayed,points,kotelezo,over,history}`,
   `reserve`, `redealMultiplier`, `felkezesReveal`, `felkezesFives`, `talonInHand`, `roundResult`.
 
 ### Socket events

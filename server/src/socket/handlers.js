@@ -300,6 +300,7 @@ function registerHandlers(io, socket) {
           state.phase = 'BULI_OVER'
           io.to(roomCode).emit('buli:completed', {
             buli: buliSnapshot(state), declaredScores: state.declaredScores, sidePairs: state.sidePairs,
+            history: state.history || [],
           })
         } else {
           prepareNextRound(state)
@@ -355,6 +356,7 @@ function _roundCompleted(state) {
     declaredScores: state.declaredScores,
     sidePairs: state.sidePairs,
     buli: buliSnapshot(state),
+    history: state.history || [],
   }
 }
 
@@ -386,6 +388,7 @@ function _dealAndAnnounce(io, roomCode, state, draw = null) {
   io.to(roomCode).emit('game:started', {
     dealerIndex: state.dealerIndex, players: state.players, options: state.options,
     buli: buliSnapshot(state), declaredScores: state.declaredScores, sidePairs: state.sidePairs,
+    history: state.history || [],
     draw, // present only on the first deal: seat order + first dealer to reveal
   })
   state.players.forEach((p) => _sendHand(io, state, p.id))

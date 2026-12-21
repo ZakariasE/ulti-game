@@ -54,6 +54,7 @@ function createGameState(roomCode, players = [], options = {}) {
     sidePairs: {}, // buli: individual-kontra side-ledger — "a|b" -> amount a owes b (persists all game)
     buli: null, // buli: { index, handsPlayed, points, kotelezo, history }
     roundResult: null,
+    history: [], // per-hand points log (+ buli settlements) for the clickable history
     talonInHand: null, // { playerId, cardIds } while a player holds the picked-up talon
     options: normalizeOptions(options),
   }
@@ -823,6 +824,7 @@ function applyRoundEnd(state) {
 
   state.roundResult = result
   state.phase = 'SCORING'
+  _logHand(state, result, buliOn)
 
   // The buli ends when the planned hand count is reached, OR (kötelező games) as
   // soon as every player has satisfied BOTH required sayings — _markKotelezo above
@@ -1012,10 +1014,45 @@ function _settleBuli(state) {
 function commitBuliSettlement(state) {
   if (!state.buli || !state.buli.over || state.buli.settled) return
   const r = state.buli.result
+  const changes = {}
   state.players.forEach((p) => {
-    state.declaredScores[p.id] = (state.declaredScores[p.id] || 0) + (r.premiums[p.id] || 0) + (r.penalties[p.id] || 0)
+    changes[p.id] = (r.premiums[p.id] || 0) + (r.penalties[p.id] || 0)
+    state.declaredScores[p.id] = (state.declaredScores[p.id] || 0) + changes[p.id]
   })
   state.buli.settled = true
+  if (!state.history) state.history = []
+  state.history.push({
+    type: 'settlement', buliIndex: state.buli.index,
+    premiums: { ...r.premiums }, penalties: { ...r.penalties },
+    changes, totals: { ...state.declaredScores },
+  })
+}
+
+// Append this hand to the points history: contract, each saying's result, each
+// player's point change and the running totals afterwards. Buli tracks only the
+// declarer's raw points (the standing); otherwise the pairwise deltas.
+function _logHand(state, result, buliOn) {
+  if (!state.history) state.history = []
+  const play = state.play
+  const declarerId = play.declarerId
+  const changes = buliOn ? { [declarerId]: result.declarerRaw || 0 } : { ...result.deltas }
+  state.history.push({
+    type: 'hand',
+    n: state.history.filter((h) => h.type === 'hand').length + 1,
+    buliIndex: buliOn ? state.buli.index : null,
+    declarerId,
+    contract: declarationLabel(play.declaration),
+    felkez: !!play.felkezesBid,
+    redeal: (state.redealMultiplier || 1) > 1 ? state.redealMultiplier : null,
+    conceded: !!play.conceded,
+    empty: !!result.empty,
+    sayings: result.components.map((c) => ({
+      label: c.label + (c.hozam ? ' (hozám)' : ''),
+      won: !!c.won, ellen: !!c.ellen, kontra: c.kontraLevel || 1, delta: c.delta,
+    })),
+    changes,
+    totals: { ...(buliOn ? state.declaredScores : state.scores) },
+  })
 }
 
 function buliSnapshot(state) {

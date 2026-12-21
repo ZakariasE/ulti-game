@@ -11,6 +11,7 @@ import TrumpChoice from './TrumpChoice'
 import RoundResult from './RoundResult'
 import BuliResult from './BuliResult'
 import BuliScoreboard from './BuliScoreboard'
+import HistoryModal from './HistoryModal'
 import Elszamolas from './Elszamolas'
 import KontraBar from './KontraBar'
 import KontraNegoBar from './KontraNegoBar'
@@ -26,8 +27,9 @@ import styles from '../../styles/GameTable.module.css'
 export default function GameTable({ roomCode }) {
   const { state } = useGame()
   const [showElszamolas, setShowElszamolas] = useState(false)
+  const [showHistory, setShowHistory] = useState(false)
   const { players, myPlayerId, scores, phase, declaration, declarerId, trumpSuit,
-    currentTurnId, lastTrickWinnerId, currentHighBid, felkezesBid, kontra } = state
+    currentTurnId, lastTrickWinnerId, currentHighBid, felkezesBid, kontra, options } = state
   // Running stake of the contract in play, reflecting every per-component kontra
   // level (kontra / rekontra / szubkontra …). Original félkez components are ×4.
   const playStake = declaration ? bidTotalValue(declaration, felkezesBid ? 4 : 1, 1, kontra) : 0
@@ -120,10 +122,16 @@ export default function GameTable({ roomCode }) {
         ) : (
           <span>Licit folyamatban...</span>
         )}
-        <span className={styles.room}>Szoba: {roomCode}</span>
+        <span className={styles.room}>
+          {!options?.buli?.on && (
+            <button className={styles.historyBtn} onClick={() => setShowHistory(true)}>Pontok története</button>
+          )}
+          Szoba: {roomCode}
+        </span>
       </div>
 
-      <BuliScoreboard />
+      <BuliScoreboard onOpenHistory={() => setShowHistory(true)} />
+      {showHistory && <HistoryModal onClose={() => setShowHistory(false)} />}
 
       {banner && <div className={`${styles.banner} ${bannerClass}`}>{banner}</div>}
 

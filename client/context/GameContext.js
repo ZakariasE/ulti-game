@@ -82,6 +82,7 @@ const initialState = {
   marriagesByPlayer: {}, // playerId -> [{suit,value}]
   needsOpeningLead: false,
   revealedHand: null,
+  history: [], // points history: hands + buli settlements (server-built)
   myTalon: null, // declarer only: the 2 talon cards they put down (viewable in play)
   revealedHands: null, // terített: { playerId -> [cards] } all hands, updated as cards are played
   felkezesReveal: null, // { playerId, cards } — required-ulti 5-card reveal
@@ -199,6 +200,7 @@ function gameReducer(state, action) {
     case 'GAME_STARTED':
       return {
         ...resetForNewRound(state),
+        history: action.history || state.history,
         dealerIndex: action.dealerIndex,
         draw: action.draw || null, // set only on the first deal; null on later deals
         players: action.players || state.players,
@@ -486,6 +488,7 @@ function gameReducer(state, action) {
         phase: 'SCORING',
         roundResult: action.result,
         scores: action.scores,
+        history: action.history || state.history,
         declaredScores: action.declaredScores || state.declaredScores,
         sidePairs: action.sidePairs || state.sidePairs,
         buli: action.buli || state.buli,
@@ -504,6 +507,7 @@ function gameReducer(state, action) {
         ...state,
         phase: 'BULI_OVER',
         buli: action.buli,
+        history: action.history || state.history,
         declaredScores: action.declaredScores || state.declaredScores,
         sidePairs: action.sidePairs || state.sidePairs,
         readyState: null,
