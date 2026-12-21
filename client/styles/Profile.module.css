@@ -111,3 +111,13 @@
   color: var(--cream-dim);
 }
 .tooltip strong { color: var(--cream); font-size: 14px; }
+
+.replayBtn {
+  padding: 2px 8px;
+  font-size: 11px;
+  background: rgba(240, 207, 122, 0.14);
+  color: var(--gold-bright);
+  border: 1px solid var(--panel-border);
+  border-radius: 6px;
+}
+.replayBtn:hover:not(:disabled) { background: rgba(240, 207, 122, 0.3); }

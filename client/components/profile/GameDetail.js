@@ -2,12 +2,14 @@ import { useEffect, useState } from 'react'
 import { useSocket } from '../../context/SocketContext'
 import styles from '../../styles/Profile.module.css'
 import { fmtSigned, signClass } from './format'
+import ReplayModal from './ReplayModal'
 
 // One game's recorded hands (and, for buli games, each buli's settlement).
 export default function GameDetail({ gameId }) {
   const { request } = useSocket()
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
+  const [replayHand, setReplayHand] = useState(null)
 
   useEffect(() => {
     request('profile:game', { gameId }).then(setData, (e) => setError(e.message))
@@ -28,13 +30,18 @@ export default function GameDetail({ gameId }) {
       <table className={styles.table}>
         <thead>
           <tr>
-            <th>#</th>{buli && <th>Buli</th>}<th>Felvevő</th><th>Bemondás</th>
+            <th></th><th>#</th>{buli && <th>Buli</th>}<th>Felvevő</th><th>Bemondás</th>
             {players.map((p) => <th key={p.pid} className={styles.num}>{p.pid === myPid ? 'Te' : p.name}</th>)}
           </tr>
         </thead>
         <tbody>
           {hands.map((h, i) => (
             <tr key={i}>
+              <td>
+                {h.replay && (
+                  <button className={styles.replayBtn} title="Visszajátszás" onClick={() => setReplayHand(h)}>▶</button>
+                )}
+              </td>
               <td>{h.n}</td>
               {buli && <td>{h.buliIndex}.</td>}
               <td>{name(h.declarerId)}</td>
@@ -47,6 +54,8 @@ export default function GameDetail({ gameId }) {
           ))}
         </tbody>
       </table>
+
+      {replayHand && <ReplayModal hand={replayHand} players={players} myPid={myPid} onClose={() => setReplayHand(null)} />}
 
       {bulis.map((b) => (
         <div key={b} className={styles.settle}>

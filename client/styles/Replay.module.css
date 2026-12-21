@@ -1,0 +1,105 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  background: rgba(10, 6, 3, 0.72);
+  backdrop-filter: blur(2px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.modal {
+  width: min(1180px, 100%);
+  max-height: 94vh;
+  overflow: auto;
+  background: radial-gradient(ellipse at 40% 30%, #6e4a2f 0%, #563820 60%, #3f2818 100%);
+  border: 8px solid #2c190c;
+  border-radius: 18px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+  color: var(--cream);
+  padding: 16px 20px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.head h3 { font-size: 1.5rem; color: var(--gold-bright); }
+.kicker { font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--cream-dim); font-weight: 700; }
+.sub { font-size: 13px; color: var(--cream-dim); display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.sub strong { color: var(--cream); }
+.close { background: none; color: var(--cream-dim); font-size: 26px; padding: 0 6px; line-height: 1; }
+.close:hover:not(:disabled) { color: var(--cream); background: none; }
+.kontraTag {
+  font-size: 11px; font-weight: 700; color: #ffd7c9; padding: 1px 8px; border-radius: 999px;
+  background: rgba(143, 42, 34, 0.55); border: 1px solid rgba(236, 138, 118, 0.5);
+}
+
+.body { display: grid; grid-template-columns: 1fr 300px; gap: 16px; }
+
+.table { display: flex; flex-direction: column; gap: 8px; }
+.seatRow {
+  background: rgba(24, 15, 8, 0.45);
+  border: 1px solid rgba(217, 178, 95, 0.15);
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.winner { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold) inset; }
+.seatName { display: flex; gap: 8px; align-items: center; font-size: 13px; }
+.role, .roleDecl {
+  font-size: 10px; text-transform: uppercase; letter-spacing: 0.6px; font-weight: 700;
+  padding: 1px 7px; border-radius: 999px; background: rgba(243, 231, 207, 0.08); color: var(--cream-dim);
+}
+.roleDecl { background: rgba(240, 207, 122, 0.2); color: var(--gold-bright); }
+.tricksWon { margin-left: auto; font-size: 12px; color: var(--cream-dim); }
+.cards { display: flex; gap: 4px; min-height: 74px; align-items: center; flex-wrap: wrap; }
+.empty { color: var(--cream-faint); }
+
+.trick {
+  min-height: 190px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: rgba(0, 0, 0, 0.12);
+  border-radius: 12px;
+  padding: 10px;
+}
+.trickCards { display: flex; gap: 18px; }
+.trickCard { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; color: var(--cream-dim); }
+.trickWin img { box-shadow: 0 0 0 3px var(--gold-bright), 0 6px 16px rgba(0, 0, 0, 0.5); }
+.trickWin span { color: var(--gold-bright); font-weight: 700; }
+.trickText { font-size: 13px; color: var(--cream-dim); }
+.trickText strong { color: var(--cream); }
+
+.controls { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px; color: var(--cream-dim); }
+.controls button {
+  background: rgba(24, 15, 8, 0.75); color: var(--gold-bright); border: 1px solid var(--panel-border);
+  padding: 6px 12px; font-size: 14px;
+}
+.controls span { min-width: 90px; text-align: center; }
+
+.side { display: flex; flex-direction: column; gap: 12px; font-size: 13px; }
+.side section {
+  background: rgba(24, 15, 8, 0.5);
+  border: 1px solid rgba(217, 178, 95, 0.15);
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+.side h4 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--gold); margin-bottom: 6px; }
+.mini { display: flex; flex-direction: column; gap: 3px; margin-bottom: 6px; }
+.mini > span { font-size: 12px; color: var(--cream-dim); }
+.mini > div { display: flex; gap: 3px; flex-wrap: wrap; }
+.log { padding-left: 18px; display: flex; flex-direction: column; gap: 3px; color: var(--cream-dim); }
+.log strong { color: var(--cream); }
+.log em { color: var(--cream-faint); font-style: normal; font-size: 11px; margin-right: 4px; }
+ul.log { list-style: none; padding-left: 0; }
+.pos { color: var(--pos); }
+.neg { color: var(--neg); }
