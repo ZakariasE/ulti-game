@@ -4,6 +4,7 @@ import { Fragment, useEffect, useState } from 'react'
 import { useSocket } from '../context/SocketContext'
 import MoneyChart from '../components/profile/MoneyChart'
 import GameDetail from '../components/profile/GameDetail'
+import AdvancedStats from '../components/profile/AdvancedStats'
 import { fmtSigned, signClass, fmtDate } from '../components/profile/format'
 import styles from '../styles/Profile.module.css'
 
@@ -14,6 +15,7 @@ export default function Profile() {
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
   const [open, setOpen] = useState(null) // expanded game id
+  const [tab, setTab] = useState('overview') // 'overview' | 'advanced'
 
   useEffect(() => {
     if (!connected || !user) return
@@ -36,6 +38,15 @@ export default function Profile() {
         {user && !data && !error && <p className={styles.muted}>Betöltés…</p>}
 
         {data && (
+          <nav className={styles.tabs} role="tablist">
+            <button role="tab" aria-selected={tab === 'overview'} className={tab === 'overview' ? styles.tabOn : ''} onClick={() => setTab('overview')}>Áttekintés</button>
+            <button role="tab" aria-selected={tab === 'advanced'} className={tab === 'advanced' ? styles.tabOn : ''} onClick={() => setTab('advanced')}>Részletes statisztika</button>
+          </nav>
+        )}
+
+        {data && tab === 'advanced' && <AdvancedStats />}
+
+        {data && tab === 'overview' && (
           <>
             <section className={styles.tiles}>
               <Tile label="Egyenleg" value={fmtSigned(data.totals.money)} cls={signClass(data.totals.money, styles)} big />

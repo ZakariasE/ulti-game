@@ -1,0 +1,51 @@
+.wrap { display: flex; flex-direction: column; gap: 18px; }
+.results { display: flex; flex-direction: column; gap: 18px; transition: opacity 0.15s; }
+.dim { opacity: 0.6; }
+
+.filters { display: flex; flex-direction: column; gap: 14px; }
+.filterRow, .cardHead { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.filterRow label, .cardHead label {
+  font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; font-weight: 700; color: var(--cream-dim);
+}
+.filterRow label:not(:first-child) { margin-left: 8px; }
+
+.seg { display: inline-flex; border: 1px solid var(--panel-border); border-radius: 8px; overflow: hidden; }
+.seg button {
+  background: transparent; color: var(--cream-dim); border-radius: 0; padding: 6px 12px; font-size: 13px;
+}
+.seg button + button { border-left: 1px solid var(--panel-border); }
+.seg button:hover:not(:disabled) { background: rgba(240, 207, 122, 0.08); }
+.seg .segOn, .seg .segOn:hover:not(:disabled) { background: rgba(240, 207, 122, 0.22); color: var(--gold-bright); }
+
+.select {
+  background: rgba(24, 15, 8, 0.85); color: var(--cream); border: 1px solid var(--panel-border);
+  border-radius: 8px; padding: 6px 10px; font-size: 13px; font-family: inherit;
+}
+
+.cardFilter { display: flex; flex-direction: column; gap: 8px; }
+.hint { font-size: 12px; color: var(--cream-faint); }
+.clear {
+  margin-left: auto; padding: 4px 12px; font-size: 12px; background: rgba(143, 42, 34, 0.5); color: #ffd7c9;
+}
+.grid { display: flex; flex-direction: column; gap: 4px; }
+.gridRow { display: flex; gap: 4px; align-items: center; }
+.suitLabel { width: 56px; font-size: 12px; font-weight: 700; color: var(--cream-dim); }
+.s_adu { color: var(--gold-bright); }
+.chip {
+  width: 62px; padding: 5px 0; font-size: 12px; text-align: center;
+  background: rgba(243, 231, 207, 0.06); color: var(--cream); border: 1px solid rgba(243, 231, 207, 0.14);
+  border-radius: 6px;
+}
+.chip:hover:not(:disabled) { background: rgba(243, 231, 207, 0.14); }
+.has, .has:hover:not(:disabled) { background: rgba(79, 107, 51, 0.75); border-color: #9ed38a; color: #eaffdf; }
+.hasNot, .hasNot:hover:not(:disabled) { background: rgba(143, 42, 34, 0.7); border-color: #ec8a76; color: #ffe3da; }
+.summary { font-size: 13px; color: var(--gold-bright); }
+
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+.tileSub { font-size: 12px; color: var(--cream-dim); }
+
+.rate { display: inline-flex; align-items: center; gap: 6px; justify-content: flex-end; }
+.bar { width: 60px; height: 6px; background: rgba(243, 231, 207, 0.1); border-radius: 3px; overflow: hidden; display: inline-block; }
+.bar > span { display: block; height: 100%; background: var(--gold); border-radius: 3px; }
+.frac { color: var(--cream-faint); font-size: 12px; min-width: 42px; text-align: left; }
+.none { color: var(--cream-faint); }

@@ -121,3 +121,13 @@
   border-radius: 6px;
 }
 .replayBtn:hover:not(:disabled) { background: rgba(240, 207, 122, 0.3); }
+
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--panel-border); }
+.tabs button {
+  background: none; color: var(--cream-dim); border-radius: 8px 8px 0 0; padding: 9px 16px; font-size: 14px;
+  border: 1px solid transparent; border-bottom: none; margin-bottom: -1px;
+}
+.tabs button:hover:not(:disabled) { color: var(--cream); background: rgba(240, 207, 122, 0.06); }
+.tabs .tabOn, .tabs .tabOn:hover:not(:disabled) {
+  color: var(--gold-bright); background: var(--panel); border-color: var(--panel-border);
+}

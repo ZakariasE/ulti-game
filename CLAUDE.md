@@ -565,6 +565,20 @@ through the all-pairs expansion.
   Elszámolás; an **unfinished buli is never recorded**. `pair_results` = who paid whom per
   unit (per-opponent stats; guests lumped as *Vendégek*). Read side: `stats/profile.js` →
   `pages/profile.js`.
+- **Replays** (`hands.replay`, trimmed JSON v1 built by `_buildReplay` in `GameState.js`; ~1 KB
+  per hand): `seats` (hand-seat order), `five` (félkez 5-card hands), `start` (hands at play
+  start — omitted when all 10 tricks were played; rebuild with `replayStartHands`), `talon`,
+  `bids`, `decl`, `tricks` (`[leadSeat, [cardIds], winSeat]`), final `kontra`, `marriages`,
+  `events` (kontra / nego raise / mehet / claim / bedobás with trick `t` + card `i`). Inputs come
+  from `state.handLog` (snapshots in `applyDeal` / `_startPlay`) and `play.events`
+  (`_logEvent`); kept in `state._replays` (off the broadcast history) until recorded.
+  Viewer: `components/profile/ReplayModal.js` (▶ on each hand in a game's detail).
+- **Advanced stats** (*Részletes statisztika* tab, `profile:advanced` → `stats/advanced.js`):
+  declarer / defender win rates, per contract type and per saying, filterable by role, round
+  (félkez / teljes), contract type and cards held (✓ must hold / ✗ must not; *Adu* = the
+  hand's trump; at play start or in the félkez 5 cards — hands without that data are skipped
+  and counted). Kötelező: per finished kötelező buli, % ulti / betli-40-100 / both satisfied,
+  how B was met, and how the satisfying hand went (unfiltered).
 
 ### State shape (server `state`, largely mirrored to clients)
 - `phase`: `LOBBY | DEALING | BIDDING | PLAYING | SCORING | BULI_OVER`.

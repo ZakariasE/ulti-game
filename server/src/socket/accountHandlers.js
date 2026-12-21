@@ -3,6 +3,7 @@
 // by these handlers — and is what rooms use to link a seat to an account.
 const auth = require('../auth')
 const profile = require('../stats/profile')
+const advanced = require('../stats/advanced')
 
 function registerAccountHandlers(io, socket) {
   socket.on('auth:register', async ({ username, password } = {}, ack) => {
@@ -41,6 +42,16 @@ function registerAccountHandlers(io, socket) {
     if (!socket.data.user) return ack({ error: 'Jelentkezz be a profilodhoz' })
     try {
       ack(await profile.getGame(socket.data.user.id, Number(gameId)))
+    } catch (err) {
+      ack({ error: _msg(err) })
+    }
+  })
+
+  socket.on('profile:advanced', async (filters = {}, ack) => {
+    if (typeof ack !== 'function') return
+    if (!socket.data.user) return ack({ error: 'Jelentkezz be a profilodhoz' })
+    try {
+      ack(await advanced.getAdvanced(socket.data.user.id, filters))
     } catch (err) {
       ack({ error: _msg(err) })
     }
