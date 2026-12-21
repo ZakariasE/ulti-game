@@ -2,6 +2,7 @@ import Head from 'next/head'
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/router'
 import { useSocket } from '../context/SocketContext'
+import { seatTokenKey } from '../lib/socket'
 import { useGame } from '../context/GameContext'
 import GameOptionsModal from '../components/lobby/GameOptionsModal'
 import AuthModal from '../components/lobby/AuthModal'
@@ -36,13 +37,23 @@ export default function Lobby() {
 
     socket.on('room:created', (data) => {
       if (!user) sessionStorage.setItem('playerName', playerName)
+      sessionStorage.setItem(seatTokenKey(data.roomCode), data.seatToken)
       dispatch({ type: 'ROOM_CREATED', ...data })
       router.push(`/game/${data.roomCode}`)
     })
 
     socket.on('room:joined', (data) => {
       if (!user) sessionStorage.setItem('playerName', playerName)
+      sessionStorage.setItem(seatTokenKey(data.roomCode), data.seatToken)
       dispatch({ type: 'ROOM_JOINED', ...data })
+      router.push(`/game/${data.roomCode}`)
+    })
+
+    // Signed in and already seated in that room (e.g. another device): we get
+    // our seat back with the full game state.
+    socket.on('room:rejoined', (data) => {
+      sessionStorage.setItem(seatTokenKey(data.roomCode), data.seatToken)
+      dispatch({ type: 'RESYNC', snapshot: data })
       router.push(`/game/${data.roomCode}`)
     })
 
@@ -51,6 +62,7 @@ export default function Lobby() {
     return () => {
       socket.off('room:created')
       socket.off('room:joined')
+      socket.off('room:rejoined')
       socket.off('room:error')
     }
   }, [socket, playerName, user, dispatch, router])

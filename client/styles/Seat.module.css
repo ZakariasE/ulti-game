@@ -123,3 +123,6 @@
 
 /* Latest bidding action, kept as a quiet chip on the plate. */
 .bid { text-transform: none; letter-spacing: 0; font-size: 11px; color: var(--cream); }
+
+/* Disconnected player — their seat is kept; they can rejoin */
+.offline { color: #ffb4a3; border-color: rgba(255, 180, 163, 0.45); }

@@ -1,8 +1,9 @@
 import Head from 'next/head'
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useRouter } from 'next/router'
 import { useSocket } from '../../context/SocketContext'
 import { useGame } from '../../context/GameContext'
+import { seatTokenKey } from '../../lib/socket'
 import WaitingRoom from '../../components/lobby/WaitingRoom'
 import GameTable from '../../components/game/GameTable'
 import DrawScreen from '../../components/game/DrawScreen'
@@ -13,18 +14,28 @@ export default function GamePage() {
   const { socket, emit } = useSocket()
   const { state, dispatch } = useGame()
 
+  const inRoom = useRef(false)
+  inRoom.current = state.roomCode === roomCode
+
   // Register all server → client events
   useEffect(() => {
     if (!socket || !roomCode) return
 
-    // If we landed here directly (refresh), rejoin
-    if (!state.roomCode) {
-      const savedName = sessionStorage.getItem('playerName')
-      if (savedName) emit('room:join', { roomCode, playerName: savedName })
-      else router.push(`/?join=${roomCode}`) // not in the room yet → lobby with the code filled in
-    }
+    // Reclaim our seat (seat token for this tab, or our account) and get the
+    // whole current state — on a refresh, and after every reconnect.
+    const rejoin = () => emit('room:rejoin', { roomCode, token: sessionStorage.getItem(seatTokenKey(roomCode)) })
+    if (!inRoom.current) rejoin()
+    const onReconnect = () => { if (inRoom.current) rejoin() }
+    socket.on('connect', onReconnect)
 
     const handlers = {
+      'room:rejoined':     (d) => {
+        sessionStorage.setItem(seatTokenKey(d.roomCode), d.seatToken)
+        dispatch({ type: 'RESYNC', snapshot: d })
+      },
+      // Not a player here (or the room is gone) → lobby with the code filled in.
+      'room:rejoinFailed': () => router.push(`/?join=${roomCode}`),
+      'room:replaced':     () => dispatch({ type: 'ERROR', message: 'A játék egy másik ablakban folytatódik' }),
       'room:playerJoined': (d) => dispatch({ type: 'ROOM_PLAYER_JOINED', ...d }),
       'game:started':      (d) => dispatch({ type: 'GAME_STARTED', ...d }),
       'hand:dealt':        (d) => dispatch({ type: 'HAND_DEALT', ...d }),
@@ -61,6 +72,7 @@ export default function GamePage() {
     }
 
     return () => {
+      socket.off('connect', onReconnect)
       for (const event of Object.keys(handlers)) socket.off(event)
     }
   }, [socket, roomCode])

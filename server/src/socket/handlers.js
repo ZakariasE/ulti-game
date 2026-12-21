@@ -9,16 +9,17 @@ const {
   availableMarriages, marriageOptionsFor, sitterNeighborIds, eligibleKontra, eligibleEllen, biddingSnapshot,
   publicDeclaration, handCounts, _getLegalCardIds,
 } = require('../game/GameState')
+const { resyncSnapshot } = require('./resync')
 
 function registerHandlers(io, socket) {
   // ── Lobby ──────────────────────────────────────────────────────────────────
 
   socket.on('room:create', ({ playerName, options }) => {
     try {
-      const { roomCode, state } = rooms.createRoom(socket.id, playerName, options, socket.data.user)
-      socket.join(roomCode)
+      _leaveCurrentRoom(io, socket)
+      const { roomCode, state, player, seatToken } = rooms.createRoom(socket, playerName, options, socket.data.user)
       socket.emit('room:created', {
-        roomCode, playerId: socket.id, seat: 0, players: state.players, options: state.options,
+        roomCode, playerId: player.id, seatToken, seat: 0, players: state.players, options: state.options,
       })
     } catch (err) {
       socket.emit('room:error', { message: err.message })
@@ -27,10 +28,12 @@ function registerHandlers(io, socket) {
 
   socket.on('room:join', ({ roomCode, playerName }) => {
     try {
-      const { state, player } = rooms.joinRoom(socket.id, roomCode, playerName, socket.data.user)
-      socket.join(roomCode)
+      _leaveCurrentRoom(io, socket)
+      const res = rooms.joinRoom(socket, roomCode, playerName, socket.data.user)
+      if (res.rejoined) return _afterRejoin(io, socket, res)
+      const { state, player, seatToken } = res
       socket.emit('room:joined', {
-        roomCode, playerId: socket.id, seat: player.seatIndex, players: state.players, options: state.options,
+        roomCode, playerId: player.id, seatToken, seat: player.seatIndex, players: state.players, options: state.options,
       })
       socket.to(roomCode).emit('room:playerJoined', { players: state.players })
     } catch (err) {
@@ -38,11 +41,24 @@ function registerHandlers(io, socket) {
     }
   })
 
+  // Back after a refresh / reconnect / on another device: reclaim the seat by
+  // seat token (same tab) or account, and get the whole current state.
+  socket.on('room:rejoin', ({ roomCode, token }) => {
+    try {
+      const current = rooms.getRoomBySocket(socket.id)
+      if (current && current.roomCode !== roomCode) _leaveCurrentRoom(io, socket)
+      const res = rooms.rejoin(socket, roomCode, { token, user: socket.data.user })
+      _afterRejoin(io, socket, res)
+    } catch (err) {
+      socket.emit('room:rejoinFailed', { roomCode, message: err.message })
+    }
+  })
+
   // ── Game start / deal ────────────────────────────────────────────────────────
 
   socket.on('game:start', ({ roomCode }) => {
     try {
-      const state = rooms.getRoom(roomCode)
+      const { state, pid: me } = _seat(socket, roomCode)
       if (!state) throw new Error('Room not found')
       if (state.players.length !== 3 && state.players.length !== 4) throw new Error('3 vagy 4 játékos kell')
       // Buli length left on auto (null): 18 hands for 3 players, 24 for 4.
@@ -65,9 +81,9 @@ function registerHandlers(io, socket) {
 
   socket.on('bid:discard', ({ roomCode, cardIds, hozam, hozamOpen }) => {
     try {
-      const state = rooms.getRoom(roomCode)
-      const result = applyBidDiscard(state, socket.id, cardIds, hozam, hozamOpen)
-      _sendHand(io, state, socket.id)
+      const { state, pid: me } = _seat(socket, roomCode)
+      const result = applyBidDiscard(state, me, cardIds, hozam, hozamOpen)
+      _sendHand(io, state, me)
       if (result && result.biddingComplete) {
         // Félkezes: the declarer's post-deal discard starts play.
         _announceResolved(io, roomCode, state, result)
@@ -82,8 +98,8 @@ function registerHandlers(io, socket) {
   // payload: { type:'simple'|'trump'|'notrump', components?, color?, contract? }
   socket.on('bid:declare', ({ roomCode, ...payload }) => {
     try {
-      const state = rooms.getRoom(roomCode)
-      const res = applyDeclare(state, socket.id, payload)
+      const { state, pid: me } = _seat(socket, roomCode)
+      const res = applyDeclare(state, me, payload)
       // No higher bid possible (teljes kéz) → bidding closed straight away.
       if (res && res.biddingComplete) return _announceResolved(io, roomCode, state, res)
       io.to(roomCode).emit('bid:state', { ...biddingSnapshot(state), handCounts: handCounts(state) })
@@ -97,8 +113,8 @@ function registerHandlers(io, socket) {
 
   socket.on('bid:kontra', ({ roomCode, components }) => {
     try {
-      const state = rooms.getRoom(roomCode)
-      applyBiddingKontra(state, socket.id, components)
+      const { state, pid: me } = _seat(socket, roomCode)
+      applyBiddingKontra(state, me, components)
       io.to(roomCode).emit('bid:state', { ...biddingSnapshot(state), handCounts: handCounts(state) })
     } catch (err) {
       socket.emit('game:error', { message: err.message })
@@ -107,10 +123,10 @@ function registerHandlers(io, socket) {
 
   socket.on('bid:rob', ({ roomCode }) => {
     try {
-      const state = rooms.getRoom(roomCode)
-      applyRob(state, socket.id)
-      _sendHand(io, state, socket.id)
-      io.to(socket.id).emit('talon:held', { cardIds: state.talonInHand.cardIds })
+      const { state, pid: me } = _seat(socket, roomCode)
+      applyRob(state, me)
+      _sendHand(io, state, me)
+      io.to(me).emit('talon:held', { cardIds: state.talonInHand.cardIds })
       io.to(roomCode).emit('bid:state', { ...biddingSnapshot(state), handCounts: handCounts(state) })
     } catch (err) {
       socket.emit('game:error', { message: err.message })
@@ -119,8 +135,8 @@ function registerHandlers(io, socket) {
 
   socket.on('bid:pass', ({ roomCode }) => {
     try {
-      const state = rooms.getRoom(roomCode)
-      const result = applyBidPass(state, socket.id)
+      const { state, pid: me } = _seat(socket, roomCode)
+      const result = applyBidPass(state, me)
       if (result.redeal) {
         // Félkezes: all passed → redealt, whole-hand value doubled.
         state.players.forEach((p) => _sendHand(io, state, p.id))
@@ -148,12 +164,12 @@ function registerHandlers(io, socket) {
 
   socket.on('play:firstLead', ({ roomCode, cardId, trumpSuit, announcedMarriages, kontra }) => {
     try {
-      const state = rooms.getRoom(roomCode)
-      _commitKontra(io, roomCode, state, socket.id, kontra)
-      const result = applyFirstLead(state, socket.id, cardId, trumpSuit, announcedMarriages)
+      const { state, pid: me } = _seat(socket, roomCode)
+      _commitKontra(io, roomCode, state, me, kontra)
+      const result = applyFirstLead(state, me, cardId, trumpSuit, announcedMarriages)
       io.to(roomCode).emit('declarer:trump', { trumpSuit: state.play.declaration.trumpSuit })
       io.to(roomCode).emit('declarer:marriages', { announcedMarriages: state.play.declaration.announcedMarriages })
-      _afterPlay(io, roomCode, state, socket.id, result)
+      _afterPlay(io, roomCode, state, me, result)
     } catch (err) {
       socket.emit('game:error', { message: err.message })
     }
@@ -161,15 +177,15 @@ function registerHandlers(io, socket) {
 
   socket.on('card:play', ({ roomCode, cardId, announcedMarriages, kontra }) => {
     try {
-      const state = rooms.getRoom(roomCode)
-      _commitKontra(io, roomCode, state, socket.id, kontra)
-      const wasFirstCard = state.play.cardsPlayed[socket.id] === 0
-      const result = applyPlayCard(state, socket.id, cardId, announcedMarriages)
-      const mine = state.play.marriages[socket.id]
+      const { state, pid: me } = _seat(socket, roomCode)
+      _commitKontra(io, roomCode, state, me, kontra)
+      const wasFirstCard = state.play.cardsPlayed[me] === 0
+      const result = applyPlayCard(state, me, cardId, announcedMarriages)
+      const mine = state.play.marriages[me]
       if (wasFirstCard && mine && mine.length) {
-        io.to(roomCode).emit('marriage:announced', { playerId: socket.id, marriages: mine })
+        io.to(roomCode).emit('marriage:announced', { playerId: me, marriages: mine })
       }
-      _afterPlay(io, roomCode, state, socket.id, result)
+      _afterPlay(io, roomCode, state, me, result)
     } catch (err) {
       socket.emit('game:error', { message: err.message })
     }
@@ -180,10 +196,10 @@ function registerHandlers(io, socket) {
   // freeze runs and trick 2 begins; otherwise the turn flips to the other side.
   socket.on('kontra:nego', ({ roomCode, lanes }) => {
     try {
-      const state = rooms.getRoom(roomCode)
-      const res = respondKontraNego(state, socket.id, lanes)
+      const { state, pid: me } = _seat(socket, roomCode)
+      const res = respondKontraNego(state, me, lanes)
       if (res.raised && res.raised.length) {
-        io.to(roomCode).emit('kontra:updated', { kontra: res.kontra, raised: res.raised, byId: socket.id })
+        io.to(roomCode).emit('kontra:updated', { kontra: res.kontra, raised: res.raised, byId: me })
       }
       if (res.resolved) {
         io.to(roomCode).emit('kontra:nego', { turn: null, pending: [], kontra: res.kontra })
@@ -202,10 +218,10 @@ function registerHandlers(io, socket) {
 
   socket.on('claim:start', ({ roomCode }) => {
     try {
-      const state = rooms.getRoom(roomCode)
-      const { hand, kind } = startClaim(state, socket.id)
-      io.to(roomCode).emit('declarer:revealed', { declarerId: socket.id, hand })
-      io.to(roomCode).emit('claim:pending', { declarerId: socket.id, kind })
+      const { state, pid: me } = _seat(socket, roomCode)
+      const { hand, kind } = startClaim(state, me)
+      io.to(roomCode).emit('declarer:revealed', { declarerId: me, hand })
+      io.to(roomCode).emit('claim:pending', { declarerId: me, kind })
     } catch (err) {
       socket.emit('game:error', { message: err.message })
     }
@@ -213,8 +229,8 @@ function registerHandlers(io, socket) {
 
   socket.on('claim:respond', ({ roomCode, agree }) => {
     try {
-      const state = rooms.getRoom(roomCode)
-      const res = respondClaim(state, socket.id, agree)
+      const { state, pid: me } = _seat(socket, roomCode)
+      const res = respondClaim(state, me, agree)
       if (res.rejected) {
         io.to(roomCode).emit('claim:result', { accepted: false })
       } else if (res.accepted) {
@@ -230,8 +246,8 @@ function registerHandlers(io, socket) {
   // immediately as a loss.
   socket.on('play:concede', ({ roomCode, hundred }) => {
     try {
-      const state = rooms.getRoom(roomCode)
-      applyConcede(state, socket.id, hundred)
+      const { state, pid: me } = _seat(socket, roomCode)
+      applyConcede(state, me, hundred)
       io.to(roomCode).emit('round:completed', _roundCompleted(state))
     } catch (err) {
       socket.emit('game:error', { message: err.message })
@@ -242,13 +258,13 @@ function registerHandlers(io, socket) {
   // rendben / csak százzal, then — if any demanded százzal — the declarer decides.
   socket.on('concede:start', ({ roomCode }) => {
     try {
-      const state = rooms.getRoom(roomCode)
-      const res = startConcede(state, socket.id)
+      const { state, pid: me } = _seat(socket, roomCode)
+      const res = startConcede(state, me)
       if (res.resolved) {
         // Bedobás before any card was played — immediate loss, no negotiation.
         io.to(roomCode).emit('round:completed', _roundCompleted(state))
       } else {
-        io.to(roomCode).emit('concede:pending', { stage: res.stage, declarerId: socket.id, options: res.options })
+        io.to(roomCode).emit('concede:pending', { stage: res.stage, declarerId: me, options: res.options })
       }
     } catch (err) {
       socket.emit('game:error', { message: err.message })
@@ -257,8 +273,8 @@ function registerHandlers(io, socket) {
 
   socket.on('concede:respond', ({ roomCode, choice }) => {
     try {
-      const state = rooms.getRoom(roomCode)
-      const res = respondConcede(state, socket.id, choice)
+      const { state, pid: me } = _seat(socket, roomCode)
+      const res = respondConcede(state, me, choice)
       if (res.resolved) {
         io.to(roomCode).emit('round:completed', _roundCompleted(state))
       } else if (res.stage === 'declarer') {
@@ -274,8 +290,8 @@ function registerHandlers(io, socket) {
 
   socket.on('concede:decide', ({ roomCode, playOn }) => {
     try {
-      const state = rooms.getRoom(roomCode)
-      const res = decideConcede(state, socket.id, playOn)
+      const { state, pid: me } = _seat(socket, roomCode)
+      const res = decideConcede(state, me, playOn)
       if (res.cancelled) {
         io.to(roomCode).emit('concede:cancelled', {})
       } else if (res.resolved) {
@@ -288,9 +304,9 @@ function registerHandlers(io, socket) {
 
   socket.on('round:continue', ({ roomCode }) => {
     try {
-      const state = rooms.getRoom(roomCode)
+      const { state, pid: me } = _seat(socket, roomCode)
       if (!state._readyForNext) state._readyForNext = new Set()
-      state._readyForNext.add(socket.id)
+      state._readyForNext.add(me)
 
       const connected = state.players.filter((p) => p.isConnected).length
       io.to(roomCode).emit('round:ready', { readyCount: state._readyForNext.size, total: connected })
@@ -321,10 +337,10 @@ function registerHandlers(io, socket) {
   // button, this requires ALL connected players to agree before it fires.
   socket.on('buli:next', ({ roomCode }) => {
     try {
-      const state = rooms.getRoom(roomCode)
+      const { state, pid: me } = _seat(socket, roomCode)
       if (!state.buli || !state.buli.over) throw new Error('No finished buli')
       if (!state._readyForBuli) state._readyForBuli = new Set()
-      state._readyForBuli.add(socket.id)
+      state._readyForBuli.add(me)
 
       const connected = state.players.filter((p) => p.isConnected).length
       io.to(roomCode).emit('round:ready', { readyCount: state._readyForBuli.size, total: connected })
@@ -346,9 +362,46 @@ function registerHandlers(io, socket) {
   })
 
   socket.on('disconnect', () => {
-    const roomCode = rooms.removePlayer(socket.id)
-    if (roomCode) socket.to(roomCode).emit('room:playerLeft', { playerId: socket.id })
+    const left = rooms.removePlayer(socket.id)
+    const state = left && rooms.getRoom(left.roomCode)
+    if (state) io.to(left.roomCode).emit('room:playerJoined', { players: state.players })
   })
+}
+
+// The seat this socket holds in `roomCode` (actions always act as that seat).
+function _seat(socket, roomCode) {
+  const ctx = rooms.getRoomBySocket(socket.id)
+  if (!ctx || ctx.roomCode !== roomCode) throw new Error('Nem vagy ebben a szobában')
+  return ctx
+}
+
+// Creating/joining another room from the same connection gives up the old seat.
+function _leaveCurrentRoom(io, socket) {
+  const left = rooms.leaveRoom(socket.id)
+  if (!left) return
+  socket.leave(left.roomCode)
+  socket.leave(left.pid)
+  const state = rooms.getRoom(left.roomCode)
+  if (state) io.to(left.roomCode).emit('room:playerJoined', { players: state.players })
+}
+
+function _afterRejoin(io, socket, { state, player, seatToken, previous }) {
+  // A stale connection (old tab) held this seat — detach it.
+  if (previous) {
+    const old = io.sockets.sockets.get(previous)
+    if (old) {
+      old.leave(state.roomCode)
+      old.leave(player.id)
+      old.emit('room:replaced', {})
+    }
+  }
+  socket.emit('room:rejoined', { ...resyncSnapshot(state, player.id), seatToken })
+  // Mid-play: re-prompt the current turn (legal cards, kontra options…) to the
+  // returning player only — unless the post-trick-1 negotiation is open.
+  if (state.phase === 'PLAYING' && state.play && !state.play.kontraNego) {
+    socket.emit('play:turnStart', _turnPayload(state))
+  }
+  socket.to(state.roomCode).emit('room:playerJoined', { players: state.players })
 }
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
@@ -478,10 +531,14 @@ function _emitKontraNego(io, roomCode, state) {
 }
 
 function _promptNextTurn(io, roomCode, state) {
+  io.to(roomCode).emit('play:turnStart', _turnPayload(state))
+}
+
+function _turnPayload(state) {
   const { currentTrick } = state.play
   const turnSeat = (currentTrick.leaderSeat + currentTrick.cards.length) % 3 // hand seats (dealer sits out with 4)
   const player = state.players.find((p) => p.handSeat === turnSeat)
-  io.to(roomCode).emit('play:turnStart', {
+  return {
     currentPlayerId: player.id,
     legalCardIds: _getLegalCardIds(state, player.id),
     needsOpeningLead: !state.play.openingLeadDone && player.id === state.play.declarerId,
@@ -490,7 +547,7 @@ function _promptNextTurn(io, roomCode, state) {
     marriageOptions: marriageOptionsFor(state, player.id),
     kontra: state.play.kontra,
     trumpSuit: state.play.declaration.trumpSuit,
-  })
+  }
 }
 
 module.exports = { registerHandlers }

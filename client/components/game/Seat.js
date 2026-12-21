@@ -20,6 +20,7 @@ export default function Seat({ player, isMe, score, isDealer, isDeclarer, isActi
         <div className={styles.name}>{player?.name}{isMe ? ' (te)' : ''}</div>
         <div className={styles.score}>{score ?? 0} pont</div>
         <div className={styles.chips}>
+          {player && player.isConnected === false && <span className={`${styles.chip} ${styles.offline}`}>nincs itt</span>}
           {isDealer && <span className={styles.chip}>{sittingOut ? 'oszt — kimarad' : 'osztó'}</span>}
           {isDeclarer && <span className={`${styles.chip} ${styles.gold}`}>felvevő</span>}
           {marriages && <span className={`${styles.chip} ${styles.rose}`}>{marriages}</span>}

@@ -203,6 +203,18 @@ function gameReducer(state, action) {
         phase: 'LOBBY',
       }
 
+    case 'RESYNC':
+      // Back in a room after a refresh / reconnect: the server's snapshot
+      // replaces everything (field names match this state).
+      return {
+        ...resetForNewRound(initialState),
+        ...action.snapshot,
+        announcements: [],
+        announceSeq: state.announceSeq,
+        draw: null,
+        error: null,
+      }
+
     case 'ROOM_PLAYER_JOINED':
       return { ...state, players: action.players }
 

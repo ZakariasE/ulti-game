@@ -1,9 +1,19 @@
+const crypto = require('crypto')
 const { createGameState } = require('../game/GameState')
 
+// How long a room with nobody connected is kept so its players can come back.
+const EMPTY_ROOM_TTL_MS = 30 * 60 * 1000
+
+// Player ids are stable for the life of a room (NOT the socket id), so a player
+// can reconnect — refresh, network blip, another device — and keep their seat.
+// Each socket joins a socket.io room named after its player id, so
+// io.to(playerId) reaches whichever socket currently holds that seat.
 class RoomManager {
   constructor() {
-    this.rooms = new Map()       // roomCode → GameState
-    this.socketToRoom = new Map() // socketId → roomCode
+    this.rooms = new Map()        // roomCode → GameState
+    this.socketToRoom = new Map() // socketId → { roomCode, pid }
+    this.seatSocket = new Map()   // `${roomCode}|${pid}` → socketId currently holding the seat
+    this.emptyTimers = new Map()  // roomCode → timeout deleting an abandoned room
   }
 
   _generateCode() {
@@ -14,59 +24,126 @@ class RoomManager {
     return code
   }
 
-  createRoom(socketId, playerName, options, user = null) {
-    const roomCode = this._generateCode()
-    const player = { id: socketId, name: _seatName(playerName, user), userId: user ? user.id : null, seatIndex: 0, isConnected: true }
-    const state = createGameState(roomCode, [player], options)
-    this.rooms.set(roomCode, state)
-    this.socketToRoom.set(socketId, roomCode)
-    return { roomCode, state }
-  }
-
-  joinRoom(socketId, roomCode, playerName, user = null) {
-    const state = this.rooms.get(roomCode)
-    if (!state) throw new Error('Room not found')
-    if (state.phase !== 'LOBBY') throw new Error('Game already in progress')
-    if (state.players.length >= 4) throw new Error('Room is full')
-    if (state.players.some((p) => p.id === socketId)) throw new Error('Already in room')
-    if (user && state.players.some((p) => p.userId === user.id)) throw new Error('Ezzel a fiókkal már bent vagy a szobában')
-
-    const player = {
-      id: socketId,
+  _newPlayer(state, playerName, user, seatIndex) {
+    const id = 'p_' + crypto.randomBytes(6).toString('hex')
+    // The seat token lets a guest reclaim their seat after a refresh. Kept off
+    // the player object, which is broadcast.
+    state._seatTokens = state._seatTokens || {}
+    state._seatTokens[id] = crypto.randomBytes(16).toString('hex')
+    return {
+      id,
       name: _seatName(playerName, user),
       userId: user ? user.id : null, // linked account (null = guest)
-      seatIndex: state.players.length,
+      seatIndex,
       isConnected: true,
     }
+  }
+
+  createRoom(socket, playerName, options, user = null) {
+    const roomCode = this._generateCode()
+    const state = createGameState(roomCode, [], options)
+    const player = this._newPlayer(state, playerName, user, 0)
     state.players.push(player)
-    this.socketToRoom.set(socketId, roomCode)
-    return { state, player }
+    this.rooms.set(roomCode, state)
+    this._bind(socket, roomCode, player.id)
+    return { roomCode, state, player, seatToken: state._seatTokens[player.id] }
+  }
+
+  joinRoom(socket, roomCode, playerName, user = null) {
+    const state = this.rooms.get(roomCode)
+    if (!state) throw new Error('Room not found')
+    if (this.socketToRoom.has(socket.id)) throw new Error('Already in a room')
+    // Signed in and already seated here → just take the seat back.
+    if (user && state.players.some((p) => p.userId === user.id)) return this.rejoin(socket, roomCode, { user })
+    if (state.phase !== 'LOBBY') throw new Error('Game already in progress')
+    if (state.players.length >= 4) throw new Error('Room is full')
+
+    const player = this._newPlayer(state, playerName, user, state.players.length)
+    state.players.push(player)
+    this._bind(socket, roomCode, player.id)
+    return { state, player, seatToken: state._seatTokens[player.id] }
+  }
+
+  // Reclaim a seat by its seat token (guests, same browser tab) or by account.
+  rejoin(socket, roomCode, { token, user } = {}) {
+    const state = this.rooms.get(roomCode)
+    if (!state) throw new Error('Room not found')
+    const tokens = state._seatTokens || {}
+    const player =
+      (token && state.players.find((p) => tokens[p.id] === token)) ||
+      (user && state.players.find((p) => p.userId === user.id))
+    if (!player) throw new Error('Not a player in this room')
+    const previous = this._bind(socket, roomCode, player.id)
+    player.isConnected = true
+    return { state, player, seatToken: tokens[player.id], previous, rejoined: true }
+  }
+
+  // Attach a socket to a seat. Returns the socket id that held it before (a
+  // stale tab / connection), which the caller detaches.
+  _bind(socket, roomCode, pid) {
+    const key = `${roomCode}|${pid}`
+    const previous = this.seatSocket.get(key)
+    if (previous && previous !== socket.id) this.socketToRoom.delete(previous)
+    this.seatSocket.set(key, socket.id)
+    this.socketToRoom.set(socket.id, { roomCode, pid })
+    socket.join(roomCode)
+    socket.join(pid)
+    const timer = this.emptyTimers.get(roomCode)
+    if (timer) { clearTimeout(timer); this.emptyTimers.delete(roomCode) }
+    return previous && previous !== socket.id ? previous : null
   }
 
   getRoom(roomCode) {
     return this.rooms.get(roomCode) || null
   }
 
+  // → { roomCode, pid, state } for the seat this socket holds, or null.
   getRoomBySocket(socketId) {
-    const roomCode = this.socketToRoom.get(socketId)
-    return roomCode ? { roomCode, state: this.rooms.get(roomCode) } : null
+    const ctx = this.socketToRoom.get(socketId)
+    if (!ctx) return null
+    const state = this.rooms.get(ctx.roomCode)
+    return state ? { ...ctx, state } : null
   }
 
+  // Socket gone: mark its seat disconnected (only if it still held the seat).
+  // A room nobody is connected to is kept for a while so players can return.
   removePlayer(socketId) {
-    const roomCode = this.socketToRoom.get(socketId)
-    if (!roomCode) return null
-    const state = this.rooms.get(roomCode)
-    if (state) {
-      const player = state.players.find((p) => p.id === socketId)
-      if (player) player.isConnected = false
-      // Clean up empty rooms
-      if (state.players.every((p) => !p.isConnected)) {
-        this.rooms.delete(roomCode)
-      }
-    }
+    const ctx = this.socketToRoom.get(socketId)
+    if (!ctx) return null
     this.socketToRoom.delete(socketId)
-    return roomCode
+    const { roomCode, pid } = ctx
+    const key = `${roomCode}|${pid}`
+    if (this.seatSocket.get(key) !== socketId) return null
+    this.seatSocket.delete(key)
+    const state = this.rooms.get(roomCode)
+    if (!state) return null
+    const player = state.players.find((p) => p.id === pid)
+    if (player) player.isConnected = false
+    if (state.players.every((p) => !p.isConnected) && !this.emptyTimers.has(roomCode)) {
+      this.emptyTimers.set(roomCode, setTimeout(() => {
+        this.emptyTimers.delete(roomCode)
+        const s = this.rooms.get(roomCode)
+        if (s && s.players.every((p) => !p.isConnected)) this.rooms.delete(roomCode)
+      }, EMPTY_ROOM_TTL_MS))
+    }
+    return { roomCode, pid }
   }
+}
+
+// (methods below are attached to the prototype)
+RoomManager.prototype.leaveRoom = function leaveRoom(socketId) {
+  // Leaving on purpose (e.g. creating / joining another room). Before the game
+  // starts the seat is freed entirely; once it has started it stays reserved.
+  const left = this.removePlayer(socketId)
+  if (!left) return null
+  const state = this.rooms.get(left.roomCode)
+  if (state && state.phase === 'LOBBY') {
+    state.players = state.players.filter((p) => p.id !== left.pid)
+    state.players.forEach((p, i) => { p.seatIndex = i })
+    if (state._seatTokens) delete state._seatTokens[left.pid]
+    if (!state.players.length) this.rooms.delete(left.roomCode)
+  }
+  return left
 }
 
 // Signed-in players always play under their account name; guests pick one.
