@@ -29,13 +29,13 @@ export function cardImage(card) {
 }
 export const CARD_BACK_IMAGE = '/cards/back.png'
 
-// Sort a hand grouped by suit, ordered by strength within each suit.
+// Sort a hand grouped by suit, weakest to strongest within each suit.
 // mode: 'trump' (default) or 'notrump' — controls where the Ten sits.
 export function sortHand(cards, mode = 'trump') {
   const strength = mode === 'notrump' ? STRENGTH_NOTRUMP : STRENGTH_TRUMP
   return [...cards].sort(
     (a, b) =>
       (SUIT_ORDER[a.suit] - SUIT_ORDER[b.suit]) ||
-      (strength[b.rank] - strength[a.rank])
+      (strength[a.rank] - strength[b.rank])
   )
 }
