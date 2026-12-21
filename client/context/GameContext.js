@@ -157,6 +157,7 @@ function resetForNewRound(state) {
     needsOpeningLead: false,
     revealedHand: null,
     myTalon: null,
+    handOver: false,
     revealedHands: null,
     felkezesReveal: null,
     claim: null,
@@ -403,6 +404,7 @@ function gameReducer(state, action) {
         ...state,
         completedTricks: [...state.completedTricks, { winnerId: action.winnerId, cards: action.cards || [] }],
         lastTrickWinnerId: action.winnerId,
+        handOver: !!action.handOver,
       }
 
     case 'DECLARER_REVEALED':

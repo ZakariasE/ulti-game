@@ -416,10 +416,14 @@ function _afterPlay(io, roomCode, state, playerId, result) {
       winnerId: result.winnerId,
       points: result.points,
       cards: lastTrick.cards,
+      handOver: !!result.roundComplete, // client hides play controls during the freeze
     })
 
     if (result.roundComplete) {
-      io.to(roomCode).emit('round:completed', _roundCompleted(state))
+      // Same 2s freeze as between tricks, so the final trick stays visible
+      // before the round-over screen appears.
+      const payload = _roundCompleted(state)
+      setTimeout(() => io.to(roomCode).emit('round:completed', payload), 2000)
     } else if (result.kontraNego) {
       // Trick 1 ended with a kontra to escalate — run the negotiation before trick
       // 2. The terített reveal waits until the negotiation resolves (see kontra:nego).

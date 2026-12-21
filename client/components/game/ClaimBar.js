@@ -24,7 +24,8 @@ export default function ClaimBar({ roomCode }) {
   } = state
   const [confirming, setConfirming] = useState(false) // declarer's initial Bedobom confirm
 
-  if (phase !== 'PLAYING' || !declaration) return null
+  // handOver: the last trick just ended (2s freeze before the result screen).
+  if (phase !== 'PLAYING' || !declaration || state.handOver) return null
   const amDeclarer = declarerId === myPlayerId
 
   // ── Bedobás negotiation (parti contracts) ──────────────────────────────────
