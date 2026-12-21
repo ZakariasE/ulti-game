@@ -14,25 +14,27 @@ class RoomManager {
     return code
   }
 
-  createRoom(socketId, playerName, options) {
+  createRoom(socketId, playerName, options, user = null) {
     const roomCode = this._generateCode()
-    const player = { id: socketId, name: playerName, seatIndex: 0, isConnected: true }
+    const player = { id: socketId, name: _seatName(playerName, user), userId: user ? user.id : null, seatIndex: 0, isConnected: true }
     const state = createGameState(roomCode, [player], options)
     this.rooms.set(roomCode, state)
     this.socketToRoom.set(socketId, roomCode)
     return { roomCode, state }
   }
 
-  joinRoom(socketId, roomCode, playerName) {
+  joinRoom(socketId, roomCode, playerName, user = null) {
     const state = this.rooms.get(roomCode)
     if (!state) throw new Error('Room not found')
     if (state.phase !== 'LOBBY') throw new Error('Game already in progress')
     if (state.players.length >= 4) throw new Error('Room is full')
     if (state.players.some((p) => p.id === socketId)) throw new Error('Already in room')
+    if (user && state.players.some((p) => p.userId === user.id)) throw new Error('Ezzel a fiókkal már bent vagy a szobában')
 
     const player = {
       id: socketId,
-      name: playerName,
+      name: _seatName(playerName, user),
+      userId: user ? user.id : null, // linked account (null = guest)
       seatIndex: state.players.length,
       isConnected: true,
     }
@@ -65,6 +67,14 @@ class RoomManager {
     this.socketToRoom.delete(socketId)
     return roomCode
   }
+}
+
+// Signed-in players always play under their account name; guests pick one.
+function _seatName(playerName, user) {
+  if (user) return user.username
+  const name = String(playerName || '').trim().slice(0, 20)
+  if (!name) throw new Error('Előbb add meg a neved')
+  return name
 }
 
 module.exports = new RoomManager()

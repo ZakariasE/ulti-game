@@ -2,6 +2,9 @@ const express = require('express')
 const http = require('http')
 const { Server } = require('socket.io')
 const { registerHandlers } = require('./socket/handlers')
+const { registerAccountHandlers } = require('./socket/accountHandlers')
+const auth = require('./auth')
+const db = require('./db')
 
 const app = express()
 const server = http.createServer(app)
@@ -28,11 +31,28 @@ const io = new Server(server, {
   },
 })
 
+// Signed-in players send their session token in the handshake; a bad or
+// expired token just connects as a guest.
+io.use(async (socket, next) => {
+  try {
+    socket.data.user = await auth.userFromToken(socket.handshake.auth && socket.handshake.auth.token)
+  } catch (err) {
+    console.error('[auth] handshake', err)
+    socket.data.user = null
+  }
+  next()
+})
+
 io.on('connection', (socket) => {
-  console.log(`[connect] ${socket.id}`)
+  console.log(`[connect] ${socket.id}${socket.data.user ? ` (${socket.data.user.username})` : ''}`)
+  socket.emit('auth:state', { user: socket.data.user || null })
+  registerAccountHandlers(io, socket)
   registerHandlers(io, socket)
   socket.on('disconnect', () => console.log(`[disconnect] ${socket.id}`))
 })
+
+// Set up the schema at boot (also awaited lazily by every query).
+db.init().catch((err) => console.error('[db] init failed', err))
 
 const PORT = process.env.PORT || 3001
 server.listen(PORT, () => console.log(`Server running on port ${PORT}`))

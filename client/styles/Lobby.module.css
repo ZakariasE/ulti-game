@@ -97,3 +97,50 @@
   text-align: center;
   margin: 4px 0 8px;
 }
+
+/* Account row at the top of the lobby card */
+.account {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--cream-dim);
+  padding-bottom: 10px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid rgba(240, 207, 122, 0.18);
+}
+
+.account strong { color: var(--gold-bright); }
+
+.accountLinks { display: flex; gap: 12px; }
+
+.linkBtn {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--gold-bright);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.linkBtn:hover:not(:disabled) { background: none; color: var(--cream); }
+
+.switchMode {
+  text-align: center;
+  font-size: 13px;
+  color: var(--cream-dim);
+  margin-top: 6px;
+}
+
+.nameFixed {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--cream);
+  padding: 6px 0 2px;
+}
+
+.field { display: flex; flex-direction: column; gap: 4px; }

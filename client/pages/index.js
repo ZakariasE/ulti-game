@@ -4,17 +4,21 @@ import { useRouter } from 'next/router'
 import { useSocket } from '../context/SocketContext'
 import { useGame } from '../context/GameContext'
 import GameOptionsModal from '../components/lobby/GameOptionsModal'
+import AuthModal from '../components/lobby/AuthModal'
 import styles from '../styles/Lobby.module.css'
 import CardFan from '../components/lobby/CardFan'
 
 export default function Lobby() {
   const router = useRouter()
-  const { emit, socket, connected } = useSocket()
+  const { emit, socket, connected, user, logout } = useSocket()
   const { state, dispatch } = useGame()
   const [playerName, setPlayerName] = useState('')
   const [joinCode, setJoinCode] = useState('')
   const [error, setError] = useState('')
   const [showOptions, setShowOptions] = useState(false)
+  const [authMode, setAuthMode] = useState(null) // 'login' | 'register' while the modal is open
+  // Signed in → you play under your account name; guests type one.
+  const effectiveName = user ? user.username : playerName.trim()
 
   useEffect(() => {
     const saved = sessionStorage.getItem('playerName')
@@ -31,15 +35,13 @@ export default function Lobby() {
     if (!socket) return
 
     socket.on('room:created', (data) => {
-      sessionStorage.setItem('playerName', playerName)
-      sessionStorage.setItem('playerId', data.playerId)
+      if (!user) sessionStorage.setItem('playerName', playerName)
       dispatch({ type: 'ROOM_CREATED', ...data })
       router.push(`/game/${data.roomCode}`)
     })
 
     socket.on('room:joined', (data) => {
-      sessionStorage.setItem('playerName', playerName)
-      sessionStorage.setItem('playerId', data.playerId)
+      if (!user) sessionStorage.setItem('playerName', playerName)
       dispatch({ type: 'ROOM_JOINED', ...data })
       router.push(`/game/${data.roomCode}`)
     })
@@ -51,26 +53,26 @@ export default function Lobby() {
       socket.off('room:joined')
       socket.off('room:error')
     }
-  }, [socket, playerName, dispatch, router])
+  }, [socket, playerName, user, dispatch, router])
 
   function handleCreate() {
     if (!connected) return setError('Nincs kapcsolat a szerverrel. Fut a szerver?')
-    if (!playerName.trim()) return setError('Előbb add meg a neved')
+    if (!effectiveName) return setError('Előbb add meg a neved')
     setError('')
     setShowOptions(true)
   }
 
   function createWithOptions(options) {
     setShowOptions(false)
-    emit('room:create', { playerName: playerName.trim(), options })
+    emit('room:create', { playerName: effectiveName, options })
   }
 
   function handleJoin() {
     if (!connected) return setError('Nincs kapcsolat a szerverrel. Fut a szerver?')
-    if (!playerName.trim()) return setError('Előbb add meg a neved')
+    if (!effectiveName) return setError('Előbb add meg a neved')
     if (!joinCode.trim()) return setError('Add meg a szobakódot')
     setError('')
-    emit('room:join', { roomCode: joinCode.trim().toUpperCase(), playerName: playerName.trim() })
+    emit('room:join', { roomCode: joinCode.trim().toUpperCase(), playerName: effectiveName })
   }
 
   return (
@@ -85,18 +87,40 @@ export default function Lobby() {
         </p>
 
         <div className={styles.card}>
-          <label className={styles.label}>Neved</label>
-          <input
-            className={styles.input}
-            value={playerName}
-            onChange={(e) => setPlayerName(e.target.value)}
-            placeholder="Add meg a neved"
-            maxLength={20}
-          />
+          {user ? (
+            <>
+              <div className={styles.account}>
+                <span>Bejelentkezve: <strong>{user.username}</strong></span>
+                <span className={styles.accountLinks}>
+                  <button className={styles.linkBtn} onClick={logout}>Kilépés</button>
+                </span>
+              </div>
+              <label className={styles.label}>Játékosnév</label>
+              <div className={styles.nameFixed}>{user.username}</div>
+            </>
+          ) : (
+            <>
+              <div className={styles.account}>
+                <span>Vendégként játszol</span>
+                <span className={styles.accountLinks}>
+                  <button className={styles.linkBtn} onClick={() => setAuthMode('login')}>Bejelentkezés</button>
+                  <button className={styles.linkBtn} onClick={() => setAuthMode('register')}>Regisztráció</button>
+                </span>
+              </div>
+              <label className={styles.label}>Neved</label>
+              <input
+                className={styles.input}
+                value={playerName}
+                onChange={(e) => setPlayerName(e.target.value)}
+                placeholder="Add meg a neved"
+                maxLength={20}
+              />
+            </>
+          )}
 
           {inviteCode ? (
             <>
-              <p className={styles.invite}>Meghívtak a(z) <strong>{inviteCode}</strong> szobába — add meg a neved és csatlakozz.</p>
+              <p className={styles.invite}>Meghívtak a(z) <strong>{inviteCode}</strong> szobába — {user ? 'csatlakozz' : 'add meg a neved és csatlakozz'}.</p>
               <button className={styles.btnPrimary} onClick={handleJoin}>
                 Csatlakozás a szobához
               </button>
@@ -125,6 +149,7 @@ export default function Lobby() {
           {error && <p className={styles.error}>{error}</p>}
         </div>
       </div>
+      {authMode && <AuthModal key={authMode} initialMode={authMode} onClose={() => setAuthMode(null)} />}
       {showOptions && (
         <GameOptionsModal onConfirm={createWithOptions} onCancel={() => setShowOptions(false)} />
       )}

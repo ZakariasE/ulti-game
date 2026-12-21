@@ -1,0 +1,40 @@
+// Account events (register / login / logout). The signed-in user lives on
+// socket.data.user — set from the handshake token on connect (see index.js) or
+// by these handlers — and is what rooms use to link a seat to an account.
+const auth = require('../auth')
+
+function registerAccountHandlers(io, socket) {
+  socket.on('auth:register', async ({ username, password } = {}, ack) => {
+    try {
+      const { user, token } = await auth.register(username, password)
+      socket.data.user = user
+      if (typeof ack === 'function') ack({ user, token })
+    } catch (err) {
+      if (typeof ack === 'function') ack({ error: _msg(err) })
+    }
+  })
+
+  socket.on('auth:login', async ({ username, password } = {}, ack) => {
+    try {
+      const { user, token } = await auth.login(username, password)
+      socket.data.user = user
+      if (typeof ack === 'function') ack({ user, token })
+    } catch (err) {
+      if (typeof ack === 'function') ack({ error: _msg(err) })
+    }
+  })
+
+  socket.on('auth:logout', (_payload, ack) => {
+    socket.data.user = null
+    if (typeof ack === 'function') ack({ ok: true })
+  })
+}
+
+// Validation errors are user-facing Hungarian text; anything else (DB down…) is not.
+function _msg(err) {
+  if (err && /^[A-ZÁÉÍÓÖŐÚÜŰ]/.test(err.message) && !/ECONN|relation|syntax/i.test(err.message)) return err.message
+  console.error('[auth]', err)
+  return 'Szerverhiba — próbáld újra később'
+}
+
+module.exports = { registerAccountHandlers }

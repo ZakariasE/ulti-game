@@ -15,7 +15,7 @@ function registerHandlers(io, socket) {
 
   socket.on('room:create', ({ playerName, options }) => {
     try {
-      const { roomCode, state } = rooms.createRoom(socket.id, playerName, options)
+      const { roomCode, state } = rooms.createRoom(socket.id, playerName, options, socket.data.user)
       socket.join(roomCode)
       socket.emit('room:created', {
         roomCode, playerId: socket.id, seat: 0, players: state.players, options: state.options,
@@ -27,7 +27,7 @@ function registerHandlers(io, socket) {
 
   socket.on('room:join', ({ roomCode, playerName }) => {
     try {
-      const { state, player } = rooms.joinRoom(socket.id, roomCode, playerName)
+      const { state, player } = rooms.joinRoom(socket.id, roomCode, playerName, socket.data.user)
       socket.join(roomCode)
       socket.emit('room:joined', {
         roomCode, playerId: socket.id, seat: player.seatIndex, players: state.players, options: state.options,
