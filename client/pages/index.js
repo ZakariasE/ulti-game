@@ -20,6 +20,12 @@ export default function Lobby() {
     if (saved) setPlayerName(saved)
   }, [])
 
+  // Invite link (/?join=CODE): pre-fill the room code; the player only adds a name.
+  const inviteCode = typeof router.query.join === 'string' ? router.query.join.toUpperCase().slice(0, 6) : ''
+  useEffect(() => {
+    if (inviteCode) setJoinCode(inviteCode)
+  }, [inviteCode])
+
   useEffect(() => {
     if (!socket) return
 
@@ -86,7 +92,17 @@ export default function Lobby() {
             maxLength={20}
           />
 
-          <button className={styles.btnPrimary} onClick={handleCreate}>
+          {inviteCode ? (
+            <>
+              <p className={styles.invite}>Meghívtak a(z) <strong>{inviteCode}</strong> szobába — add meg a neved és csatlakozz.</p>
+              <button className={styles.btnPrimary} onClick={handleJoin}>
+                Csatlakozás a szobához
+              </button>
+              <div className={styles.divider}>vagy</div>
+            </>
+          ) : null}
+
+          <button className={inviteCode ? styles.btnSecondary : styles.btnPrimary} onClick={handleCreate}>
             Új szoba létrehozása
           </button>
 

@@ -77,3 +77,10 @@
   font-size: 13px;
   text-align: center;
 }
+
+.invite {
+  color: #f5d76e;
+  font-size: 14px;
+  text-align: center;
+  margin: 4px 0 8px;
+}

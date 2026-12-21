@@ -21,7 +21,7 @@ export default function GamePage() {
     if (!state.roomCode) {
       const savedName = sessionStorage.getItem('playerName')
       if (savedName) emit('room:join', { roomCode, playerName: savedName })
-      else router.push('/')
+      else router.push(`/?join=${roomCode}`) // not in the room yet → lobby with the code filled in
     }
 
     const handlers = {
