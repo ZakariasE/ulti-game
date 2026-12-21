@@ -97,7 +97,7 @@
   flex: 1;
   display: flex;
   justify-content: center;
-  padding: 20px 28px 4px;
+  padding: 12px 24px 2px;
   min-height: 460px;
 }
 
@@ -170,10 +170,12 @@
 .bidSlot {
   position: absolute;
   left: 50%;
-  bottom: 22px;
+  bottom: 14px;
   transform: translateX(-50%);
-  width: min(820px, 64%); /* 4 players: clear of the side seats */
-  max-height: calc(100% - 150px);
+  width: min(880px, 68%); /* 4 players: clear of the side seats */
+  /* Tall by default (may cover the opponents' card fans, not their plates);
+     scrolls only beyond that. */
+  max-height: calc(100% - 100px);
   min-height: 120px;
   overflow-y: auto;
   border-radius: 14px;
@@ -296,6 +298,6 @@
 
 /* Leave room above the bid panel for the revealed cards. */
 /* 3 players: the sides are free, so the panel can be wide (one row of buttons). */
-.bidSlotWide { width: min(980px, 84%); }
+.bidSlotWide { width: min(1120px, 92%); }
 
-.bidSlotShort { max-height: calc(100% - 230px); }
+.bidSlotShort { max-height: calc(100% - 218px); }
