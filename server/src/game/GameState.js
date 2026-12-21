@@ -220,6 +220,8 @@ function applyDeal(state) {
   state.play = null
   state.roundResult = null
   state.phase = 'BIDDING'
+  // Replay log: the hands as dealt (félkez: the 5-card hands).
+  state.handLog = { dealt: _handSnapshot(state) }
 
   return { firstBidderId: firstBidder.id }
 }
@@ -575,6 +577,7 @@ function _startPlay(state, declarerId, declaration) {
   _handPlayers(state).forEach((p) => { cardsPlayed[p.id] = 0 })
 
   state.bidding.phase = 'DONE'
+  if (state.handLog) state.handLog.start = _handSnapshot(state) // replay: hands as play begins
   state.play = {
     declarerId,
     defenderIds,
@@ -595,6 +598,7 @@ function _startPlay(state, declarerId, declaration) {
     // The winning bid gets the ×4 félkezes multiplier only if it was declared in
     // the 5-card round; a bid won in the reopened round is a normal (teljes) bid.
     felkezesBid: (state.bidding.currentHighBid && state.bidding.currentHighBid.round === 'felkezes'),
+    events: [], // replay log: kontra / mehet / claim / bedobás, timed by trick + card
   }
   state.phase = 'PLAYING'
   return { biddingComplete: true, declarerId, declaration }
@@ -1119,6 +1123,77 @@ function _logHand(state, result, buliOn, kotBefore) {
     kotelezo,
     totals: { ...(buliOn ? state.declaredScores : state.scores) },
   })
+  // Full replay of the hand, kept off the broadcast history; the stats recorder
+  // stores it with the hand. A replay bug must never break scoring.
+  try {
+    state._replays = state._replays || {}
+    state._replays[state.history[state.history.length - 1].n] = _buildReplay(state)
+  } catch (err) {
+    console.error('[replay] build failed', err)
+  }
+}
+
+// ── Replay log ─────────────────────────────────────────────────────────────────
+// Trimmed, readable JSON (v1). Players are hand seats 0..2 (`seats` lists their
+// ids once); cards keep their ids ("piros_kiraly"). Per-defender kontra lanes are
+// written "S<seat>". About 0.9 KB stored per hand.
+
+// A replay's hands at the start of play (stored, or rebuilt from the tricks).
+function replayStartHands(r) {
+  if (r.start) return r.start
+  const hands = [[], [], []]
+  for (const [lead, cards] of r.tricks || []) cards.forEach((c, i) => hands[(lead + i) % 3].push(c))
+  return hands
+}
+
+function _handSnapshot(state) {
+  const out = []
+  for (const p of _handPlayers(state)) out[p.handSeat] = (state.hands[p.id] || []).map((c) => c.id)
+  return out
+}
+
+function _logEvent(state, ev) {
+  if (!state.play) return
+  if (!state.play.events) state.play.events = []
+  state.play.events.push({ t: state.play.trickCount, i: state.play.currentTrick.cards.length, ...ev })
+}
+
+function _buildReplay(state) {
+  const play = state.play
+  const seats = []
+  for (const p of _handPlayers(state)) seats[p.handSeat] = p.id
+  const seat = (pid) => seats.indexOf(pid)
+  const lane = (l) => (seats.includes(l) ? `S${seat(l)}` : l)
+  const log = state.handLog || {}
+  const felkez = !!(state.bidding && state.felkezesFives)
+  const decl = play.declaration
+  return {
+    v: 1,
+    seats,
+    felkez,
+    five: felkez ? (log.dealt || null) : null, // félkez: the original 5-card hands
+    // Each hand as play began (after the talon went down). Left out when all 10
+    // tricks were played — then the tricks themselves hold every card
+    // (replayStartHands rebuilds it).
+    start: play.completedTricks.length === 10 ? null : (log.start || null),
+    talon: (state.talon || []).map((c) => c.id),
+    bids: (state.bidding ? state.bidding.history : []).map((e) => {
+      const b = [seat(e.playerId), e.action]
+      if (e.label) b.push(e.label)
+      if (e.components) b.push(e.components.map(lane))
+      return b
+    }),
+    decl: {
+      components: decl.components, scoring: decl.scoring, color: decl.color, trump: decl.trumpSuit || null,
+      open: !!decl.open, noTrump: !!decl.isNoTrump, hozam: decl.hozam || [],
+    },
+    tricks: play.completedTricks.map((t) => [seat(t.cards[0].playerId), t.cards.map((x) => x.card.id), seat(t.winnerId)]),
+    kontra: Object.fromEntries(Object.entries(play.kontra || {}).map(([l, k]) => [lane(l), [k.level, k.step || 0]])),
+    marriages: Object.fromEntries(Object.entries(play.marriages || {}).map(([pid, list]) => [seat(pid), list.map((m) => [m.suit, m.value])])),
+    events: (play.events || []).map((e) => ({
+      ...e, by: seats.includes(e.by) ? seat(e.by) : e.by, ...(e.k ? { k: e.k.map(lane) } : {}),
+    })),
+  }
 }
 
 function buliSnapshot(state) {
@@ -1189,6 +1264,7 @@ function respondClaim(state, playerId, agree) {
   if (!allAgreed) return { pending: true }
   const kind = state.play.claim.kind
   state.play.claim = null
+  _logEvent(state, { by: state.play.declarerId, claim: kind })
   _flushKontraNego(state)
   return { accepted: true, kind, ...(kind === 'betli' ? applyShowBetli(state) : applyClaimAll(state)) }
 }
@@ -1252,6 +1328,7 @@ function applyClaimAll(state) {
 function applyConcede(state, playerId, hundred, ellenUlti = false) {
   if (state.phase !== 'PLAYING') throw new Error('Not in play')
   if (playerId !== state.play.declarerId) throw new Error('Only the declarer can concede')
+  _logEvent(state, { by: playerId, concede: 1, hundred: hundred ? 1 : 0, ellen: ellenUlti ? 1 : 0 })
   // Bedobás before any card is played counts as the defenders' NEXT kontra step —
   // but only on lanes where that step is theirs to say: un-kontrázott → kontra,
   // after a félkez rekontra (declarer last) → szubkontra, … A lane the defenders
@@ -1397,6 +1474,7 @@ function applyKontra(state, playerId, lanes) {
     k.playRaised = true
     raised.push(lane)
   }
+  if (raised.length) _logEvent(state, { by: playerId, k: raised })
   return { raised, kontra: state.play.kontra }
 }
 
@@ -1505,6 +1583,7 @@ function respondKontraNego(state, playerId, lanes) {
 
   if (party === 'declarer') {
     const raised = _applyNegoRaises(state, list, 'declarer')
+    _logEvent(state, raised.length ? { by: playerId, k: raised, nego: 1 } : { by: playerId, mehet: 1 })
     if (!raised.length) return _closeKontraNego(state) // mehet
     nego.turn = 'defenders'
     nego.acted = {}
@@ -1513,6 +1592,7 @@ function respondKontraNego(state, playerId, lanes) {
 
   // Defenders each answer independently; resolve once both have.
   nego.acted[playerId] = list
+  _logEvent(state, list.length ? { by: playerId, k: list, nego: 1 } : { by: playerId, mehet: 1 })
   if (!state.play.defenderIds.every((id) => nego.acted[id])) {
     return { waiting: true, turn: 'defenders', kontra: state.play.kontra }
   }
@@ -1660,6 +1740,7 @@ function handCounts(state) {
 }
 
 module.exports = {
+  replayStartHands,
   sitterNeighborIds,
   createGameState,
   randomizeSeating,

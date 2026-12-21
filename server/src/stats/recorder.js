@@ -28,7 +28,7 @@ const userOf = (players, pid) => (players.find((p) => p.id === pid) || {}).userI
 function recordRoundEnd(state) {
   if (!state.roundResult || state._recordedResult === state.roundResult) return null
   state._recordedResult = state.roundResult
-  if (!hasAccounts(state)) return null
+  if (!hasAccounts(state)) { state._replays = {}; return null }
 
   const game = _gameInfo(state)
   if (state.options.buli.on && state.buli) {
@@ -67,7 +67,7 @@ function _handUnit(state) {
   return {
     kind: 'hand',
     no: entry ? entry.n : 0,
-    hands: entry ? [JSON.parse(JSON.stringify(entry))] : [],
+    hands: entry ? [_withReplay(state, entry)] : [],
     results,
     pairs: pairs.map((p) => ({ ...p, money: p.points * stake })),
   }
@@ -118,10 +118,19 @@ function _buliUnit(state) {
   return {
     kind: 'buli',
     no: b.index,
-    hands: (state.history || []).filter((h) => h.type === 'hand' && h.buliIndex === b.index).map((h) => JSON.parse(JSON.stringify(h))),
+    hands: (state.history || []).filter((h) => h.type === 'hand' && h.buliIndex === b.index).map((h) => _withReplay(state, h)),
     results,
     pairs: pairs.map((p) => ({ ...p, money: p.points * stake })),
   }
+}
+
+// A copy of the history entry plus its replay (taken off the state once copied).
+function _withReplay(state, entry) {
+  const copy = JSON.parse(JSON.stringify(entry))
+  const replays = state._replays || {}
+  const replay = replays[entry.n] ? JSON.parse(JSON.stringify(replays[entry.n])) : null
+  delete replays[entry.n]
+  return { entry: copy, replay }
 }
 
 async function _write(state, game, unit) {
@@ -138,9 +147,9 @@ async function _write(state, game, unit) {
           [gameId, p.id, p.userId, p.name, p.seat])
       }
     }
-    for (const h of unit.hands) {
-      await q('INSERT INTO hands (game_id, buli_index, n, declarer_pid, contract, entry) VALUES ($1, $2, $3, $4, $5, $6)',
-        [gameId, h.buliIndex, h.n, h.declarerId, h.contract, JSON.stringify(h)])
+    for (const { entry: h, replay } of unit.hands) {
+      await q('INSERT INTO hands (game_id, buli_index, n, declarer_pid, contract, entry, replay) VALUES ($1, $2, $3, $4, $5, $6, $7)',
+        [gameId, h.buliIndex, h.n, h.declarerId, h.contract, JSON.stringify(h), replay ? JSON.stringify(replay) : null])
     }
     for (const r of unit.results) {
       await q('INSERT INTO results (game_id, unit, unit_no, pid, user_id, points, money, detail) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)',

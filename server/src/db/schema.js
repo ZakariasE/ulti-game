@@ -46,6 +46,8 @@ CREATE TABLE IF NOT EXISTS hands (
   played_at    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS hands_game ON hands(game_id);
+-- Full replay of the hand (trimmed JSON, v1 — see _buildReplay in GameState.js).
+ALTER TABLE hands ADD COLUMN IF NOT EXISTS replay JSONB;
 
 CREATE TABLE IF NOT EXISTS results (
   id      SERIAL PRIMARY KEY,

@@ -131,7 +131,7 @@ async function getGame(userId, gameId) {
     db.query(
       `SELECT gp.pid, gp.user_id, gp.name, u.username FROM game_players gp LEFT JOIN users u ON u.id = gp.user_id
         WHERE gp.game_id = $1 ORDER BY gp.seat`, [gameId]),
-    db.query('SELECT entry FROM hands WHERE game_id = $1 ORDER BY id', [gameId]),
+    db.query('SELECT entry, replay FROM hands WHERE game_id = $1 ORDER BY id', [gameId]),
     db.query('SELECT unit, unit_no, pid, points, money, detail FROM results WHERE game_id = $1 ORDER BY id', [gameId]),
   ])
   const g = game.rows[0]
@@ -144,7 +144,7 @@ async function getGame(userId, gameId) {
     startedAt: g.started_at,
     myPid: mine.rows[0].pid,
     players: seats.rows.map((s) => ({ pid: s.pid, name: s.user_id ? (s.username || s.name) : s.name, guest: !s.user_id })),
-    hands: hands.rows.map((h) => h.entry),
+    hands: hands.rows.map((h) => ({ ...h.entry, replay: h.replay || null })),
     results: results.rows.map((r) => ({ ...r, points: num(r.points), money: num(r.money) })),
   }
 }
