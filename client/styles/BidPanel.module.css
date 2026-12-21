@@ -42,10 +42,20 @@
 }
 
 .actions {
+  /* One row: Bemondom · Passz · kontra / ellen chips · Kontrázok. */
   display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
+  flex-wrap: nowrap;
+  gap: 8px;
 }
+
+.actions > button {
+  white-space: nowrap;
+  padding: 9px 14px;
+  font-size: 13px;
+  flex: 0 1 auto;
+}
+
+.actions > .btnPrimary, .actions > .btnSecondary { flex: 1 0 auto; }
 
 .btnKontra {
   background: var(--leather);

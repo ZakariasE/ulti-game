@@ -181,7 +181,7 @@ export default function GameTable({ roomCode }) {
               </div>
             )}
             {phase === 'BIDDING' && (
-              <div className={`${styles.bidSlot} ${centerReveal ? styles.bidSlotShort : ''}`}>
+              <div className={`${styles.bidSlot} ${opponents.length === 2 ? styles.bidSlotWide : ''} ${centerReveal ? styles.bidSlotShort : ''}`}>
                 <BidPanel roomCode={roomCode} />
               </div>
             )}

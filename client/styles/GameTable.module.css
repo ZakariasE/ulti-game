@@ -172,7 +172,7 @@
   left: 50%;
   bottom: 22px;
   transform: translateX(-50%);
-  width: min(620px, 62%);
+  width: min(820px, 64%); /* 4 players: clear of the side seats */
   max-height: calc(100% - 150px);
   min-height: 120px;
   overflow-y: auto;
@@ -295,4 +295,7 @@
 .revealCards:has(> :nth-child(7)) > * + * { margin-left: -22px; }
 
 /* Leave room above the bid panel for the revealed cards. */
+/* 3 players: the sides are free, so the panel can be wide (one row of buttons). */
+.bidSlotWide { width: min(980px, 84%); }
+
 .bidSlotShort { max-height: calc(100% - 230px); }
