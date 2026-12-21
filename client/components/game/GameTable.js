@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useGame } from '../../context/GameContext'
 import { SUIT_NAMES, sortHand } from '../../lib/cards'
-import { declarationLabel, bidTotalValue, declarationMode } from '../../lib/bids'
+import { declarationLabel, bidTotalValue, declarationMode, componentLabel, kontraLevelName, isIndividualKontra, ELLEN_LABELS } from '../../lib/bids'
 import OpponentArea from './OpponentArea'
 import Seat from './Seat'
 import CardComponent from './CardComponent'
@@ -71,7 +71,15 @@ export default function GameTable({ roomCode }) {
     : [myPlayerId]
 
   // Latest speech bubble per player; during bidding, their last action stays as a tag.
-  const bubbleFor = (pid) => [...(state.announcements || [])].reverse().find((a) => a.playerId === pid && a.bubble)
+  // All of a player's live bubbles in one (e.g. a kontra and a jelentés made with
+  // the same card), oldest first; the newest one sets the key and colour.
+  const bubbleFor = (pid) => {
+    const mine = (state.announcements || []).filter((a) => a.playerId === pid && a.bubble)
+    if (!mine.length) return null
+    const last = mine[mine.length - 1]
+    const kind = mine.some((a) => a.kind === 'kontra') ? 'kontra' : last.kind
+    return { ...last, kind, bubble: mine.map((a) => a.bubble).join(' · ') }
+  }
   const seatProps = (pid) => ({
     score: scores[pid],
     isDealer: dealer?.id === pid,
@@ -112,6 +120,9 @@ export default function GameTable({ roomCode }) {
   }
 
   const standing = declaration || currentHighBid?.declaration
+  // Standing kontra levels, always on show in the top bar (bidding: the félkez
+  // bidding kontra on the standing bid; play: every lane).
+  const kontraTags = laneTags(declaration ? kontra : state.biddingKontra, standing, nameOf)
   const shownTrump = declaration ? trumpSuit : currentHighBid?.declaration?.trumpSuit
 
   return (
@@ -128,6 +139,9 @@ export default function GameTable({ roomCode }) {
               {shownTrump
                 ? <span className={`${styles.suit} ${styles['suit_' + shownTrump]}`}>{SUIT_NAMES[shownTrump]}</span>
                 : declaration && !declaration.isNoTrump ? <span className={styles.suit}>adu rejtve</span> : null}
+              {kontraTags.map((t) => (
+                <span key={t.key} className={`${styles.kontraTag} ${t.ellen ? styles.kontraTagEllen : ''}`}>{t.text}</span>
+              ))}
               {declaration && <span className={styles.meta}>érték <strong>{playStake}</strong></span>}
               <span className={styles.meta}>
                 {declaration ? 'felvevő ' : ''}
@@ -225,4 +239,38 @@ export default function GameTable({ roomCode }) {
       </footer>
     </div>
   )
+}
+
+// Top-bar tags for every raised kontra lane ("Parti: Kontra", "Ulti: Rekontra"),
+// and each ellen mondás ("Ellen ulti", then "Ellen ulti: Kontra"…). Individual
+// (per-defender) lanes read as one tag when both defenders are level, else one
+// per defender with their name.
+function laneTags(kmap, decl, nameOf) {
+  if (!kmap || !decl) return []
+  const level = (k) => kontraLevelName(2 ** (k.step || 0))
+  // The bidding map doesn't always flag ellen lanes; their keys do.
+  const entries = Object.entries(kmap).map(([lane, k]) => [lane, { ...k, ellen: k.ellen || lane in ELLEN_LABELS }])
+  const tags = []
+  if (isIndividualKontra(decl)) {
+    const label = componentLabel(decl.scoring[0])
+    const lanes = entries.filter(([, k]) => !k.ellen)
+    const steps = lanes.map(([, k]) => k.step || 0)
+    if (lanes.length && steps.every((st) => st === steps[0])) {
+      if (steps[0] > 0) tags.push({ key: 'ind', text: `${label}: ${level(lanes[0][1])}` })
+    } else {
+      for (const [lane, k] of lanes) {
+        if ((k.step || 0) > 0) tags.push({ key: lane, text: `${label} (${nameOf(lane)}): ${level(k)}` })
+      }
+    }
+  } else {
+    for (const [lane, k] of entries) {
+      if (k.ellen || !(k.step > 0)) continue
+      tags.push({ key: lane, text: `${componentLabel(lane)}: ${level(k)}` })
+    }
+  }
+  for (const [lane, k] of entries) {
+    if (!k.ellen) continue
+    tags.push({ key: lane, ellen: true, text: (k.step || 0) > 0 ? `${componentLabel(lane)}: ${level(k)}` : componentLabel(lane) })
+  }
+  return tags
 }

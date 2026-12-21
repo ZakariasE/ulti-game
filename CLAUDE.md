@@ -613,7 +613,12 @@ through the all-pairs expansion.
   `SEAT_GEOMETRY`; finished trick sweeps to the winner) + my row (seat · fanned hand ·
   trick pile) with all action bars in one **action strip** above the hand. Announcements
   carrying `playerId`+`bubble` render as **speech bubbles at that seat**; the rest as a
-  central plaque. During bidding each seat shows its latest action (`lastBids`). A bemutatott
+  central plaque. During bidding each seat shows its latest action (`lastBids`). A seat's live
+  bubbles are merged into one (`bubbleFor` — e.g. a kontra and a jelentés on the same card);
+  *Mehet* in the post-trick-1 negotiation is a bubble too (`kontra:mehet`), and each
+  defender's negotiated raise is credited to the defender who asked for it. Every raised
+  kontra lane / ellen mondás stays on show as a tag in the top bar (`laneTags` — *Parti:
+  Kontra*, *Ulti: Rekontra*, *Ellen ulti*; per-defender lanes named only when they differ). A bemutatott
   ulti (original 5 cards) and a claim reveal show **big at the top-centre of the felt**
   (`centerReveal`), with the bid panel shortened below it; terített hands show at each
   opponent's seat. Result /

@@ -402,6 +402,10 @@ function gameReducer(state, action) {
         kontraNegoStaged: [], // clear staged picks whenever the negotiation state changes
       }
 
+    case 'KONTRA_MEHET':
+      // Post-trick-1 negotiation: a player let the kontra stand.
+      return { ...state, ...announce(state, `${said(state, action.byId, 'azt mondta: mehet', 'Mehet')}`, 'pass', action.byId, 'Mehet') }
+
     case 'TOGGLE_KONTRA_NEGO':
       return {
         ...state,

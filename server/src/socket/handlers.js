@@ -198,9 +198,22 @@ function registerHandlers(io, socket) {
   socket.on('kontra:nego', ({ roomCode, lanes }) => {
     try {
       const { state, pid: me } = _seat(socket, roomCode)
+      // Each defender's own answer (the raise only lands once both answered).
+      const acted = { ...((state.play && state.play.kontraNego && state.play.kontraNego.acted) || {}), [me]: lanes || [] }
       const res = respondKontraNego(state, me, lanes)
+      // Mehet is said out loud too (a speech bubble at that seat).
+      if (!lanes || !lanes.length) io.to(roomCode).emit('kontra:mehet', { byId: me })
       if (res.raised && res.raised.length) {
-        io.to(roomCode).emit('kontra:updated', { kontra: res.kontra, raised: res.raised, byId: me })
+        if (me === state.play.declarerId) {
+          io.to(roomCode).emit('kontra:updated', { kontra: res.kontra, raised: res.raised, byId: me })
+        } else {
+          // Credit each defender with the raises THEY asked for — not whoever
+          // happened to answer last.
+          for (const id of state.play.defenderIds) {
+            const mine = (acted[id] || []).filter((l) => res.raised.includes(l))
+            if (mine.length) io.to(roomCode).emit('kontra:updated', { kontra: res.kontra, raised: mine, byId: id })
+          }
+        }
       }
       if (res.resolved) {
         io.to(roomCode).emit('kontra:nego', { turn: null, pending: [], kontra: res.kontra })

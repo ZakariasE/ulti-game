@@ -301,3 +301,20 @@
 .bidSlotWide { width: min(1120px, 92%); }
 
 .bidSlotShort { max-height: calc(100% - 218px); }
+
+/* Standing kontra levels in the top bar */
+.kontraTag {
+  font-size: 12px;
+  font-weight: 700;
+  color: #ffd7c9;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(143, 42, 34, 0.55);
+  border: 1px solid rgba(236, 138, 118, 0.5);
+  white-space: nowrap;
+}
+.kontraTagEllen {
+  color: var(--cream);
+  background: rgba(79, 107, 51, 0.55);
+  border-color: rgba(158, 211, 138, 0.45);
+}
