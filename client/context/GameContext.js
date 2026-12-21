@@ -16,6 +16,8 @@ function said(state, id, third, second) {
   return id === state.myPlayerId ? second : `${nameOf(state, id)} ${third}`
 }
 
+const ELLEN_LANE_LABELS = { ellen_ulti: 'Ellen ulti', ellen_negy_asz: 'Ellen négy ász' }
+
 // Individual-kontra lanes (betli / nt-durchmars) are defender ids, but a kontra on
 // them reads like a normal kontra of the contract — no per-defender names.
 function laneLabels(decl, lanes) {
@@ -103,7 +105,7 @@ const initialState = {
 // Build the toast fields for a single bidding-history action. Every action gets a
 // banner (declare / pass / rob / kontra), in both the félkez and normal rounds.
 // `decl` is the standing declaration, needed to label individual-kontra lanes.
-function bidActionToast(state, entry, decl) {
+function bidActionToast(state, entry, decl, kontra) {
   if (!entry) return null
   const who = nameOf(state, entry.playerId)
   if (entry.action === 'declare') {
@@ -116,8 +118,15 @@ function bidActionToast(state, entry, decl) {
     return { text: said(state, entry.playerId, 'felvette a talont', 'Felvetted a talont'), kind: 'contract' }
   }
   if (entry.action === 'kontra' && entry.components?.length) {
-    const comps = laneLabels(decl, entry.components)
-    return { text: `${who} — kontra: ${comps}`, kind: 'kontra' }
+    // A fresh ellen mondás is a saying ("bemondta"), not a kontra.
+    const kmap = kontra || {} // the UPDATED bidding kontra map (after this action)
+    const isNewEllen = (l) => ELLEN_LANE_LABELS[l] && !((kmap[l]?.step || 0) > 0)
+    const ellen = entry.components.filter(isNewEllen)
+    const rest = entry.components.filter((l) => !isNewEllen(l))
+    const parts = []
+    if (ellen.length) parts.push(`${said(state, entry.playerId, 'bemondta', 'Bemondtad')}: ${ellen.map((l) => ELLEN_LANE_LABELS[l]).join(', ')}`)
+    if (rest.length) parts.push(`${who} — kontra: ${laneLabels(decl, rest)}`)
+    return { text: parts.join(' · '), kind: 'kontra' }
   }
   return null
 }
@@ -212,7 +221,7 @@ function gameReducer(state, action) {
       // Flash a banner for each new bidding action (declare/kontra) exactly once.
       let bidToast = {}
       if (action.historyLen > state.lastBidSeq) {
-        const t = bidActionToast(state, action.lastAction, action.currentHighBid?.declaration)
+        const t = bidActionToast(state, action.lastAction, action.currentHighBid?.declaration, action.kontra)
         if (t) bidToast = announce(state, t.text, t.kind)
       }
       return {
@@ -331,8 +340,17 @@ function gameReducer(state, action) {
       if (raised.length) {
         // Name by step (Kontra/Rekontra/…), not the multiplier.
         const step = action.kontra?.[raised[0]]?.step || 1
-        const comps = laneLabels(state.declaration, raised)
-        toast = announce(state, `${nameOf(state, action.byId)} — ${kontraLevelName(2 ** step)}: ${comps}`, 'kontra')
+        // A freshly declared ellen mondás (step 0) reads as a saying, not a kontra.
+        const isNewEllen = (l) => ELLEN_LANE_LABELS[l] && !((action.kontra?.[l]?.step || 0) > 0)
+        const ellen = raised.filter(isNewEllen)
+        const rest = raised.filter((l) => !isNewEllen(l))
+        const parts = []
+        if (ellen.length) parts.push(`${said(state, action.byId, 'bemondta', 'Bemondtad')}: ${ellen.map((l) => ELLEN_LANE_LABELS[l]).join(', ')}`)
+        if (rest.length) {
+          const restStep = action.kontra?.[rest[0]]?.step || 1
+          parts.push(`${nameOf(state, action.byId)} — ${kontraLevelName(2 ** restStep)}: ${laneLabels(state.declaration, rest)}`)
+        }
+        toast = announce(state, parts.join(' · '), 'kontra')
       }
       return { ...state, kontra: action.kontra, ...toast }
     }

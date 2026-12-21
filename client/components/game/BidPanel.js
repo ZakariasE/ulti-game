@@ -50,7 +50,10 @@ export default function BidPanel({ roomCode }) {
   // The standing bid's value includes any per-component kontra carried from the
   // félkez round (bkontra), so the displayed worth reflects the real stake.
   const highBidText = currentDecl
-    ? `${declarationLabel(currentDecl)} (${bidTotalValue(currentDecl, curFelk, 1, bkontra)}) — ${players.find((p) => p.id === currentHighBid.playerId)?.name || '?'}`
+    ? `${declarationLabel(currentDecl)} (${bidTotalValue(currentDecl, curFelk, 1, bkontra)}) — ${players.find((p) => p.id === currentHighBid.playerId)?.name || '?'}` +
+      // Ellen mondások said against it (defense), with who said them.
+      Object.entries(bkontra).filter(([, k]) => k?.ellen).map(([lane, k]) =>
+        ` · ${ELLEN_LABEL[lane]}${k.level > 1 ? ` ×${k.level}` : ''} — ${k.by === myPlayerId ? 'Te' : players.find((p) => p.id === k.by)?.name || '?'}`).join('')
     : null
 
   // Per-lane bidding kontra (félkezes 5-card round only): the lanes of the
@@ -409,9 +412,13 @@ export default function BidPanel({ roomCode }) {
               </button>
             )
           })}
-          {staged.length > 0 && (
-            <button className={styles.btnKontraGo} onClick={commitBidKontra}>Kontrázok ({staged.length})</button>
-          )}
+          {staged.length > 0 && (() => {
+            // Declaring an ellen mondás is a saying (Bemondom), not a kontra.
+            const nEllen = staged.filter((l) => ELLEN_LABEL[l]).length
+            const nKontra = staged.length - nEllen
+            const label = nKontra === 0 ? 'Bemondom' : nEllen === 0 ? `Kontrázok (${nKontra})` : 'Bemondom + kontrázok'
+            return <button className={styles.btnKontraGo} onClick={commitBidKontra}>{label}</button>
+          })()}
         </div>
         {mustKontra && (
           <p className={styles.hint}><strong>Kötelező kontrázni vagy überelni ezt a betlit</strong> (a bemondó betlije befejezi a kötelező mondását).</p>

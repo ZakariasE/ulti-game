@@ -443,7 +443,7 @@ function applyBiddingKontra(state, playerId, lanes) {
     // available for this declaration.
     if (ELLEN_LANES.has(lane) && !state.bidding.kontra[lane]) {
       if (!availEllen.has(lane)) throw new Error('Ezt az ellen mondást most nem mondhatod')
-      state.bidding.kontra[lane] = { level: 1, step: 0, lastParty: 'defenders', ellen: true }
+      state.bidding.kontra[lane] = { level: 1, step: 0, lastParty: 'defenders', ellen: true, by: playerId }
       raised.push(lane)
       continue
     }
@@ -522,7 +522,7 @@ function _startPlay(state, declarerId, declaration) {
   // continues in play (post-trick-1 negotiation).
   for (const lane of ELLEN_LANES) {
     const bk = state.bidding.kontra && state.bidding.kontra[lane]
-    if (bk) kontra[lane] = { level: bk.level, step: bk.step || 0, lastParty: bk.lastParty, ellen: true, felkez: true }
+    if (bk) kontra[lane] = { level: bk.level, step: bk.step || 0, lastParty: bk.lastParty, ellen: true, felkez: true, by: bk.by }
   }
 
   const cardsPlayed = {}
@@ -1248,7 +1248,7 @@ function applyKontra(state, playerId, lanes) {
     if (ELLEN_LANES.has(lane) && !state.play.kontra[lane]) {
       if (!ellenOK.has(lane)) throw new Error('Ezt az ellen mondást most nem mondhatod')
       // Declared in teljes kéz → no félkez ×4 at scoring (no `felkez` flag).
-      state.play.kontra[lane] = { level: 1, step: 0, lastParty: 'defenders', ellen: true, playRaised: true }
+      state.play.kontra[lane] = { level: 1, step: 0, lastParty: 'defenders', ellen: true, playRaised: true, by: playerId }
       raised.push(lane)
       continue
     }
