@@ -22,6 +22,7 @@ import ClaimBar from './ClaimBar'
 import TalonPeek from './TalonPeek'
 import Announcements from './Announcements'
 import ErrorToast from './ErrorToast'
+import CornerMenu from '../CornerMenu'
 import styles from '../../styles/GameTable.module.css'
 
 export default function GameTable({ roomCode }) {
@@ -161,6 +162,7 @@ export default function GameTable({ roomCode }) {
             <button className={styles.ghostBtn} onClick={() => setShowHistory(true)}>Pontok története</button>
           )}
           <span className={styles.roomCode}>{roomCode}</span>
+          <CornerMenu inline />
         </div>
       </header>
       {showHistory && <HistoryModal onClose={() => setShowHistory(false)} />}
