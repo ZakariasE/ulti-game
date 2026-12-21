@@ -1,3 +1,49 @@
+/* ── Theme: brown felt card room ───────────────────────────────────────── */
+:root {
+  --room: #120b06;
+  --felt: #7a5235;
+  --felt-mid: #63412a;
+  --felt-edge: #3f2818;
+  --rail: #24150b;
+  --rail-light: #4a2e19;
+
+  --cream: #f3e7cf;
+  --cream-dim: #cdbb98;
+  --cream-faint: #9c8a6c;
+  --gold: #d9b25f;
+  --gold-bright: #f0cf7a;
+  --gold-dark: #9c7a35;
+
+  --panel: rgba(24, 15, 8, 0.86);
+  --panel-soft: rgba(24, 15, 8, 0.55);
+  --panel-border: rgba(217, 178, 95, 0.32);
+
+  --leather: #4a3322;
+  --leather-hover: #5e4330;
+  --oxblood: #8f2a22;
+  --oxblood-hover: #a8352b;
+  --moss: #4f6b33;
+  --moss-hover: #5f7f3e;
+
+  --pos: #9ed38a;
+  --neg: #ec8a76;
+
+  --paper: #f5ead3;
+  --paper-line: rgba(90, 60, 30, 0.14);
+  --ink: #2e2015;
+  --ink-soft: #6b5640;
+  --ink-pos: #2f6b2a;
+  --ink-neg: #a3332a;
+}
+
+/* next/font defines --font-playfair / --font-inter on the app wrapper (_app.js),
+   so the font stacks must be resolved there too, not on :root. */
+.app-fonts {
+  --font-serif: var(--font-playfair), Georgia, 'Times New Roman', serif;
+  --font-sans: var(--font-inter), system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-family: var(--font-sans);
+}
+
 * {
   box-sizing: border-box;
   margin: 0;
@@ -5,20 +51,32 @@
 }
 
 body {
-  font-family: Arial, Helvetica, sans-serif;
-  background: #1a5c2a;
-  color: #fff;
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  background:
+    radial-gradient(ellipse at 50% 40%, #33210f 0%, #1d1209 55%, var(--room) 100%) fixed;
+  color: var(--cream);
   min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3 {
+  font-family: var(--font-serif);
+  font-weight: 700;
+  letter-spacing: 0.2px;
 }
 
 button {
   cursor: pointer;
   border: none;
-  border-radius: 6px;
+  border-radius: 8px;
+  font-family: inherit;
   font-size: 14px;
+  font-weight: 600;
   padding: 10px 18px;
-  transition: opacity 0.15s;
+  transition: background 0.15s, opacity 0.15s, box-shadow 0.15s, transform 0.1s;
 }
+
+button:not(:disabled):active { transform: translateY(1px); }
 
 button:disabled {
   opacity: 0.4;
@@ -26,9 +84,26 @@ button:disabled {
 }
 
 input {
-  border: 1px solid #ccc;
-  border-radius: 6px;
-  padding: 8px 12px;
+  border: 1px solid rgba(217, 178, 95, 0.4);
+  background: rgba(255, 248, 232, 0.95);
+  color: var(--ink);
+  border-radius: 8px;
+  padding: 9px 12px;
   font-size: 15px;
+  font-family: inherit;
   width: 100%;
+}
+
+input:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: rgba(217, 178, 95, 0.35); border-radius: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

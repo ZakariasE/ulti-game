@@ -1,7 +1,8 @@
 .overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.72);
+  background: rgba(10, 6, 3, 0.62);
+  backdrop-filter: blur(2px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -10,8 +11,10 @@
 }
 
 .modal {
-  background: #2d5a3d;
-  border-radius: 14px;
+  background: linear-gradient(180deg, #2c1b0e, #1c1108);
+  border: 1px solid var(--panel-border);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+  border-radius: 16px;
   padding: 24px 28px;
   max-width: 460px;
   width: 100%;
@@ -22,10 +25,11 @@
   gap: 14px;
 }
 
-.modal h2 { color: #f1c40f; text-align: center; }
+.modal h2 { color: var(--gold); text-align: center; }
 
 .block {
-  background: rgba(0, 0, 0, 0.2);
+  background: rgba(243, 231, 207, 0.04);
+  border: 1px solid rgba(217, 178, 95, 0.14);
   border-radius: 10px;
   padding: 12px 14px;
   display: flex;
@@ -51,7 +55,7 @@
   width: 40px;
   height: 22px;
   border-radius: 999px;
-  background: #37474f;
+  background: var(--leather);
   position: relative;
   flex-shrink: 0;
   transition: background 0.15s;
@@ -65,11 +69,11 @@
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: #cfd8dc;
+  background: var(--cream-dim);
   transition: transform 0.15s;
 }
 
-.toggleOn .knob { background: #1565c0; }
+.toggleOn .knob { background: var(--gold-dark); }
 .toggleOn .knob::after { transform: translateX(18px); background: #fff; }
 
 .fields {
@@ -82,23 +86,23 @@
   display: flex;
   flex-direction: column;
   font-size: 12px;
-  color: #cfe3d4;
+  color: var(--cream-dim);
   gap: 4px;
   flex: 1;
   min-width: 120px;
 }
 
 .fields input {
-  background: #1b3a29;
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(255, 248, 232, 0.08);
+  border: 1px solid var(--panel-border);
   border-radius: 6px;
-  color: #fff;
+  color: var(--cream);
   font-size: 15px;
   padding: 7px 10px;
   width: 100%;
 }
 
-.note { font-size: 12px; color: #9fb4c7; font-style: italic; }
+.note { font-size: 12px; color: var(--cream-faint); font-style: italic; }
 
 .actions {
   display: flex;
@@ -107,22 +111,22 @@
 }
 
 .btnPrimary {
-  background: #1565c0;
-  color: #fff;
+  background: linear-gradient(var(--gold-bright), var(--gold));
+  color: var(--ink);
   font-size: 15px;
   font-weight: 700;
   padding: 11px;
   border-radius: 8px;
   flex: 2;
 }
-.btnPrimary:hover { background: #1976d2; }
+.btnPrimary:hover { background: var(--gold-bright); }
 
 .btnSecondary {
-  background: #455a64;
+  background: var(--leather);
   color: #fff;
   font-size: 15px;
   padding: 11px;
   border-radius: 8px;
   flex: 1;
 }
-.btnSecondary:hover { background: #546e7a; }
+.btnSecondary:hover { background: var(--leather-hover); }

@@ -8,28 +8,37 @@
 }
 
 .title {
-  font-size: 3rem;
-  font-weight: bold;
-  letter-spacing: 4px;
-  margin-bottom: 4px;
+  font-family: var(--font-serif);
+  font-size: 3.4rem;
+  font-weight: 700;
+  letter-spacing: 3px;
+  color: var(--gold-bright);
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6);
+  margin-bottom: 2px;
 }
 
 .subtitle {
-  color: #a8d5b5;
+  font-family: var(--font-serif);
+  font-style: italic;
+  color: var(--cream-dim);
   margin-bottom: 8px;
-  font-size: 1rem;
+  font-size: 1.05rem;
 }
 
 .status {
   font-size: 12px;
-  color: #aed6b5;
+  color: var(--cream-dim);
   margin-bottom: 24px;
 }
 
 .card {
-  background: rgba(0,0,0,0.35);
-  border-radius: 12px;
-  padding: 32px;
+  background: radial-gradient(ellipse at 50% 30%, #86593a 0%, #6a4529 60%, #4e321e 100%);
+  border: 10px solid #2c190c;
+  outline: 1px solid rgba(240, 207, 122, 0.2);
+  outline-offset: -18px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6), inset 0 0 50px rgba(0, 0, 0, 0.35);
+  border-radius: 22px;
+  padding: 32px 34px;
   width: 100%;
   max-width: 380px;
   display: flex;
@@ -38,8 +47,11 @@
 }
 
 .label {
-  font-size: 13px;
-  color: #ccc;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  font-weight: 700;
+  color: var(--cream-dim);
   margin-bottom: 2px;
 }
 
@@ -48,38 +60,39 @@
 }
 
 .btnPrimary {
-  background: #2e7d32;
-  color: white;
+  background: linear-gradient(var(--gold-bright), var(--gold));
+  color: var(--ink);
   font-size: 15px;
   padding: 12px;
   margin-top: 4px;
 }
 
-.btnPrimary:hover:not(:disabled) { background: #388e3c; }
+.btnPrimary:hover:not(:disabled) { background: var(--gold-bright); }
 
 .btnSecondary {
-  background: #455a64;
-  color: white;
+  background: rgba(24, 15, 8, 0.75);
+  border: 1px solid var(--panel-border);
+  color: var(--cream);
   font-size: 15px;
   padding: 12px;
 }
 
-.btnSecondary:hover:not(:disabled) { background: #546e7a; }
+.btnSecondary:hover:not(:disabled) { background: rgba(24, 15, 8, 0.95); }
 
 .divider {
   text-align: center;
-  color: #aaa;
+  color: var(--cream-faint);
   margin: 8px 0;
 }
 
 .error {
-  color: #ff6b6b;
+  color: #ffb4a3;
   font-size: 13px;
   text-align: center;
 }
 
 .invite {
-  color: #f5d76e;
+  color: var(--gold-bright);
   font-size: 14px;
   text-align: center;
   margin: 4px 0 8px;

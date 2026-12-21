@@ -11,7 +11,7 @@
 
 .label {
   font-size: 12px;
-  color: #f5d76e;
+  color: var(--gold-bright);
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }

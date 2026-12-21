@@ -1,29 +1,56 @@
+/* Results are written on a paper score sheet (pontozó) laid over the table. */
 .overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0,0,0,0.75);
+  background: rgba(10, 6, 3, 0.62);
+  backdrop-filter: blur(2px);
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: 100;
+  animation: fade 0.25s ease-out;
 }
 
 .modal {
-  background: #2d5a3d;
-  border-radius: 14px;
-  padding: 28px;
-  max-width: 520px;
+  position: relative;
+  background:
+    repeating-linear-gradient(180deg, transparent 0 27px, var(--paper-line) 27px 28px),
+    linear-gradient(180deg, #faf1dc, var(--paper));
+  color: var(--ink);
+  border-radius: 6px;
+  padding: 30px 34px 26px 46px;
+  max-width: 540px;
   width: 92%;
+  max-height: 90vh;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 14px;
+  box-shadow: 0 2px 0 #e6d6b4, 0 4px 0 #d8c59e, 0 24px 60px rgba(0, 0, 0, 0.6);
+  animation: rise 0.3s ease-out;
 }
 
-.modal h2 { color: #f1c40f; }
-.modal p { color: #ddd; font-size: 14px; }
+/* Red margin rule, like a notebook. */
+.modal::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 30px;
+  width: 1px;
+  background: rgba(190, 70, 60, 0.35);
+}
 
-.win { color: #2ecc71; font-weight: bold; }
-.loss { color: #e74c3c; font-weight: bold; }
+@keyframes fade { from { opacity: 0; } }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+
+.modal h2 { color: var(--ink); font-size: 26px; }
+.modal h3 { color: var(--ink); }
+.modal p { color: var(--ink-soft); font-size: 14px; }
+.modal strong { color: var(--ink); }
+
+.win { color: var(--ink-pos); font-weight: bold; }
+.loss { color: var(--ink-neg); font-weight: bold; }
 
 .scoreTable {
   width: 100%;
@@ -34,43 +61,52 @@
 .scoreTable th, .scoreTable td {
   padding: 6px 10px;
   text-align: left;
-  border-bottom: 1px solid rgba(255,255,255,0.1);
+  border-bottom: 1px solid rgba(90, 60, 30, 0.16);
 }
 
-.scoreTable th { color: #aaa; font-weight: normal; }
+.scoreTable th {
+  color: var(--ink-soft);
+  font-weight: 600;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
 
 .numCol { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 .totalRow td {
   font-weight: 700;
-  border-top: 2px solid rgba(255,255,255,0.25);
+  border-top: 2px solid var(--ink);
   border-bottom: none;
 }
 
-.pos { color: #2ecc71; }
-.neg { color: #e74c3c; }
+.pos { color: var(--ink-pos); }
+.neg { color: var(--ink-neg); }
 
 .btn {
-  background: #1565c0;
-  color: white;
+  background: linear-gradient(#3a2414, #24150b);
+  color: var(--gold-bright);
+  border: 1px solid var(--gold-dark);
   font-size: 15px;
-  padding: 12px;
+  padding: 11px 18px;
   align-self: center;
-  min-width: 140px;
+  min-width: 150px;
 }
 
-.btn:hover { background: #1976d2; }
+.btn:hover { background: linear-gradient(#4a2e19, #2e1b0e); }
 
 .waiting {
-  color: #f1c40f;
+  color: var(--ink-soft);
+  font-style: italic;
   font-size: 14px;
   text-align: center;
   align-self: center;
 }
 
 .parti {
-  background: rgba(0,0,0,0.25);
-  border-radius: 8px;
+  background: rgba(90, 60, 30, 0.07);
+  border: 1px dashed rgba(90, 60, 30, 0.3);
+  border-radius: 6px;
   padding: 10px 12px;
   display: flex;
   flex-direction: column;
@@ -80,17 +116,18 @@
 .partiTitle {
   font-size: 11px;
   text-transform: uppercase;
-  letter-spacing: 0.5px;
-  color: #9fd3ac;
+  letter-spacing: 0.6px;
+  color: var(--ink-soft);
+  font-weight: 700;
 }
 
-.partiLine { font-size: 15px; }
+.partiLine { font-size: 15px; color: var(--ink); }
 
 .partiSide {
   display: inline-block;
   min-width: 78px;
   font-weight: 700;
-  color: #9fd3ac;
+  color: var(--ink-soft);
 }
 
-.hu { color: #9fb4c7; font-size: 12px; font-style: italic; }
+.hu { color: var(--ink-soft); font-size: 12px; font-style: italic; }

@@ -2,25 +2,42 @@ import { useGame } from '../../context/GameContext'
 import CardComponent from './CardComponent'
 import styles from '../../styles/TrickArea.module.css'
 
-export default function TrickArea() {
+// Where each seat's card lands (offset from the table centre, px + tilt) and the
+// direction it slides in from / sweeps back to.
+export const SEAT_GEOMETRY = {
+  bottom:   { x: 0,    y: 62,  r: 2,   dx: 0,    dy: 260 },
+  topLeft:  { x: -86,  y: -38, r: -9,  dx: -300, dy: -180 },
+  topRight: { x: 86,   y: -38, r: 8,   dx: 300,  dy: -180 },
+  left:     { x: -118, y: 4,   r: -11, dx: -340, dy: 0 },
+  top:      { x: 0,    y: -66, r: 4,   dx: 0,    dy: -240 },
+  right:    { x: 118,  y: 4,   r: 10,  dx: 340,  dy: 0 },
+}
+
+// The cards of the current trick, each in front of the player who played it.
+// A finished trick lingers, then sweeps toward the winner's seat.
+export default function TrickArea({ positions = {} }) {
   const { state } = useGame()
-  const { currentTrick, players, myPlayerId } = state
+  const { currentTrick, lastTrickWinnerId, phase } = state
+  const winnerGeo = lastTrickWinnerId ? SEAT_GEOMETRY[positions[lastTrickWinnerId]] : null
 
   return (
     <div className={styles.area}>
       {currentTrick.map(({ playerId, card }) => {
-        const player = players.find((p) => p.id === playerId)
+        const g = SEAT_GEOMETRY[positions[playerId]] || SEAT_GEOMETRY.bottom
+        const style = {
+          '--x': `${g.x}px`, '--y': `${g.y}px`, '--r': `${g.r}deg`,
+          '--fx': `${g.dx}px`, '--fy': `${g.dy}px`,
+          '--tx': `${winnerGeo ? winnerGeo.x + winnerGeo.dx * 0.55 : g.x}px`,
+          '--ty': `${winnerGeo ? winnerGeo.y + winnerGeo.dy * 0.55 : g.y}px`,
+        }
         return (
-          <div key={playerId} className={styles.playedCard}>
+          <div key={card.id} className={`${styles.played} ${winnerGeo ? styles.sweep : ''}`} style={style}>
             <CardComponent card={card} />
-            <div className={styles.playerName}>
-              {player?.name || '?'}{playerId === myPlayerId ? ' (te)' : ''}
-            </div>
           </div>
         )
       })}
-      {currentTrick.length === 0 && (
-        <p className={styles.empty}>Várakozás az első lapra...</p>
+      {currentTrick.length === 0 && phase === 'PLAYING' && (
+        <p className={styles.empty}>Várakozás az első lapra…</p>
       )}
     </div>
   )

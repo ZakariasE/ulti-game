@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useGame } from '../../context/GameContext'
 import { useSocket } from '../../context/SocketContext'
 import styles from '../../styles/WaitingRoom.module.css'
+import CardFan from './CardFan'
 
 export default function WaitingRoom({ roomCode }) {
   const { state } = useGame()
@@ -38,7 +39,8 @@ export default function WaitingRoom({ roomCode }) {
 
   return (
     <div className={styles.page}>
-      <h1 className={styles.title}>Várakozás játékosokra...</h1>
+      <CardFan />
+      <h1 className={styles.title}>Várakozás játékosokra…</h1>
 
       <div className={styles.roomCode}>
         <span className={styles.code}>{roomCode}</span>

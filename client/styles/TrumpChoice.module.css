@@ -1,7 +1,7 @@
 .overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0,0,0,0.72);
+  background: rgba(10, 6, 3, 0.55);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -9,8 +9,10 @@
 }
 
 .modal {
-  background: #2d5a3d;
-  border-radius: 14px;
+  background: linear-gradient(180deg, #2c1b0e, #1c1108);
+  border: 1px solid var(--panel-border);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+  border-radius: 16px;
   padding: 24px 28px;
   max-width: 420px;
   width: 90%;
@@ -20,7 +22,7 @@
   text-align: center;
 }
 
-.modal h2 { color: #f1c40f; }
+.modal h2 { color: var(--gold); }
 
 .row {
   display: flex;
@@ -30,7 +32,7 @@
 }
 
 .pick {
-  background: #37474f;
+  background: var(--leather);
   color: #fff;
   padding: 12px 24px;
   border-radius: 8px;
@@ -38,9 +40,9 @@
   font-weight: 700;
 }
 
-.pick:hover { background: #546e7a; }
+.pick:hover { background: var(--leather-hover); }
 
 .hint {
   font-size: 12px;
-  color: #9fb4c7;
+  color: var(--cream-faint);
 }

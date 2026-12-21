@@ -1,7 +1,8 @@
 .overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.6);
+  background: rgba(10, 6, 3, 0.62);
+  backdrop-filter: blur(2px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -10,43 +11,55 @@
 }
 
 .modal {
-  background: #1e2b24;
-  border-radius: 12px;
-  padding: 16px 20px;
+  background: linear-gradient(180deg, #faf1dc, var(--paper));
+  color: var(--ink);
+  border-radius: 6px;
+  padding: 18px 24px;
   width: min(900px, 100%);
   max-height: 85vh;
   display: flex;
   flex-direction: column;
-  color: #ddd;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 2px 0 #e6d6b4, 0 4px 0 #d8c59e, 0 24px 60px rgba(0, 0, 0, 0.6);
+  animation: rise 0.3s ease-out;
 }
 
-.head { display: flex; align-items: center; justify-content: space-between; }
-.head h2 { color: #f1c40f; margin: 0; font-size: 20px; }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+
+.head { display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid var(--ink); padding-bottom: 8px; }
+.head h2 { color: var(--ink); margin: 0; font-size: 22px; }
 
 .close {
   background: none;
   border: none;
-  color: #aaa;
+  color: var(--ink-soft);
   font-size: 26px;
   line-height: 1;
+  padding: 0 4px;
   cursor: pointer;
 }
-.close:hover { color: #fff; }
+.close:hover { color: var(--ink); }
 
-.note { color: #9fb4c7; font-size: 12px; margin: 6px 0; }
+.note { color: var(--ink-soft); font-size: 12px; margin: 6px 0; }
 
 .scroll { overflow: auto; margin-top: 8px; }
 
 .table { width: 100%; border-collapse: collapse; font-size: 13px; }
-.table th, .table td { padding: 6px 8px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); vertical-align: top; text-align: left; }
-.table th { color: #aaa; font-weight: normal; position: sticky; top: 0; background: #1e2b24; }
+.table th, .table td { padding: 6px 8px; border-bottom: 1px solid var(--paper-line); vertical-align: top; text-align: left; }
+.table th {
+  color: var(--ink-soft);
+  font-weight: 700;
+  font-size: 12px;
+  position: sticky;
+  top: 0;
+  background: var(--paper);
+  font-family: var(--font-serif);
+}
 
 .num { text-align: right !important; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .num span { display: block; }
-.n { color: #888; }
+.n { color: var(--ink-soft); }
 
-.total { color: #9fb4c7; font-size: 11px; }
+.total { color: var(--ink-soft); font-size: 11px; }
 
 .sayings { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 3px; font-size: 11px; }
 
@@ -55,22 +68,23 @@
   margin-left: 6px;
   padding: 0 5px;
   border-radius: 4px;
-  background: rgba(255, 255, 255, 0.1);
-  color: #cfe3d4;
+  background: rgba(90, 60, 30, 0.1);
+  color: var(--ink-soft);
   font-size: 10px;
 }
 
-.sub { color: #9fb4c7; font-size: 11px; }
-.settle td { background: rgba(241, 196, 15, 0.08); }
+.sub { color: var(--ink-soft); font-size: 11px; }
+.settle td { background: rgba(217, 178, 95, 0.16); }
 
-.pos { color: #2ecc71; font-weight: 700; }
-.neg { color: #e74c3c; font-weight: 700; }
-.zero { color: #777; }
+.pos { color: var(--ink-pos); font-weight: 700; }
+.neg { color: var(--ink-neg); font-weight: 700; }
+.zero { color: var(--cream-faint); }
 
 /* ── Buli receipt ─────────────────────────────────────────────── */
 .top { z-index: 300; }
 .receipt { width: min(560px, 100%); }
-.receiptTable td, .receiptTable th { border-right: 1px solid rgba(255, 255, 255, 0.08); }
+.receiptTable td, .receiptTable th { border-right: 1px solid var(--paper-line); }
+.receiptTable td:last-child, .receiptTable th:last-child { border-right: none; }
 .cell {
   display: table-cell;
   position: relative;
@@ -85,6 +99,7 @@
   transform: translateY(-50%);
   font-size: 11px;
   font-weight: 700;
-  color: #f5d76e;
+  font-family: var(--font-serif);
+  color: var(--gold-dark);
 }
-.sumRow td { border-top: 2px solid rgba(255, 255, 255, 0.3); font-weight: 700; }
+.sumRow td { border-top: 2px solid var(--ink); font-weight: 700; }

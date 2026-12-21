@@ -5,13 +5,13 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(6, 20, 12, 0.86);
+  background: rgba(10, 6, 3, 0.8);
   backdrop-filter: blur(3px);
 }
 
 .card {
-  background: #143824;
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: radial-gradient(ellipse at 50% 30%, #7d5335 0%, #5a3a23 70%, #432a19 100%);
+  border: 8px solid #2c190c;
   border-radius: 16px;
   padding: 28px 32px;
   min-width: 320px;
@@ -22,14 +22,14 @@
 
 .title {
   font-size: 22px;
-  color: #f1c40f;
+  color: var(--gold);
   margin-bottom: 18px;
 }
 
 .sub {
   margin-top: 16px;
   font-size: 13px;
-  color: #9fb4a6;
+  color: var(--cream-dim);
 }
 
 /* ── Shuffle ── */
@@ -81,7 +81,7 @@
 }
 
 .dealer {
-  border-color: #f1c40f;
+  border-color: var(--gold);
   box-shadow: 0 0 14px rgba(241, 196, 15, 0.35);
 }
 
@@ -93,7 +93,7 @@
 .seatNum {
   font-size: 15px;
   font-weight: 700;
-  color: #8fa3b0;
+  color: var(--cream-faint);
   width: 22px;
   flex-shrink: 0;
 }
@@ -123,23 +123,23 @@
 }
 
 .tagDealer {
-  background: #f1c40f;
+  background: var(--gold);
   color: #2a2200;
 }
 
 .tagFirst {
-  background: rgba(66, 165, 245, 0.25);
-  color: #90caf9;
+  background: rgba(243, 231, 207, 0.15);
+  color: var(--cream);
 }
 
 .go {
   margin-top: 22px;
-  background: #2e7d32;
-  color: #fff;
+  background: linear-gradient(var(--gold-bright), var(--gold));
+  color: var(--ink);
   font-size: 15px;
   font-weight: 700;
   padding: 11px 26px;
   border-radius: 10px;
 }
 
-.go:hover { background: #388e3c; }
+.go:hover { background: var(--gold-bright); }

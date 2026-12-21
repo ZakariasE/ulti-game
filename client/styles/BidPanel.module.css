@@ -1,19 +1,22 @@
 .panel {
-  background: rgba(0,0,0,0.75);
-  border-radius: 12px;
-  padding: 20px;
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(3px);
+  border-radius: 14px;
+  padding: 18px 20px;
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
 .panel h3 {
-  font-size: 16px;
-  color: #f1c40f;
+  font-size: 18px;
+  color: var(--gold);
 }
 
 .waiting {
-  color: #aaa;
+  color: var(--cream-faint);
   font-size: 14px;
 }
 
@@ -24,17 +27,18 @@
 }
 
 .contractBtn {
-  background: #37474f;
+  background: var(--leather);
   color: white;
   font-size: 13px;
   padding: 8px 14px;
 }
 
-.contractBtn:hover { background: #546e7a; }
+.contractBtn:hover { background: var(--leather-hover); }
 
 .contractBtn.selected {
-  background: #1565c0;
-  outline: 2px solid #42a5f5;
+  background: var(--gold-dark);
+  color: #fff;
+  outline: 2px solid var(--gold-bright);
 }
 
 .actions {
@@ -44,45 +48,45 @@
 }
 
 .btnKontra {
-  background: #6d4c41;
-  color: #ffccbc;
+  background: var(--leather);
+  color: var(--cream);
   font-size: 13px;
   padding: 8px 12px;
   border-radius: 8px;
 }
 
-.btnKontra:hover:not(:disabled) { background: #8d6e63; }
+.btnKontra:hover:not(:disabled) { background: var(--leather-hover); }
 
 .btnKontraOn {
-  background: #c62828;
+  background: var(--oxblood);
   color: #fff;
-  outline: 2px solid #ef5350;
+  outline: 2px solid var(--gold-bright);
 }
 
 .btnKontraGo {
-  background: #c62828;
+  background: var(--oxblood);
   color: #fff;
   padding: 8px 14px;
   border-radius: 8px;
 }
 
-.btnKontraGo:hover { background: #d32f2f; }
+.btnKontraGo:hover { background: var(--oxblood-hover); }
 
 .btnPrimary {
-  background: #2e7d32;
-  color: white;
+  background: linear-gradient(var(--gold-bright), var(--gold));
+  color: var(--ink);
   flex: 1;
 }
 
-.btnPrimary:hover:not(:disabled) { background: #388e3c; }
+.btnPrimary:hover:not(:disabled) { background: var(--gold-bright); }
 
 .btnSecondary {
-  background: #455a64;
+  background: var(--leather);
   color: white;
   flex: 1;
 }
 
-.btnSecondary:hover { background: #546e7a; }
+.btnSecondary:hover { background: var(--leather-hover); }
 
 .section {
   border-top: 1px solid rgba(255,255,255,0.12);
@@ -96,7 +100,7 @@
   font-size: 12px;
   text-transform: uppercase;
   letter-spacing: 0.5px;
-  color: #9fb4c7;
+  color: var(--cream-faint);
 }
 
 .chips {
@@ -106,18 +110,18 @@
 }
 
 .chip {
-  background: #37474f;
+  background: var(--leather);
   color: #fff;
   font-size: 13px;
   padding: 7px 12px;
   border-radius: 16px;
 }
 
-.chip:hover:not(:disabled) { background: #546e7a; }
+.chip:hover:not(:disabled) { background: var(--leather-hover); }
 
 .chipOn {
-  background: #1565c0;
-  outline: 2px solid #42a5f5;
+  background: var(--gold-dark);
+  outline: 2px solid var(--gold-bright);
 }
 
 .chip.red { color: #ff8a80; }
@@ -129,12 +133,14 @@
 
 .preview {
   font-size: 13px;
-  color: #ddd;
+  color: var(--cream);
 }
 
-.invalid { color: #ff8a65; }
+.invalid { color: var(--gold-bright); }
 
 .hint {
   font-size: 11px;
-  color: #8fa3b0;
+  color: var(--cream-faint);
 }
+
+.panel::-webkit-scrollbar { width: 6px; }

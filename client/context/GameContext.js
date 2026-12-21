@@ -32,9 +32,11 @@ function marriageText(marriages) {
 
 // Append a transient toast to the announcement queue. Returns the fields to
 // merge into the next state (keeps `announceSeq` monotonic for stable keys).
-function announce(state, text, kind) {
+// `playerId` + `bubble`: shown as a short speech bubble at that player's seat
+// instead of the central plaque.
+function announce(state, text, kind, playerId = null, bubble = null) {
   const id = state.announceSeq + 1
-  return { announceSeq: id, announcements: [...state.announcements, { id, text, kind }] }
+  return { announceSeq: id, announcements: [...state.announcements, { id, text, kind, playerId, bubble }] }
 }
 
 const initialState = {
@@ -98,7 +100,8 @@ const initialState = {
   scores: {},
   roundResult: null,
   readyState: null,
-  announcements: [], // transient toasts: [{ id, text, kind }]
+  announcements: [], // transient toasts: [{ id, text, kind, playerId?, bubble? }]
+  lastBids: {}, // bidding: each player's latest action, shown at their seat
   announceSeq: 0,
   lastBidSeq: 0, // bidding.history length already flashed (dedup for per-bid banners)
   error: null,
@@ -111,13 +114,13 @@ function bidActionToast(state, entry, decl, kontra) {
   if (!entry) return null
   const who = nameOf(state, entry.playerId)
   if (entry.action === 'declare') {
-    return { text: `${said(state, entry.playerId, 'bemondta', 'Bemondtad')}: ${entry.label}`, kind: 'contract' }
+    return { text: `${said(state, entry.playerId, 'bemondta', 'Bemondtad')}: ${entry.label}`, kind: 'contract', bubble: entry.label }
   }
   if (entry.action === 'pass') {
-    return { text: said(state, entry.playerId, 'passzolt', 'Passzoltál'), kind: 'pass' }
+    return { text: said(state, entry.playerId, 'passzolt', 'Passzoltál'), kind: 'pass', bubble: 'Passz' }
   }
   if (entry.action === 'rob') {
-    return { text: said(state, entry.playerId, 'felvette a talont', 'Felvetted a talont'), kind: 'contract' }
+    return { text: said(state, entry.playerId, 'felvette a talont', 'Felvetted a talont'), kind: 'contract', bubble: 'Felveszem a talont' }
   }
   if (entry.action === 'kontra' && entry.components?.length) {
     // A fresh ellen mondás is a saying ("bemondta"), not a kontra.
@@ -128,7 +131,11 @@ function bidActionToast(state, entry, decl, kontra) {
     const parts = []
     if (ellen.length) parts.push(`${said(state, entry.playerId, 'bemondta', 'Bemondtad')}: ${ellen.map((l) => ELLEN_LANE_LABELS[l]).join(', ')}`)
     if (rest.length) parts.push(`${who} — kontra: ${laneLabels(decl, rest)}`)
-    return { text: parts.join(' · '), kind: 'kontra' }
+    const bubble = [
+      ellen.length ? `Bemondom: ${ellen.map((l) => ELLEN_LANE_LABELS[l]).join(', ')}` : '',
+      rest.length ? `Kontra: ${laneLabels(decl, rest)}` : '',
+    ].filter(Boolean).join(' · ')
+    return { text: parts.join(' · '), kind: 'kontra', bubble }
   }
   return null
 }
@@ -158,6 +165,7 @@ function resetForNewRound(state) {
     kontraNego: null,
     kontraNegoStaged: [],
     lastBidSeq: 0,
+    lastBids: {},
     biddingKontra: {},
     pendingBidKontra: [],
     pendingDiscard: [],
@@ -230,7 +238,12 @@ function gameReducer(state, action) {
       let bidToast = {}
       if (action.historyLen > state.lastBidSeq) {
         const t = bidActionToast(state, action.lastAction, action.currentHighBid?.declaration, action.kontra)
-        if (t) bidToast = announce(state, t.text, t.kind)
+        if (t) {
+          bidToast = {
+            ...announce(state, t.text, t.kind, action.lastAction.playerId, t.bubble),
+            lastBids: { ...(state.lastBids || {}), [action.lastAction.playerId]: { text: t.bubble, kind: t.kind } },
+          }
+        }
       }
       return {
         ...state,
@@ -286,7 +299,7 @@ function gameReducer(state, action) {
         announcedMarriages: action.announcedMarriages,
         marriagesByPlayer: { ...state.marriagesByPlayer, [state.declarerId]: action.announcedMarriages },
         ...(action.announcedMarriages?.length
-          ? announce(state, `${said(state, state.declarerId, 'jelentett', 'Jelentettél')}: ${marriageText(action.announcedMarriages)}`, 'marriage')
+          ? announce(state, `${said(state, state.declarerId, 'jelentett', 'Jelentettél')}: ${marriageText(action.announcedMarriages)}`, 'marriage', state.declarerId, `Jelentés: ${marriageText(action.announcedMarriages)}`)
           : {}),
       }
 
@@ -295,7 +308,7 @@ function gameReducer(state, action) {
         ...state,
         marriagesByPlayer: { ...state.marriagesByPlayer, [action.playerId]: action.marriages },
         ...(action.marriages?.length
-          ? announce(state, `${said(state, action.playerId, 'jelentett', 'Jelentettél')}: ${marriageText(action.marriages)}`, 'marriage')
+          ? announce(state, `${said(state, action.playerId, 'jelentett', 'Jelentettél')}: ${marriageText(action.marriages)}`, 'marriage', action.playerId, `Jelentés: ${marriageText(action.marriages)}`)
           : {}),
       }
 
@@ -353,12 +366,17 @@ function gameReducer(state, action) {
         const ellen = raised.filter(isNewEllen)
         const rest = raised.filter((l) => !isNewEllen(l))
         const parts = []
-        if (ellen.length) parts.push(`${said(state, action.byId, 'bemondta', 'Bemondtad')}: ${ellen.map((l) => ELLEN_LANE_LABELS[l]).join(', ')}`)
+        const bubble = []
+        if (ellen.length) {
+          parts.push(`${said(state, action.byId, 'bemondta', 'Bemondtad')}: ${ellen.map((l) => ELLEN_LANE_LABELS[l]).join(', ')}`)
+          bubble.push(`Bemondom: ${ellen.map((l) => ELLEN_LANE_LABELS[l]).join(', ')}`)
+        }
         if (rest.length) {
           const restStep = action.kontra?.[rest[0]]?.step || 1
           parts.push(`${nameOf(state, action.byId)} — ${kontraLevelName(2 ** restStep)}: ${laneLabels(state.declaration, rest)}`)
+          bubble.push(`${kontraLevelName(2 ** restStep)}: ${laneLabels(state.declaration, rest)}`)
         }
-        toast = announce(state, parts.join(' · '), 'kontra')
+        toast = announce(state, parts.join(' · '), 'kontra', action.byId || null, action.byId ? bubble.join(' · ') : null)
       }
       return { ...state, kontra: action.kontra, ...toast }
     }

@@ -1,32 +1,38 @@
 import CardComponent from './CardComponent'
 import TrickPile from './TrickPile'
+import Seat from './Seat'
 import styles from '../../styles/OpponentArea.module.css'
 
-export default function OpponentArea({ player, cardCount, score, isDeclarer, isActive, wonTrick, revealable, revealedCards, marriages, sittingOut }) {
-  const cls = [styles.area, isActive ? styles.active : '', wonTrick ? styles.won : '', sittingOut ? styles.sitOut : '']
-    .filter(Boolean).join(' ')
-  // Terített: show this player's actual cards (face-up, larger) instead of backs.
+// An opponent at the table: their seat plate, a fan of card backs (or their
+// actual cards when revealed — terített, or the 4-player sitter's view) and the
+// tricks they've won.
+export default function OpponentArea({ player, cardCount, revealable, revealedCards, sittingOut, seatProps, bubbleSide = 'right' }) {
   const revealed = revealedCards && revealedCards.length > 0
+  const n = Math.min(cardCount, 12)
 
   return (
-    <div className={cls}>
-      <div className={styles.name}>
-        {player.name}{isDeclarer ? ' 👑' : ''}{isActive ? ' ⏳' : ''}
+    <div className={`${styles.area} ${sittingOut ? styles.sitOut : ''}`}>
+      <Seat player={player} sittingOut={sittingOut} bubbleSide={bubbleSide} {...seatProps} />
+      <div className={styles.row}>
+        {revealed ? (
+          <div className={styles.revealed}>
+            {revealedCards.map((card) => <CardComponent key={card.id} card={card} size="small" />)}
+          </div>
+        ) : n > 0 ? (
+          <div className={styles.fan} style={{ width: 40 + n * 9 }}>
+            {Array.from({ length: n }).map((_, i) => {
+              const a = (i - (n - 1) / 2) * 5
+              return (
+                <div key={i} className={styles.fanCard}
+                  style={{ transform: `translateX(${(i - (n - 1) / 2) * 9}px) rotate(${a}deg)` }}>
+                  <CardComponent faceDown size="tiny" />
+                </div>
+              )
+            })}
+          </div>
+        ) : null}
+        <TrickPile ownerId={player.id} revealable={revealable} align="center" drop="down" />
       </div>
-      <div className={styles.score}>Pont: {score ?? 0}</div>
-      {sittingOut && <div className={styles.sitOutLabel}>oszt — kimarad</div>}
-      {marriages ? <div className={styles.marriage}>{marriages}</div> : null}
-      <div className={`${styles.cards} ${revealed ? styles.revealed : ''}`}>
-        {revealed
-          ? revealedCards.map((card) => (
-              <CardComponent key={card.id} card={card} size="small" />
-            ))
-          : Array.from({ length: Math.min(cardCount, 12) }).map((_, i) => (
-              <CardComponent key={i} faceDown size="tiny" />
-            ))}
-      </div>
-      {wonTrick && <div className={styles.wonLabel}>vitte az ütést</div>}
-      <TrickPile ownerId={player.id} revealable={revealable} align="center" drop="down" />
     </div>
   )
 }

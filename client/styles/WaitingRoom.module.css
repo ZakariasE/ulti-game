@@ -8,7 +8,9 @@
 }
 
 .title {
-  font-size: 1.8rem;
+  font-family: var(--font-serif);
+  color: var(--gold-bright);
+  font-size: 2rem;
   margin-bottom: 24px;
 }
 
@@ -16,9 +18,10 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  background: rgba(0,0,0,0.3);
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
   padding: 12px 20px;
-  border-radius: 8px;
+  border-radius: 999px;
   margin-bottom: 8px;
 }
 
@@ -26,32 +29,35 @@
   font-size: 2rem;
   font-weight: bold;
   letter-spacing: 6px;
-  font-family: monospace;
+  font-family: ui-monospace, Menlo, monospace;
+  color: var(--gold-bright);
 }
 
 .copyBtn {
-  background: #455a64;
+  background: var(--leather);
   color: white;
   font-size: 13px;
   padding: 6px 12px;
   transition: background 0.15s;
 }
 
-.copyBtn:hover { background: #546e7a; }
+.copyBtn:hover { background: var(--leather-hover); }
 
 .copied {
-  background: #2e7d32;
+  background: var(--moss);
 }
 
 .hint {
-  color: #aed6b5;
+  color: var(--cream-dim);
   font-size: 13px;
   margin-bottom: 24px;
 }
 
 .playerList {
-  background: rgba(0,0,0,0.25);
-  border-radius: 10px;
+  background: radial-gradient(ellipse at 50% 30%, #7d5335 0%, #5e3d25 100%);
+  border: 6px solid #2c190c;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5), inset 0 0 30px rgba(0, 0, 0, 0.3);
+  border-radius: 16px;
   padding: 20px 28px;
   min-width: 260px;
   margin-bottom: 24px;
@@ -59,8 +65,8 @@
 
 .playerList h3 {
   margin-bottom: 12px;
-  color: #ccc;
-  font-size: 14px;
+  color: var(--gold-bright);
+  font-size: 16px;
 }
 
 .player {
@@ -72,7 +78,7 @@
 }
 
 .empty {
-  color: #888;
+  color: var(--cream-faint);
 }
 
 .dot {
@@ -80,10 +86,11 @@
 }
 
 .startBtn {
-  background: #2e7d32;
-  color: white;
+  background: linear-gradient(var(--gold-bright), var(--gold));
+  color: var(--ink);
+  border-radius: 999px;
   font-size: 16px;
   padding: 14px 32px;
 }
 
-.startBtn:hover:not(:disabled) { background: #388e3c; }
+.startBtn:hover:not(:disabled) { background: var(--gold-bright); box-shadow: 0 0 20px rgba(240, 207, 122, 0.4); }

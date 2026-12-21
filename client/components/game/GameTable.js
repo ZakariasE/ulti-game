@@ -3,6 +3,7 @@ import { useGame } from '../../context/GameContext'
 import { SUIT_NAMES, sortHand } from '../../lib/cards'
 import { declarationLabel, bidTotalValue, declarationMode } from '../../lib/bids'
 import OpponentArea from './OpponentArea'
+import Seat from './Seat'
 import TrickArea from './TrickArea'
 import TrickPile from './TrickPile'
 import PlayerHand from './PlayerHand'
@@ -49,15 +50,19 @@ export default function GameTable({ roomCode }) {
   const me = players.find((p) => p.id === myPlayerId)
   // Opponents in table order, clockwise from me: play goes anticlockwise, so the
   // previous player (seat − 1) sits on my left and the next player (seat + 1) on
-  // my right.
-  // With 4 players: previous (left), across, next (right).
+  // my right. With 4 players: previous (left), across (top), next (right).
   const n = players.length
   const seatOf = (offset) => players.find((p) => me && p.seatIndex === (me.seatIndex + offset + n) % n)
   const opponents = me
     ? Array.from({ length: n - 1 }, (_, i) => seatOf(-(i + 1))).filter(Boolean)
     : players.filter((p) => p.id !== myPlayerId)
+  const slotNames = opponents.length === 3 ? ['left', 'top', 'right'] : ['topLeft', 'topRight']
+  const positions = { [myPlayerId]: 'bottom' }
+  opponents.forEach((o, i) => { positions[o.id] = slotNames[i] })
+
   const sittingOutId = state.sittingOutId
   const iSitOut = sittingOutId && sittingOutId === myPlayerId
+  const dealer = players.find((p) => p.seatIndex === state.dealerIndex)
   const declarerPlayer = declarerId ? players.find((p) => p.id === declarerId) : null
 
   // My side: the declarer plays alone; the two defenders are partners. You can
@@ -66,90 +71,99 @@ export default function GameTable({ roomCode }) {
     ? (myPlayerId === declarerId ? [declarerId] : players.filter((p) => p.id !== declarerId).map((p) => p.id))
     : [myPlayerId]
 
+  // Latest speech bubble per player; during bidding, their last action stays as a tag.
+  const bubbleFor = (pid) => [...(state.announcements || [])].reverse().find((a) => a.playerId === pid && a.bubble)
+  const seatProps = (pid) => ({
+    score: scores[pid],
+    isDealer: dealer?.id === pid,
+    isDeclarer: declarerId === pid,
+    isActive: currentTurnId === pid && (phase === 'PLAYING' || phase === 'BIDDING'),
+    marriages: fmtMarriages(marriagesByPlayer[pid]),
+    bubble: bubbleFor(pid),
+    lastBid: phase === 'BIDDING' ? state.lastBids?.[pid] : null,
+  })
+
   const myTurn = currentTurnId === myPlayerId
   const turnPlayer = players.find((p) => p.id === currentTurnId)
   const winnerPlayer = players.find((p) => p.id === lastTrickWinnerId)
-  let banner, bannerClass
-  if (lastTrickWinnerId) {
-    banner = winnerPlayer?.id === myPlayerId
-      ? 'Vitted az ütést' : `${winnerPlayer?.name} vitte az ütést`
-    bannerClass = styles.bannerWin
-  } else if (phase === 'PLAYING' || phase === 'BIDDING') {
-    banner = myTurn ? 'Te jössz' : `${turnPlayer?.name || '...'} következik`
-    bannerClass = myTurn ? styles.bannerMe : styles.bannerWait
+  let caption = null
+  if (phase === 'PLAYING') {
+    if (lastTrickWinnerId) caption = winnerPlayer?.id === myPlayerId ? 'Vitted az ütést' : `${winnerPlayer?.name} vitte az ütést`
+    else caption = myTurn ? 'Te jössz' : `${turnPlayer?.name || '…'} következik`
   }
 
+  const standing = declaration || currentHighBid?.declaration
+  const shownTrump = declaration ? trumpSuit : currentHighBid?.declaration?.trumpSuit
+
   return (
-    <div className={styles.table}>
+    <div className={styles.page}>
       <Announcements />
       <ErrorToast />
 
-      <div className={styles.opponents}>
-        {opponents.map((opp) => (
-          <OpponentArea
-            key={opp.id}
-            player={opp}
-            cardCount={handCounts[opp.id] ?? 10}
-            score={scores[opp.id]}
-            isDeclarer={declarerId === opp.id}
-            isActive={currentTurnId === opp.id}
-            wonTrick={lastTrickWinnerId === opp.id}
-            revealable={mySide.includes(opp.id)}
-            sittingOut={sittingOutId === opp.id}
-            revealedCards={revealedHands?.[opp.id] ? sortHand(revealedHands[opp.id], revealMode) : null}
-            marriages={fmtMarriages(marriagesByPlayer[opp.id])}
-          />
-        ))}
-      </div>
-
-      <div className={styles.infoBar}>
-        {declaration ? (
-          <span className={styles.goal}>
-            <span className={styles.goalLabel}>Bemondás:</span>
-            <strong className={styles.goalContract}>{declarationLabel(declaration)}</strong>
-            <span className={styles.goalMeta}>
-              {trumpSuit ? `adu: ${SUIT_NAMES[trumpSuit]}` : 'adu rejtve'}
-              {' · érték: '}<strong>{playStake}</strong>
-              {' · felvevő: '}<strong>{declarerPlayer?.id === myPlayerId ? 'te' : declarerPlayer?.name}</strong>
-            </span>
-          </span>
-        ) : currentHighBid ? (
-          // During bidding (incl. the reopened félkezes round) show the standing bid.
-          <span className={styles.goal}>
-            <span className={styles.goalLabel}>Licit:</span>
-            <strong className={styles.goalContract}>{declarationLabel(currentHighBid.declaration)}</strong>
-            <span className={styles.goalMeta}>
-              {currentHighBid.declaration.trumpSuit ? `adu: ${SUIT_NAMES[currentHighBid.declaration.trumpSuit]}` : ''}
-              {' · '}<strong>{players.find((p) => p.id === currentHighBid.playerId)?.name || '?'}</strong>
-            </span>
-          </span>
-        ) : (
-          <span>Licit folyamatban...</span>
-        )}
-        <span className={styles.room}>
-          {!options?.buli?.on && (
-            <button className={styles.historyBtn} onClick={() => setShowHistory(true)}>Pontok története</button>
+      <header className={styles.topBar}>
+        <div className={styles.contract}>
+          {standing ? (
+            <>
+              <span className={styles.label}>{declaration ? 'Bemondás' : 'Licit'}</span>
+              <strong className={styles.contractName}>{declarationLabel(standing)}</strong>
+              {shownTrump
+                ? <span className={`${styles.suit} ${styles['suit_' + shownTrump]}`}>{SUIT_NAMES[shownTrump]}</span>
+                : declaration && !declaration.isNoTrump ? <span className={styles.suit}>adu rejtve</span> : null}
+              {declaration && <span className={styles.meta}>érték <strong>{playStake}</strong></span>}
+              <span className={styles.meta}>
+                {declaration ? 'felvevő ' : ''}
+                <strong>{(declaration ? declarerPlayer?.id : currentHighBid?.playerId) === myPlayerId
+                  ? 'te' : (declaration ? declarerPlayer?.name : players.find((p) => p.id === currentHighBid?.playerId)?.name)}</strong>
+              </span>
+            </>
+          ) : (
+            <span className={styles.meta}>{phase === 'BIDDING' ? 'Licit folyamatban…' : ''}</span>
           )}
-          Szoba: {roomCode}
-        </span>
-      </div>
-
-      <BuliScoreboard onOpenHistory={() => setShowHistory(true)} />
+        </div>
+        <div className={styles.score}>
+          <BuliScoreboard onOpenHistory={() => setShowHistory(true)} />
+        </div>
+        <div className={styles.room}>
+          {!options?.buli?.on && (
+            <button className={styles.ghostBtn} onClick={() => setShowHistory(true)}>Pontok története</button>
+          )}
+          <span className={styles.roomCode}>{roomCode}</span>
+        </div>
+      </header>
       {showHistory && <HistoryModal onClose={() => setShowHistory(false)} />}
 
-      {banner && <div className={`${styles.banner} ${bannerClass}`}>{banner}</div>}
+      <main className={styles.tableZone}>
+        <div className={styles.rail}>
+          <div className={styles.felt}>
+            {opponents.map((opp) => (
+              <div key={opp.id} className={`${styles.slot} ${styles[positions[opp.id]]}`}>
+                <OpponentArea
+                  player={opp}
+                  cardCount={handCounts[opp.id] ?? 10}
+                  revealable={mySide.includes(opp.id)}
+                  sittingOut={sittingOutId === opp.id}
+                  revealedCards={revealedHands?.[opp.id] ? sortHand(revealedHands[opp.id], revealMode) : null}
+                  seatProps={seatProps(opp.id)}
+                  bubbleSide={['topRight', 'right'].includes(positions[opp.id]) ? 'left' : 'right'}
+                />
+              </div>
+            ))}
 
-      <KontraBar roomCode={roomCode} />
-      <KontraNegoBar roomCode={roomCode} />
-      <MarriageBar />
-      <ClaimBar roomCode={roomCode} />
-      <TalonPeek />
-      <RevealedHand />
-      <FelkezesReveal />
+            {phase !== 'BIDDING' && (
+              <div className={styles.center}><TrickArea positions={positions} /></div>
+            )}
+            {phase === 'BIDDING' && (
+              <div className={styles.bidSlot}><BidPanel roomCode={roomCode} /></div>
+            )}
+            {caption && (
+              <div key={caption} className={`${styles.caption} ${myTurn && !lastTrickWinnerId ? styles.captionMe : ''}`}>
+                {caption}
+              </div>
+            )}
+          </div>
+        </div>
+      </main>
 
-      {phase !== 'BIDDING' && <TrickArea />}
-
-      {phase === 'BIDDING' && <BidPanel roomCode={roomCode} />}
       <TrumpChoice />
       <RoundResult roomCode={roomCode} />
       <BuliResult roomCode={roomCode} onElszamolas={() => setShowElszamolas(true)} />
@@ -157,21 +171,30 @@ export default function GameTable({ roomCode }) {
         <Elszamolas onClose={() => setShowElszamolas(false)} />
       )}
 
-      <div className={`${styles.myArea} ${myTurn ? styles.myAreaActive : ''}`}>
-        <div className={styles.myInfo}>
-          <span>
-            {me?.name} (te){declarerId === myPlayerId ? ' 👑 Felvevő' : ''}
-            {marriagesByPlayer[myPlayerId]?.length
-              ? <span className={styles.marriageTag}>{fmtMarriages(marriagesByPlayer[myPlayerId])}</span>
-              : null}
-          </span>
-          <span className={styles.myPile}><TrickPile ownerId={myPlayerId} revealable align="left" /></span>
-          <span>Pont: {scores[myPlayerId] ?? 0}</span>
+      <footer className={styles.bottom}>
+        <div className={styles.actionStrip}>
+          <KontraBar roomCode={roomCode} />
+          <KontraNegoBar roomCode={roomCode} />
+          <MarriageBar />
+          <ClaimBar roomCode={roomCode} />
+          <TalonPeek />
+          <RevealedHand />
+          <FelkezesReveal />
         </div>
-        {iSitOut
-          ? <p className={styles.sitOutNote}>Te osztasz — ebből a leosztásból kimaradsz. A két szomszédod lapjait látod.</p>
-          : <PlayerHand roomCode={roomCode} />}
-      </div>
+        <div className={styles.myRow}>
+          <div className={styles.mySeat}>
+            <Seat player={me} isMe sittingOut={iSitOut} bubbleSide="up" {...seatProps(myPlayerId)} />
+          </div>
+          <div className={styles.myHand}>
+            {iSitOut
+              ? <p className={styles.sitOutNote}>Te osztasz — ebből a leosztásból kimaradsz. A két szomszédod lapjait látod.</p>
+              : <PlayerHand roomCode={roomCode} />}
+          </div>
+          <div className={styles.myPile}>
+            <TrickPile ownerId={myPlayerId} revealable align="right" />
+          </div>
+        </div>
+      </footer>
     </div>
   )
 }

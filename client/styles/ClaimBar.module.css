@@ -8,55 +8,55 @@
 }
 
 .vote {
-  background: rgba(21, 101, 192, 0.25);
-  border: 1px solid rgba(66, 165, 245, 0.5);
+  background: rgba(217, 178, 95, 0.12);
+  border: 1px solid var(--panel-border);
   border-radius: 8px;
   padding: 8px 14px;
   font-size: 14px;
-  color: #eaf2fb;
+  color: var(--cream);
 }
 
 .claim {
-  background: #6a1b9a;
+  background: #5a3a5e;
   color: #fff;
   font-weight: 700;
   padding: 7px 16px;
   border-radius: 8px;
   font-size: 14px;
 }
-.claim:hover { background: #8e24aa; }
+.claim:hover { background: #6c4870; }
 
 .yes {
-  background: #2e7d32;
+  background: var(--moss);
   color: #fff;
   font-weight: 700;
   padding: 6px 14px;
   border-radius: 6px;
 }
-.yes:hover { background: #388e3c; }
+.yes:hover { background: var(--moss-hover); }
 
 .no {
-  background: #c62828;
+  background: var(--oxblood);
   color: #fff;
   font-weight: 700;
   padding: 6px 14px;
   border-radius: 6px;
 }
-.no:hover { background: #e53935; }
+.no:hover { background: var(--oxblood-hover); }
 
 .concede {
-  background: #37474f;
-  color: #eceff1;
+  background: var(--leather);
+  color: var(--cream);
   font-weight: 700;
   padding: 7px 16px;
   border-radius: 8px;
   font-size: 14px;
 }
-.concede:hover { background: #455a64; }
+.concede:hover { background: var(--leather); }
 
 .cancel {
   background: transparent;
-  color: #cfe3d4;
+  color: var(--cream-dim);
   border: 1px solid rgba(255,255,255,0.3);
   padding: 6px 14px;
   border-radius: 6px;
@@ -69,7 +69,7 @@
 }
 
 .waiting {
-  color: #cbb7dd;
+  color: var(--cream-dim);
   font-size: 13px;
   font-style: italic;
 }

@@ -1,68 +1,58 @@
 .card {
   width: 64px;
   height: 104px;
-  border-radius: 6px;
+  border-radius: 7px;
   display: block;
   user-select: none;
-  box-shadow: 1px 2px 5px rgba(0,0,0,0.35);
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.25), 0 3px 8px rgba(0, 0, 0, 0.35);
   flex-shrink: 0;
-  background: #fff;
+  background: #fffdf6;
   object-fit: contain;
 }
 
 .cardBack {
   width: 64px;
   height: 104px;
-  border-radius: 6px;
+  border-radius: 7px;
   display: block;
-  box-shadow: 1px 2px 5px rgba(0,0,0,0.35);
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.25), 0 3px 8px rgba(0, 0, 0, 0.35);
   flex-shrink: 0;
   object-fit: contain;
 }
 
 /* Size variants */
-.large { width: 92px; height: 148px; border-radius: 8px; }
+.large { width: 92px; height: 148px; border-radius: 9px; }
 .small { width: 46px; height: 74px; border-radius: 5px; }
 .tiny { width: 34px; height: 55px; border-radius: 4px; }
 
-.clickable {
-  cursor: pointer;
-  transition: transform 0.1s, box-shadow 0.1s;
+.clickable, .hoverable {
+  transition: transform 0.15s ease-out, box-shadow 0.15s ease-out, filter 0.15s;
 }
 
-.clickable:hover {
-  transform: translateY(-8px);
-  box-shadow: 2px 8px 14px rgba(0,0,0,0.45);
+.clickable { cursor: pointer; }
+
+.clickable:hover, .hoverable:hover {
+  transform: translateY(-14px);
+  box-shadow: 0 2px 2px rgba(0, 0, 0, 0.2), 0 14px 22px rgba(0, 0, 0, 0.45);
 }
 
-/* Lift on hover for your own cards even when it isn't your turn. */
-.hoverable {
-  transition: transform 0.1s, box-shadow 0.1s;
-}
-
-.hoverable:hover {
-  transform: translateY(-8px);
-  box-shadow: 2px 8px 14px rgba(0,0,0,0.45);
-}
-
+/* Playable: a warm gold glow rather than a hard outline. */
 .highlighted {
-  outline: 3px solid #f1c40f;
-  outline-offset: 1px;
+  box-shadow: 0 0 0 2px var(--gold-bright), 0 0 16px rgba(240, 207, 122, 0.55), 0 3px 8px rgba(0, 0, 0, 0.35);
 }
 
 .selected {
-  outline: 3px solid #e74c3c;
+  outline: 3px solid #e0705c;
   outline-offset: 1px;
-  transform: translateY(-10px);
+  transform: translateY(-16px);
 }
+.selected:hover { transform: translateY(-16px); }
 
 .disabled {
-  opacity: 0.5;
+  filter: brightness(0.62) saturate(0.7);
 }
 
-/* Cards picked up from the talon, shown only while discarding (they vanish once
- * you set your own talon). Yellow ring via box-shadow so it coexists with the
- * red select outline. */
+/* Cards picked up from the talon, shown only while discarding. */
 .fromTalon {
-  box-shadow: 0 0 0 3px #f1c40f, 0 0 12px rgba(241,196,15,0.7);
+  box-shadow: 0 0 0 3px var(--gold), 0 0 12px rgba(217, 178, 95, 0.7);
 }

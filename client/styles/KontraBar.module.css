@@ -15,7 +15,7 @@
 
 .levelTag {
   background: rgba(0,0,0,0.35);
-  color: #ff8a65;
+  color: var(--gold-bright);
   font-weight: 700;
   font-size: 12px;
   padding: 3px 8px;
@@ -29,7 +29,7 @@
 }
 
 .btn {
-  background: #c0392b;
+  background: var(--oxblood);
   color: #fff;
   font-weight: 700;
   padding: 6px 14px;
@@ -37,23 +37,23 @@
   font-size: 13px;
 }
 
-.btn:hover { background: #e74c3c; }
+.btn:hover { background: var(--oxblood-hover); }
 
 /* Staged (selected but not yet finalized) — commits when the card is played. */
 .btnOn {
-  background: #e74c3c;
-  outline: 2px solid #f1c40f;
-  box-shadow: 0 0 10px rgba(241,196,15,0.55);
+  background: var(--oxblood-hover);
+  outline: 2px solid var(--gold);
+  box-shadow: 0 0 10px rgba(217,178,95,0.55);
 }
 
 .hint {
   font-size: 11px;
-  color: #d7a59f;
+  color: var(--cream-dim);
   font-style: italic;
 }
 
 .btnAll {
-  background: #8e2b20;
+  background: #6e1f19;
   color: #fff;
   font-weight: 700;
   padding: 6px 14px;
@@ -61,4 +61,4 @@
   font-size: 13px;
 }
 
-.btnAll:hover { background: #a5342a; }
+.btnAll:hover { background: var(--oxblood); }

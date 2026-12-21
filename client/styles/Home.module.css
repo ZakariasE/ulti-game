@@ -134,7 +134,7 @@ a.secondary {
     --text-primary: #ededed;
     --text-secondary: #999;
 
-    --button-primary-hover: #ccc;
+    --button-primary-hover: var(--cream-dim);
     --button-secondary-hover: #1a1a1a;
     --button-secondary-border: #1a1a1a;
   }

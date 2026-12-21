@@ -574,6 +574,18 @@ through the all-pairs expansion.
   `MarriageBar`, `TrumpChoice` (concrete-suit pick before the opening lead; shown for any
   hidden-trump Normal contract, incl. the reopened félkez round), `RoundResult` (buli mode shows `declarerRaw`), `BuliScoreboard`,
   `BuliResult`/`BULI_OVER`, `Elszamolas` (client-only settlement). Lobby: `GameOptionsModal`, `WaitingRoom`.
+- **Look & layout (brown felt card room):** theme tokens live in `styles/globals.css`
+  (`--felt`, `--gold`, `--cream`, `--paper`/`--ink` for score sheets…); fonts via
+  `next/font` in `_app.js` (Playfair Display serif + Inter, scoped by the `.app-fonts`
+  wrapper). `GameTable` = top bar (contract · trump chip · stake · `BuliScoreboard`) +
+  an oval felt table with opponent `Seat`s placed by count (3p: `topLeft`/`topRight`;
+  4p: `left`/`top`/`right`) + `TrickArea` (each card lands in front of its player —
+  `SEAT_GEOMETRY`; finished trick sweeps to the winner) + my row (seat · fanned hand ·
+  trick pile) with all action bars in one **action strip** above the hand. Announcements
+  carrying `playerId`+`bubble` render as **speech bubbles at that seat**; the rest as a
+  central plaque. During bidding each seat shows its latest action (`lastBids`). Result /
+  history / receipt modals are paper score sheets. Desktop only; animations respect
+  `prefers-reduced-motion`.
 - **`lib/bids.js`** — declaration helpers (mirror of `server/game/bidding.js`; keep in sync).
   **`lib/cards.js`** — card id ↔ image mapping.
 

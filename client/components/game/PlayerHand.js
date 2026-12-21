@@ -65,9 +65,19 @@ export default function PlayerHand({ roomCode }) {
         </div>
       )}
       <div className={styles.hand}>
-        {sorted.map((card) => {
+        {sorted.map((card, i) => {
+          // A gentle fan: each card tilts a little around the hand's centre.
+          const mid = (sorted.length - 1) / 2
+          const tilt = (i - mid) * 1.6
+          const drop = Math.abs(i - mid) ** 2 * 0.4
+          const wrap = (node) => (
+            <div key={card.id} className={styles.slot}
+              style={{ transform: `translateY(${drop}px) rotate(${tilt}deg)`, zIndex: i }}>
+              <div className={styles.deal} style={{ animationDelay: `${i * 35}ms` }}>{node}</div>
+            </div>
+          )
           if (isDiscarding) {
-            return (
+            return wrap(
               <CardComponent
                 key={card.id}
                 card={card}
@@ -79,7 +89,7 @@ export default function PlayerHand({ roomCode }) {
             )
           }
           const isLegal = legalCardIds.includes(card.id)
-          return (
+          return wrap(
             <CardComponent
               key={card.id}
               card={card}

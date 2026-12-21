@@ -11,34 +11,34 @@
 
 .label {
   font-size: 13px;
-  color: #f1c40f;
+  color: var(--gold);
   font-weight: 600;
 }
 
 .chip {
-  background: #37474f;
+  background: var(--leather);
   color: #fff;
   font-size: 13px;
   padding: 5px 12px;
   border-radius: 14px;
 }
 
-.chip:hover { background: #546e7a; }
+.chip:hover { background: var(--leather-hover); }
 
 .on {
-  background: #1565c0;
-  outline: 2px solid #42a5f5;
+  background: var(--gold-dark);
+  outline: 2px solid var(--gold-bright);
 }
 
 /* Opted out — dimmed and struck through. */
 .off {
-  background: #263238;
-  color: #90a4ae;
+  background: #2a1c12;
+  color: var(--cream-faint);
   opacity: 0.6;
   text-decoration: line-through;
 }
 
 .hint {
   font-size: 11px;
-  color: #9fb4c7;
+  color: var(--cream-faint);
 }

@@ -1,15 +1,32 @@
 .wrap {
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 8px;
 }
 
 .hand {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
   justify-content: center;
-  padding: 4px 0;
+  align-items: flex-start;
+  padding: 16px 24px 24px;
+}
+
+/* Overlap the cards slightly; the fan tilt is set inline per card. */
+.slot {
+  margin-left: -16px;
+  transform-origin: 50% 140%;
+  transition: transform 0.2s;
+}
+.slot:first-child { margin-left: 0; }
+.slot:hover { z-index: 50 !important; }
+
+/* Newly dealt cards rise into the hand one after another. */
+.deal { animation: dealIn 0.38s ease-out both; }
+
+@keyframes dealIn {
+  from { opacity: 0; transform: translateY(40px) scale(0.92); }
+  to { opacity: 1; transform: none; }
 }
 
 .discardBar {
@@ -18,21 +35,10 @@
   justify-content: center;
   gap: 14px;
   flex-wrap: wrap;
-  background: rgba(0,0,0,0.3);
-  border-radius: 8px;
-  padding: 8px 14px;
-  font-size: 14px;
-  color: #eee;
+  background: var(--panel-soft);
+  border: 1px solid var(--panel-border);
+  border-radius: 999px;
+  padding: 6px 16px;
+  font-size: 13px;
+  color: var(--cream);
 }
-
-.discardBtn {
-  background: #c0392b;
-  color: #fff;
-  font-size: 14px;
-  font-weight: 700;
-  padding: 8px 14px;
-  border-radius: 6px;
-}
-
-.discardBtn:disabled { opacity: 0.5; }
-.discardBtn:not(:disabled):hover { background: #e74c3c; }

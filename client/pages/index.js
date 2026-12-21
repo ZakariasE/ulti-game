@@ -5,6 +5,7 @@ import { useSocket } from '../context/SocketContext'
 import { useGame } from '../context/GameContext'
 import GameOptionsModal from '../components/lobby/GameOptionsModal'
 import styles from '../styles/Lobby.module.css'
+import CardFan from '../components/lobby/CardFan'
 
 export default function Lobby() {
   const router = useRouter()
@@ -76,6 +77,7 @@ export default function Lobby() {
     <>
       <Head><title>Ulti</title></Head>
       <div className={styles.page}>
+        <CardFan />
         <h1 className={styles.title}>Ulti</h1>
         <p className={styles.subtitle}>Magyar kártyajáték</p>
         <p className={styles.status}>
