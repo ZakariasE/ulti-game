@@ -910,6 +910,9 @@ function startBuli(state) {
     over: false,
     result: null,
     history: state.buli ? state.buli.history : [],
+    // Side-ledger at the start of this buli — what this buli added is the
+    // difference at its end (recorded per buli in the stats).
+    sideStart: { ...(state.sidePairs || {}) },
   }
 }
 

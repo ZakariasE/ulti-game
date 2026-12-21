@@ -10,6 +10,7 @@ const {
   publicDeclaration, handCounts, _getLegalCardIds,
 } = require('../game/GameState')
 const { resyncSnapshot } = require('./resync')
+const { recordRoundEnd } = require('../stats/recorder')
 
 function registerHandlers(io, socket) {
   // ── Lobby ──────────────────────────────────────────────────────────────────
@@ -407,6 +408,7 @@ function _afterRejoin(io, socket, { state, player, seatToken, previous }) {
 // ── Helpers ────────────────────────────────────────────────────────────────────
 
 function _roundCompleted(state) {
+  recordRoundEnd(state) // account stats (no-op unless a hand / buli just finished)
   return {
     result: state.roundResult,
     scores: state.scores,
