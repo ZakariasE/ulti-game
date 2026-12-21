@@ -113,3 +113,5 @@
   font-family: inherit;
 }
 .historyBtn:hover { background: rgba(255, 255, 255, 0.16); }
+
+.sitOutNote { color: #f5d76e; font-style: italic; text-align: center; margin: 12px 0; }

@@ -85,6 +85,7 @@ const initialState = {
   history: [], // points history: hands + buli settlements (server-built)
   myTalon: null, // declarer only: the 2 talon cards they put down (viewable in play)
   revealedHands: null, // terített: { playerId -> [cards] } all hands, updated as cards are played
+  sittingOutId: null, // 4 players: who sits this hand out (the dealer)
   felkezesReveal: null, // { playerId, cards } — required-ulti 5-card reveal
   claim: null, // { declarerId } while a "nincs több ütés" claim awaits defender votes
   claimVote: null, // this player's own vote ('yes' | 'no') on a pending claim
@@ -197,9 +198,14 @@ function gameReducer(state, action) {
     case 'ROOM_PLAYER_JOINED':
       return { ...state, players: action.players }
 
+    case 'SITTER_HAND':
+      // 4 players: I'm sitting out and watch my two neighbours' hands.
+      return { ...state, revealedHands: { ...(state.revealedHands || {}), [action.playerId]: action.hand || [] } }
+
     case 'GAME_STARTED':
       return {
         ...resetForNewRound(state),
+        sittingOutId: action.sittingOutId || null,
         history: action.history || state.history,
         dealerIndex: action.dealerIndex,
         draw: action.draw || null, // set only on the first deal; null on later deals

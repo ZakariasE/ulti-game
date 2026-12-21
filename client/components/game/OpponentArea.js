@@ -2,8 +2,8 @@ import CardComponent from './CardComponent'
 import TrickPile from './TrickPile'
 import styles from '../../styles/OpponentArea.module.css'
 
-export default function OpponentArea({ player, cardCount, score, isDeclarer, isActive, wonTrick, revealable, revealedCards, marriages }) {
-  const cls = [styles.area, isActive ? styles.active : '', wonTrick ? styles.won : '']
+export default function OpponentArea({ player, cardCount, score, isDeclarer, isActive, wonTrick, revealable, revealedCards, marriages, sittingOut }) {
+  const cls = [styles.area, isActive ? styles.active : '', wonTrick ? styles.won : '', sittingOut ? styles.sitOut : '']
     .filter(Boolean).join(' ')
   // Terített: show this player's actual cards (face-up, larger) instead of backs.
   const revealed = revealedCards && revealedCards.length > 0
@@ -14,6 +14,7 @@ export default function OpponentArea({ player, cardCount, score, isDeclarer, isA
         {player.name}{isDeclarer ? ' 👑' : ''}{isActive ? ' ⏳' : ''}
       </div>
       <div className={styles.score}>Pont: {score ?? 0}</div>
+      {sittingOut && <div className={styles.sitOutLabel}>oszt — kimarad</div>}
       {marriages ? <div className={styles.marriage}>{marriages}</div> : null}
       <div className={`${styles.cards} ${revealed ? styles.revealed : ''}`}>
         {revealed

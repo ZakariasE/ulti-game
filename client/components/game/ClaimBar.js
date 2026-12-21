@@ -26,6 +26,7 @@ export default function ClaimBar({ roomCode }) {
 
   // handOver: the last trick just ended (2s freeze before the result screen).
   if (phase !== 'PLAYING' || !declaration || state.handOver) return null
+  if (state.sittingOutId === myPlayerId) return null // 4 players: sitting this hand out
   const amDeclarer = declarerId === myPlayerId
 
   // ── Bedobás negotiation (parti contracts) ──────────────────────────────────

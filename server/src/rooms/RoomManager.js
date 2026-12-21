@@ -27,7 +27,7 @@ class RoomManager {
     const state = this.rooms.get(roomCode)
     if (!state) throw new Error('Room not found')
     if (state.phase !== 'LOBBY') throw new Error('Game already in progress')
-    if (state.players.length >= 3) throw new Error('Room is full')
+    if (state.players.length >= 4) throw new Error('Room is full')
     if (state.players.some((p) => p.id === socketId)) throw new Error('Already in room')
 
     const player = {

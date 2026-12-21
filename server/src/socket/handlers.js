@@ -6,7 +6,7 @@ const {
   applyPlayCard, startClaim, respondClaim, applyConcede,
   startConcede, respondConcede, decideConcede, prepareNextRound,
   startBuli, commitBuliSettlement, buliSnapshot, randomizeSeating, drawInfo,
-  availableMarriages, marriageOptionsFor, eligibleKontra, eligibleEllen, biddingSnapshot,
+  availableMarriages, marriageOptionsFor, sitterNeighborIds, eligibleKontra, eligibleEllen, biddingSnapshot,
   publicDeclaration, handCounts, _getLegalCardIds,
 } = require('../game/GameState')
 
@@ -44,7 +44,11 @@ function registerHandlers(io, socket) {
     try {
       const state = rooms.getRoom(roomCode)
       if (!state) throw new Error('Room not found')
-      if (state.players.length !== 3) throw new Error('Need exactly 3 players')
+      if (state.players.length !== 3 && state.players.length !== 4) throw new Error('3 vagy 4 játékos kell')
+      // Buli length left on auto (null): 18 hands for 3 players, 24 for 4.
+      if (state.options.buli.handsPerBuli == null) {
+        state.options.buli.handsPerBuli = state.players.length === 4 ? 24 : 18
+      }
       if (state.phase !== 'LOBBY') throw new Error('Game already started')
       // Randomize seat order + first dealer, then reveal it with a draw screen —
       // once, before the very first buli / first hand.
@@ -387,6 +391,7 @@ function _commitKontra(io, roomCode, state, playerId, components) {
 function _dealAndAnnounce(io, roomCode, state, draw = null) {
   io.to(roomCode).emit('game:started', {
     dealerIndex: state.dealerIndex, players: state.players, options: state.options,
+    sittingOutId: state.sittingOutId || null, // 4 players: the dealer sits this hand out
     buli: buliSnapshot(state), declaredScores: state.declaredScores, sidePairs: state.sidePairs,
     history: state.history || [],
     draw, // present only on the first deal: seat order + first dealer to reveal
@@ -401,6 +406,11 @@ function _dealAndAnnounce(io, roomCode, state, draw = null) {
 
 function _sendHand(io, state, playerId) {
   io.to(playerId).emit('hand:dealt', { hand: state.hands[playerId] })
+  // 4 players: the sitting-out dealer watches the hands of the two players
+  // seated next to them.
+  if (state.sittingOutId && sitterNeighborIds(state).includes(playerId)) {
+    io.to(state.sittingOutId).emit('sitter:hand', { playerId, hand: state.hands[playerId] })
+  }
 }
 
 function _afterPlay(io, roomCode, state, playerId, result) {
@@ -453,7 +463,7 @@ function _revealAllHands(io, roomCode, state) {
   if (!state.play || !state.play.declaration || !state.play.declaration.open) return
   if (state.play.trickCount !== 1) return
   const hands = {}
-  for (const p of state.players) hands[p.id] = state.hands[p.id]
+  for (const p of state.players) if (p.handSeat != null) hands[p.id] = state.hands[p.id]
   io.to(roomCode).emit('hands:revealed', { hands })
 }
 
@@ -469,8 +479,8 @@ function _emitKontraNego(io, roomCode, state) {
 
 function _promptNextTurn(io, roomCode, state) {
   const { currentTrick } = state.play
-  const turnSeat = (currentTrick.leaderSeat + currentTrick.cards.length) % state.players.length
-  const player = state.players.find((p) => p.seatIndex === turnSeat)
+  const turnSeat = (currentTrick.leaderSeat + currentTrick.cards.length) % 3 // hand seats (dealer sits out with 4)
+  const player = state.players.find((p) => p.handSeat === turnSeat)
   io.to(roomCode).emit('play:turnStart', {
     currentPlayerId: player.id,
     legalCardIds: _getLegalCardIds(state, player.id),

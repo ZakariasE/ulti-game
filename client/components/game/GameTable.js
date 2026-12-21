@@ -50,11 +50,14 @@ export default function GameTable({ roomCode }) {
   // Opponents in table order, clockwise from me: play goes anticlockwise, so the
   // previous player (seat − 1) sits on my left and the next player (seat + 1) on
   // my right.
+  // With 4 players: previous (left), across, next (right).
   const n = players.length
   const seatOf = (offset) => players.find((p) => me && p.seatIndex === (me.seatIndex + offset + n) % n)
   const opponents = me
-    ? [seatOf(-1), seatOf(1)].filter(Boolean)
+    ? Array.from({ length: n - 1 }, (_, i) => seatOf(-(i + 1))).filter(Boolean)
     : players.filter((p) => p.id !== myPlayerId)
+  const sittingOutId = state.sittingOutId
+  const iSitOut = sittingOutId && sittingOutId === myPlayerId
   const declarerPlayer = declarerId ? players.find((p) => p.id === declarerId) : null
 
   // My side: the declarer plays alone; the two defenders are partners. You can
@@ -92,6 +95,7 @@ export default function GameTable({ roomCode }) {
             isActive={currentTurnId === opp.id}
             wonTrick={lastTrickWinnerId === opp.id}
             revealable={mySide.includes(opp.id)}
+            sittingOut={sittingOutId === opp.id}
             revealedCards={revealedHands?.[opp.id] ? sortHand(revealedHands[opp.id], revealMode) : null}
             marriages={fmtMarriages(marriagesByPlayer[opp.id])}
           />
@@ -164,7 +168,9 @@ export default function GameTable({ roomCode }) {
           <span className={styles.myPile}><TrickPile ownerId={myPlayerId} revealable align="left" /></span>
           <span>Pont: {scores[myPlayerId] ?? 0}</span>
         </div>
-        <PlayerHand roomCode={roomCode} />
+        {iSitOut
+          ? <p className={styles.sitOutNote}>Te osztasz — ebből a leosztásból kimaradsz. A két szomszédod lapjait látod.</p>
+          : <PlayerHand roomCode={roomCode} />}
       </div>
     </div>
   )

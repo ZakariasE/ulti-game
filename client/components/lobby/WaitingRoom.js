@@ -8,14 +8,18 @@ export default function WaitingRoom({ roomCode }) {
   const { emit } = useSocket()
   const { players, myPlayerId, options } = state
   const isHost = players[0]?.id === myPlayerId
-  const canStart = players.length === 3
+  // 3 or 4 players (with 4, the dealer sits out each hand).
+  const canStart = players.length === 3 || players.length === 4
   const [copied, setCopied] = useState(false)
 
   const rules = []
   if (options?.felkezes) rules.push('Félkezes (5 lap, 4×)')
   if (options?.felkezes && options?.redealDouble === false) rules.push('Újraosztás: tripla (×3, ×5, ×7…)')
   if (options?.fourAces === false) rules.push('Négy ász kikapcsolva')
-  if (options?.buli?.on) rules.push(`Buli — ${options.buli.handsPerBuli} leosztás, prémium ${options.buli.premium}`)
+  if (options?.buli?.on) {
+    const hands = options.buli.handsPerBuli ?? (players.length === 4 ? 24 : 18)
+    rules.push(`Buli — ${hands} leosztás${options.buli.handsPerBuli == null ? ' (3 fő: 18, 4 fő: 24)' : ''}, prémium ${options.buli.premium}`)
+  }
   if (options?.kotelezo?.on) rules.push(`Kötelező mondások (Ulti −${options.kotelezo.ultiPenalty}, Betli/40-100 −${options.kotelezo.betliPenalty})`)
   if (options?.stake != null) rules.push(`Tét: ${options.stake} / pont`)
 
@@ -55,10 +59,10 @@ export default function WaitingRoom({ roomCode }) {
             {p.name} {p.id === myPlayerId ? '(te)' : ''}
           </div>
         ))}
-        {Array.from({ length: 3 - players.length }).map((_, i) => (
+        {Array.from({ length: Math.max(0, 4 - players.length) }).map((_, i) => (
           <div key={`empty-${i}`} className={`${styles.player} ${styles.empty}`}>
             <span className={styles.dot}>○</span>
-            várakozás...
+            {players.length + i >= 3 ? 'várakozás... (4. játékos, opcionális)' : 'várakozás...'}
           </div>
         ))}
       </div>
@@ -76,7 +80,7 @@ export default function WaitingRoom({ roomCode }) {
           disabled={!canStart}
           onClick={() => emit('game:start', { roomCode })}
         >
-          {canStart ? 'Játék indítása' : `Még ${3 - players.length} játékos kell...`}
+          {canStart ? `Játék indítása (${players.length} fő)` : `Még ${3 - players.length} játékos kell...`}
         </button>
       )}
       {!isHost && <p className={styles.hint}>Várakozás, míg a házigazda elindítja...</p>}

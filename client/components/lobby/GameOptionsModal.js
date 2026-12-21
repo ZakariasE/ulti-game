@@ -5,7 +5,7 @@ const DEFAULTS = {
   felkezes: true,
   fourAces: true,
   redealDouble: true, // all-pass redeal: dupla (×2, ×4, ×8…) vs tripla (×3, ×5, ×7, ×11…)
-  buli: { on: true, handsPerBuli: 18, premium: 50},
+  buli: { on: true, handsPerBuli: '', premium: 50}, // '' = auto: 18 (3 fő) / 24 (4 fő)
   kotelezo: { on: true, ultiPenalty: 220, betliPenalty: 110 },
   stake: 1,
 }
@@ -30,7 +30,7 @@ export default function GameOptionsModal({ onConfirm, onCancel }) {
       felkezes,
       fourAces,
       redealDouble,
-      buli: { on: buliOn, handsPerBuli: Number(handsPerBuli) || 6, premium: Number(premium) || 0 },
+      buli: { on: buliOn, handsPerBuli: Number(handsPerBuli) > 0 ? Number(handsPerBuli) : null, premium: Number(premium) || 0 },
       kotelezo: {
         on: kotelezoAvailable && kotelezoOn,
         ultiPenalty: Number(ultiPenalty) || 0,
@@ -74,7 +74,7 @@ export default function GameOptionsModal({ onConfirm, onCancel }) {
           {buliOn && (
             <div className={styles.fields}>
               <label>Leosztások / buli
-                <input type="number" min="1" value={handsPerBuli} onChange={(e) => setHandsPerBuli(e.target.value)} />
+                <input type="number" min="1" value={handsPerBuli} placeholder="auto: 18 / 4 főnél 24" onChange={(e) => setHandsPerBuli(e.target.value)} />
               </label>
               <label>Prémium
                 <input type="number" value={premium} onChange={(e) => setPremium(e.target.value)} />

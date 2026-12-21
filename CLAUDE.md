@@ -6,7 +6,25 @@ After every meaningful change, commit and push. Do not batch unrelated changes i
 
 ## Project Overview
 
-A web-based multiplayer implementation of **Ulti**, the Hungarian trick-taking card game, for exactly 3 players connected via room codes (no login required).
+A web-based multiplayer implementation of **Ulti**, the Hungarian trick-taking card game, for **3 or 4 players** connected via room codes or an invite link (`/?join=CODE`, no login required).
+
+### 4 players
+
+Same rules; each hand is played by 3. The **dealer sits out** (`state.sittingOutId`) and
+the dealer rotates every hand, so the sitter rotates too. The sitter watches the hands of
+the **two players seated next to them** (`sitterNeighborIds` → `sitter:hand` events from
+`_sendHand`; client merges them into `revealedHands`). Scores/buli/kötelező/premium cover
+all 4 players (premium: +P 1st, −P last, middle 0). **Buli length auto** (lobby field left
+blank → `handsPerBuli: null`): **18** hands with 3 players, **24** with 4 (resolved at
+`game:start` / `startBuli`).
+
+Engine: every hand assigns `p.handSeat` (0..2, anticlockwise from the player after the
+dealer; `null` for the sitter; with 3 players `handSeat === seatIndex`) and
+`state.handDealerSeat` in `_assignHandSeats` (called by `applyDeal`). **All bidding and
+trick seat math uses `handSeat` and `HAND_N` (3), never `seatIndex` / `players.length`**;
+`_handPlayers(state)` lists the hand's players. `seatIndex` is the real table seat (dealer
+rotation, draw screen, opponent layout). Client: opponents render clockwise from me
+(prev / across / next); the sitter is tagged *oszt — kimarad* and has no action bars.
 
 ---
 

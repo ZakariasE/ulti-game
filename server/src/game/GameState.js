@@ -22,7 +22,8 @@ function normalizeOptions(options = {}) {
     redealDouble: o.redealDouble !== false,
     buli: {
       on: !!buli.on,
-      handsPerBuli: Number(buli.handsPerBuli) > 0 ? Math.floor(Number(buli.handsPerBuli)) : 18,
+      // null = auto: 18 hands for 3 players, 24 for 4 (resolved at game:start).
+      handsPerBuli: Number(buli.handsPerBuli) > 0 ? Math.floor(Number(buli.handsPerBuli)) : null,
       premium: Number.isFinite(Number(buli.premium)) ? Number(buli.premium) : 50,
     },
     kotelezo: {
@@ -60,8 +61,51 @@ function createGameState(roomCode, players = [], options = {}) {
   }
 }
 
+// Players actually in the current hand. With 4 players the dealer sits out, so
+// each hand uses its own 3-seat order (`handSeat` 0..2, anticlockwise, skipping
+// the dealer); with 3 players handSeat === seatIndex. All bidding / trick seat
+// math uses handSeat and HAND_N.
+const HAND_N = 3
+
 function _seatToPlayer(state, seat) {
+  return state.players.find((p) => p.handSeat === seat)
+}
+
+// Real table seat (drawInfo only).
+function _atTableSeat(state, seat) {
   return state.players.find((p) => p.seatIndex === seat)
+}
+
+function _handPlayers(state) {
+  return state.players.filter((p) => p.handSeat != null).sort((a, b) => a.handSeat - b.handSeat)
+}
+
+// Assign this hand's seats. 3 players: handSeat = seatIndex, dealer as usual.
+// 4 players: the dealer sits out (`sittingOutId`); the other three get handSeat
+// 0,1,2 starting with the player after the dealer, and a virtual dealer seat 2 so
+// the first bidder is handSeat 0.
+function _assignHandSeats(state) {
+  const n = state.players.length
+  if (n === 4) {
+    const d = state.dealerIndex
+    state.players.forEach((p) => {
+      p.handSeat = p.seatIndex === d ? null : (p.seatIndex - d - 1 + n) % n
+    })
+    state.sittingOutId = _atTableSeat(state, d).id
+    state.handDealerSeat = HAND_N - 1
+  } else {
+    state.players.forEach((p) => { p.handSeat = p.seatIndex })
+    state.sittingOutId = null
+    state.handDealerSeat = state.dealerIndex
+  }
+}
+
+// 4 players: the sitter may watch the two players seated next to them.
+function sitterNeighborIds(state) {
+  if (!state.sittingOutId) return []
+  const n = state.players.length
+  const me = state.players.find((p) => p.id === state.sittingOutId)
+  return [1, n - 1].map((o) => _atTableSeat(state, (me.seatIndex + o) % n)).filter(Boolean).map((p) => p.id)
 }
 
 // Félkezes value multiplier: a bid made in the 5-card round is worth ×4; a bid
@@ -111,8 +155,8 @@ function randomizeSeating(state) {
 // The reveal payload for the "draw" screen: seat order + who deals / bids first.
 function drawInfo(state) {
   const n = state.players.length
-  const firstDealer = _seatToPlayer(state, state.dealerIndex)
-  const firstBidder = _seatToPlayer(state, getInitialBidderSeat(state.dealerIndex, n))
+  const firstDealer = _atTableSeat(state, state.dealerIndex)
+  const firstBidder = _atTableSeat(state, getInitialBidderSeat(state.dealerIndex, n))
   const order = [...state.players]
     .sort((a, b) => a.seatIndex - b.seatIndex)
     .map((p) => ({ id: p.id, name: p.name, seatIndex: p.seatIndex }))
@@ -122,9 +166,9 @@ function drawInfo(state) {
 // ── Dealing ────────────────────────────────────────────────────────────────
 
 function applyDeal(state) {
-  const n = state.players.length
+  _assignHandSeats(state)
   const deck = shuffle(createDeck())
-  const firstBidderSeat = getInitialBidderSeat(state.dealerIndex, n)
+  const firstBidderSeat = getInitialBidderSeat(state.handDealerSeat, HAND_N)
   const firstBidder = _seatToPlayer(state, firstBidderSeat)
 
   state.hands = {}
@@ -136,7 +180,7 @@ function applyDeal(state) {
   if (state.options.felkezes) {
     // Deal 5 each; hold the other 17 for the second deal. No talon during bidding.
     const { hands, reserve } = dealFelkezes(deck)
-    state.players.forEach((p) => { state.hands[p.id] = hands[p.seatIndex] })
+    state.players.forEach((p) => { state.hands[p.id] = p.handSeat == null ? [] : hands[p.handSeat] })
     state.reserve = reserve
     state.bidding = {
       currentBidderSeat: firstBidderSeat,
@@ -153,7 +197,7 @@ function applyDeal(state) {
     }
   } else {
     const { hands, talon } = deal(deck)
-    state.players.forEach((p) => { state.hands[p.id] = hands[p.seatIndex] })
+    state.players.forEach((p) => { state.hands[p.id] = p.handSeat == null ? [] : hands[p.handSeat] })
     state.hands[firstBidder.id] = [...state.hands[firstBidder.id], ...talon]
     state.talonInHand = { playerId: firstBidder.id, cardIds: talon.map((c) => c.id) }
     state.bidding = {
@@ -185,7 +229,7 @@ function applyDeal(state) {
 function applyBidDiscard(state, playerId, cardIds, hozam, hozamOpen) {
   const player = state.players.find((p) => p.id === playerId)
   if (!player) throw new Error('Player not in game')
-  if (state.bidding.currentBidderSeat !== player.seatIndex) throw new Error('Not your turn')
+  if (state.bidding.currentBidderSeat !== player.handSeat) throw new Error('Not your turn')
   const phase = state.bidding.phase
   if (phase !== 'DISCARD' && phase !== 'POST_DEAL_DISCARD') throw new Error('Not in discard phase')
   if (cardIds.length !== 2) throw new Error('Must discard exactly 2 cards')
@@ -221,7 +265,7 @@ function applyBidDiscard(state, playerId, cardIds, hozam, hozamOpen) {
     state.bidding.mode = 'normal'
     state.bidding.phase = 'ROB_OFFER'
     state.bidding.consecutivePasses = 0
-    state.bidding.currentBidderSeat = getNextBidderSeat(player.seatIndex, state.players.length)
+    state.bidding.currentBidderSeat = getNextBidderSeat(player.handSeat, HAND_N)
     if (!_outbidPossible(state)) return _resolveBidding(state)
     return { reopened: true }
   }
@@ -241,7 +285,7 @@ function _declarationFromPayload(payload) {
 function applyDeclare(state, playerId, payload) {
   const player = state.players.find((p) => p.id === playerId)
   if (!player) throw new Error('Player not in game')
-  if (state.bidding.currentBidderSeat !== player.seatIndex) throw new Error('Not your turn')
+  if (state.bidding.currentBidderSeat !== player.handSeat) throw new Error('Not your turn')
   const felkezesRound = state.bidding.mode === 'felkezes' // 5-card round
   // 5-card round: single BID phase (declare-or-pass). Normal round: after discard/rob.
   const canDeclare = felkezesRound ? state.bidding.phase === 'BID' : state.bidding.phase === 'DECLARE'
@@ -280,7 +324,7 @@ function applyDeclare(state, playerId, payload) {
   // individual-kontra contracts (betli / nt-durchmars) the lanes are the two
   // DEFENDERS (relative to this declarer); otherwise the scoring components.
   state.bidding.kontra = {}
-  for (const lane of _kontraLanes(declaration, state.players.filter((p) => p.id !== playerId).map((p) => p.id))) {
+  for (const lane of _kontraLanes(declaration, _handPlayers(state).filter((p) => p.id !== playerId).map((p) => p.id))) {
     state.bidding.kontra[lane] = { level: 1, step: 0, lastParty: null }
   }
   state.bidding.consecutivePasses = 0
@@ -302,7 +346,7 @@ function applyDeclare(state, playerId, payload) {
     }
   }
 
-  state.bidding.currentBidderSeat = getNextBidderSeat(player.seatIndex, state.players.length)
+  state.bidding.currentBidderSeat = getNextBidderSeat(player.handSeat, HAND_N)
   state.bidding.phase = felkezesRound ? 'BID' : 'ROB_OFFER'
   // Teljes-kéz round: if nothing can out-rank this bid, skip the pass round.
   if (!felkezesRound && !_outbidPossible(state)) return { revealed, ..._resolveBidding(state) }
@@ -321,7 +365,7 @@ function _outbidPossible(state) {
 function applyRob(state, playerId) {
   const player = state.players.find((p) => p.id === playerId)
   if (!player) throw new Error('Player not in game')
-  if (state.bidding.currentBidderSeat !== player.seatIndex) throw new Error('Not your turn')
+  if (state.bidding.currentBidderSeat !== player.handSeat) throw new Error('Not your turn')
   if (state.bidding.phase !== 'ROB_OFFER') throw new Error('Cannot rob now')
 
   // Kötelező: picking your OWN talon back up (you are the standing high bidder)
@@ -342,7 +386,7 @@ function applyRob(state, playerId) {
 function applyBidPass(state, playerId) {
   const player = state.players.find((p) => p.id === playerId)
   if (!player) throw new Error('Player not in game')
-  if (state.bidding.currentBidderSeat !== player.seatIndex) throw new Error('Not your turn')
+  if (state.bidding.currentBidderSeat !== player.handSeat) throw new Error('Not your turn')
   const felkezesRound = state.bidding.mode === 'felkezes'
   const passPhase = felkezesRound ? 'BID' : 'ROB_OFFER'
   if (state.bidding.phase !== passPhase) throw new Error('Cannot pass now')
@@ -361,12 +405,12 @@ function applyBidPass(state, playerId) {
   state.bidding.consecutivePasses++
   state.bidding.history.push({ playerId, action: 'pass' })
 
-  const n = state.players.length
+  const n = HAND_N
   // Félkezes pre-bid: nobody has declared yet. Two full go-arounds of passes
   // (2n) → redeal and double the whole-hand value.
   if (felkezesRound && !state.bidding.currentHighBid) {
     if (state.bidding.consecutivePasses >= 2 * n) return _redealFelkezes(state)
-    state.bidding.currentBidderSeat = getNextBidderSeat(player.seatIndex, n)
+    state.bidding.currentBidderSeat = getNextBidderSeat(player.handSeat, n)
     return { biddingComplete: false }
   }
 
@@ -379,7 +423,7 @@ function applyBidPass(state, playerId) {
     return felkezesRound ? _felkezesSecondDeal(state) : _resolveBidding(state)
   }
 
-  state.bidding.currentBidderSeat = getNextBidderSeat(player.seatIndex, n)
+  state.bidding.currentBidderSeat = getNextBidderSeat(player.handSeat, n)
   return { biddingComplete: false }
 }
 
@@ -402,7 +446,7 @@ function biddingKontraOptions(state, playerId) {
   if (!state.options.felkezes || !state.bidding) return []
   if (state.bidding.mode !== 'felkezes' || state.bidding.phase !== 'BID') return []
   const player = state.players.find((p) => p.id === playerId)
-  if (!player || state.bidding.currentBidderSeat !== player.seatIndex) return []
+  if (!player || state.bidding.currentBidderSeat !== player.handSeat) return []
   const current = state.bidding.currentHighBid
   if (!current) return []
   const myParty = playerId === current.playerId ? 'declarer' : 'defenders'
@@ -424,7 +468,7 @@ function biddingKontraOptions(state, playerId) {
 function applyBiddingKontra(state, playerId, lanes) {
   const player = state.players.find((p) => p.id === playerId)
   if (!player) throw new Error('Player not in game')
-  if (state.bidding.currentBidderSeat !== player.seatIndex) throw new Error('Not your turn')
+  if (state.bidding.currentBidderSeat !== player.handSeat) throw new Error('Not your turn')
   if (!state.options.felkezes || state.bidding.mode !== 'felkezes' || state.bidding.phase !== 'BID') {
     throw new Error('Cannot kontra now')
   }
@@ -459,7 +503,7 @@ function applyBiddingKontra(state, playerId, lanes) {
   }
   state.bidding.consecutivePasses = 0
   state.bidding.history.push({ playerId, action: 'kontra', components: raised })
-  state.bidding.currentBidderSeat = getNextBidderSeat(player.seatIndex, state.players.length)
+  state.bidding.currentBidderSeat = getNextBidderSeat(player.handSeat, HAND_N)
   return { kontra: state.bidding.kontra, raised }
 }
 
@@ -481,10 +525,10 @@ function _felkezesSecondDeal(state) {
   // Snapshot every player's original 5-card hand — the final declarer (who may
   // change in the reopened round) needs theirs for the required-ulti trump count.
   state.felkezesFives = {}
-  state.players.forEach((p) => { state.felkezesFives[p.id] = state.hands[p.id].slice() })
+  _handPlayers(state).forEach((p) => { state.felkezesFives[p.id] = state.hands[p.id].slice() })
   state.hands[declarerId] = [...state.hands[declarerId], ...reserve.slice(0, 7)]
   let idx = 7
-  state.players.filter((p) => p.id !== declarerId).forEach((p) => {
+  _handPlayers(state).filter((p) => p.id !== declarerId).forEach((p) => {
     state.hands[p.id] = [...state.hands[p.id], ...reserve.slice(idx, idx + 5)]
     idx += 5
   })
@@ -492,7 +536,7 @@ function _felkezesSecondDeal(state) {
   state.felkezesReveal = null // hide the 5-card reveal now the cards are dealt
   state.bidding.mandatoryBetli = false // no mandatory kontra in the reopened round
   state.bidding.phase = 'POST_DEAL_DISCARD'
-  state.bidding.currentBidderSeat = declarer.seatIndex
+  state.bidding.currentBidderSeat = declarer.handSeat
   return { secondDeal: true, declarerId }
 }
 
@@ -504,7 +548,7 @@ function _resolveBidding(state) {
 // Build the play state and enter PLAYING. Shared by normal resolution and the
 // félkezes post-deal discard.
 function _startPlay(state, declarerId, declaration) {
-  const defenderIds = state.players.filter((p) => p.id !== declarerId).map((p) => p.id)
+  const defenderIds = _handPlayers(state).filter((p) => p.id !== declarerId).map((p) => p.id)
   const declarer = state.players.find((p) => p.id === declarerId)
 
   // Per-lane kontra state — seeded from any kontra made during bidding (félkezes
@@ -527,7 +571,7 @@ function _startPlay(state, declarerId, declaration) {
   }
 
   const cardsPlayed = {}
-  state.players.forEach((p) => { cardsPlayed[p.id] = 0 })
+  _handPlayers(state).forEach((p) => { cardsPlayed[p.id] = 0 })
 
   state.bidding.phase = 'DONE'
   state.play = {
@@ -535,7 +579,7 @@ function _startPlay(state, declarerId, declaration) {
     defenderIds,
     declaration: { ...declaration, announcedMarriages: [] },
     openingLeadDone: false,
-    currentTrick: { ledSuit: null, leaderSeat: declarer.seatIndex, cards: [] },
+    currentTrick: { ledSuit: null, leaderSeat: declarer.handSeat, cards: [] },
     completedTricks: [],
     declarerPoints: 0,
     trickCount: 0,
@@ -660,8 +704,8 @@ function _playCardCore(state, playerId, cardId) {
   if (!player) throw new Error('Player not in game')
 
   const { currentTrick } = state.play
-  const expectedSeat = (currentTrick.leaderSeat + currentTrick.cards.length) % state.players.length
-  if (player.seatIndex !== expectedSeat) throw new Error('Not your turn')
+  const expectedSeat = (currentTrick.leaderSeat + currentTrick.cards.length) % HAND_N
+  if (player.handSeat !== expectedSeat) throw new Error('Not your turn')
 
   const legalIds = _getLegalCardIds(state, playerId)
   if (!legalIds.includes(cardId)) throw new Error('Illegal card play')
@@ -673,7 +717,7 @@ function _playCardCore(state, playerId, cardId) {
   if (currentTrick.cards.length === 0) currentTrick.ledSuit = card.suit
   currentTrick.cards.push({ playerId, card })
 
-  if (currentTrick.cards.length === state.players.length) {
+  if (currentTrick.cards.length === HAND_N) {
     return { trickComplete: true, playedCard: card, ...applyTrickEnd(state) }
   }
   return { trickComplete: false, playedCard: card }
@@ -694,7 +738,7 @@ function applyTrickEnd(state) {
   }
 
   const winnerPlayer = state.players.find((p) => p.id === winner.playerId)
-  state.play.currentTrick = { ledSuit: null, leaderSeat: winnerPlayer.seatIndex, cards: [] }
+  state.play.currentTrick = { ledSuit: null, leaderSeat: winnerPlayer.handSeat, cards: [] }
 
   if (state.play.trickCount === 10) {
     return { winnerId: winner.playerId, points, roundComplete: true, ...applyRoundEnd(state) }
@@ -849,6 +893,10 @@ const KOTELEZO_BETLI_KEYS = new Set(['betli', 'heart_betli', 'open_betli', 'fort
 // (Re)start a buli — index++ and reset per-buli trackers, keeping declaredScores
 // and history. Called at game start (buli on) and on "Következő buli".
 function startBuli(state) {
+  // Auto buli length: 18 hands for 3 players, 24 for 4.
+  if (state.options.buli.handsPerBuli == null) {
+    state.options.buli.handsPerBuli = state.players.length === 4 ? 24 : 18
+  }
   const points = {}
   const kotelezo = {}
   state.players.forEach((p) => { points[p.id] = 0; kotelezo[p.id] = { ulti: false, betli: false } })
@@ -1309,8 +1357,8 @@ function applyKontra(state, playerId, lanes) {
 
   // Kontra is declared at the player's own turn, as they are about to play.
   const { currentTrick } = state.play
-  const expectedSeat = (currentTrick.leaderSeat + currentTrick.cards.length) % state.players.length
-  if (player.seatIndex !== expectedSeat) throw new Error('You can only kontra on your turn')
+  const expectedSeat = (currentTrick.leaderSeat + currentTrick.cards.length) % HAND_N
+  if (player.handSeat !== expectedSeat) throw new Error('You can only kontra on your turn')
 
   const isDeclarer = playerId === state.play.declarerId
   const party = isDeclarer ? 'declarer' : 'defenders'
@@ -1479,8 +1527,8 @@ function eligibleKontra(state, playerId) {
   if (state.play.kontraNego || state.play.kontraLocked) return []
   const player = state.players.find((p) => p.id === playerId)
   const { currentTrick } = state.play
-  const expectedSeat = (currentTrick.leaderSeat + currentTrick.cards.length) % state.players.length
-  if (!player || player.seatIndex !== expectedSeat) return []
+  const expectedSeat = (currentTrick.leaderSeat + currentTrick.cards.length) % HAND_N
+  if (!player || player.handSeat !== expectedSeat) return []
   const party = playerId === state.play.declarerId ? 'declarer' : 'defenders'
   const myCardNum = state.play.cardsPlayed[playerId] + 1
   if (myCardNum !== 1) return []
@@ -1511,8 +1559,8 @@ function eligibleEllen(state, playerId) {
   if (state.play.cardsPlayed[playerId] !== 0) return [] // first card only
   const player = state.players.find((p) => p.id === playerId)
   const { currentTrick } = state.play
-  const expectedSeat = (currentTrick.leaderSeat + currentTrick.cards.length) % state.players.length
-  if (!player || player.seatIndex !== expectedSeat) return []
+  const expectedSeat = (currentTrick.leaderSeat + currentTrick.cards.length) % HAND_N
+  if (!player || player.handSeat !== expectedSeat) return []
   return _availableEllenLanes(state.play.declaration, state.play.kontra)
 }
 
@@ -1596,6 +1644,7 @@ function handCounts(state) {
 }
 
 module.exports = {
+  sitterNeighborIds,
   createGameState,
   randomizeSeating,
   drawInfo,
