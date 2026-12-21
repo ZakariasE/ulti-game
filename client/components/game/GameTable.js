@@ -212,7 +212,7 @@ export default function GameTable({ roomCode }) {
       <RoundResult roomCode={roomCode} />
       <BuliResult roomCode={roomCode} onElszamolas={() => setShowElszamolas(true)} />
       {showElszamolas && phase === 'BULI_OVER' && (
-        <Elszamolas onClose={() => setShowElszamolas(false)} />
+        <Elszamolas roomCode={roomCode} onClose={() => setShowElszamolas(false)} />
       )}
 
       <footer className={styles.bottom}>

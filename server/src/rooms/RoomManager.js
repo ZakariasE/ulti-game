@@ -54,7 +54,9 @@ class RoomManager {
     if (!state) throw new Error('Room not found')
     if (this.socketToRoom.has(socket.id)) throw new Error('Already in a room')
     // Signed in and already seated here → just take the seat back.
-    if (user && state.players.some((p) => p.userId === user.id)) return this.rejoin(socket, roomCode, { user })
+    if (user && state.players.some((p) => p.userId === user.id && !(state.closedIds || []).includes(p.id))) {
+      return this.rejoin(socket, roomCode, { user })
+    }
     if (state.phase !== 'LOBBY') throw new Error('Game already in progress')
     if (state.players.length >= 4) throw new Error('Room is full')
 
@@ -73,6 +75,7 @@ class RoomManager {
       (token && state.players.find((p) => tokens[p.id] === token)) ||
       (user && state.players.find((p) => p.userId === user.id))
     if (!player) throw new Error('Not a player in this room')
+    if ((state.closedIds || []).includes(player.id)) throw new Error('Ezt a játékot már lezártad')
     const previous = this._bind(socket, roomCode, player.id)
     player.isConnected = true
     return { state, player, seatToken: tokens[player.id], previous, rejoined: true }

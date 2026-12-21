@@ -50,6 +50,13 @@ export default function GamePage() {
       'marriage:announced':(d) => dispatch({ type: 'MARRIAGE_ANNOUNCED', ...d }),
       'kontra:updated':    (d) => dispatch({ type: 'KONTRA_UPDATED', ...d }),
       'kontra:nego':       (d) => dispatch({ type: 'KONTRA_NEGO', ...d }),
+      'buli:stake':        (d) => dispatch({ type: 'BULI_STAKE', ...d }),
+      'game:closed':       (d) => dispatch({ type: 'GAME_CLOSED', ...d }),
+      'game:left':         () => {
+        sessionStorage.removeItem(seatTokenKey(roomCode))
+        dispatch({ type: 'LEFT_GAME' })
+        router.push('/')
+      },
       'kontra:mehet':      (d) => dispatch({ type: 'KONTRA_MEHET', ...d }),
       'declarer:revealed': (d) => dispatch({ type: 'DECLARER_REVEALED', ...d }),
       'hands:revealed':    (d) => dispatch({ type: 'HANDS_REVEALED', ...d }),

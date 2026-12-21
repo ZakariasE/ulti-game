@@ -156,4 +156,20 @@ async function _write(state, game, unit) {
   state._dbGameId = gameId // only once the transaction has committed
 }
 
-module.exports = { recordRoundEnd, _handUnit, _buliUnit }
+// The stake was changed on the Elszámolás screen: the whole game's recorded
+// money follows it (points are stake-independent, money = points × stake).
+function updateStake(state) {
+  if (!hasAccounts(state)) return null
+  const stake = Number(state.options.stake) || 0
+  return _enqueue(state, async () => {
+    const gameId = state._dbGameId
+    if (!gameId) return
+    await db.tx(async (q) => {
+      await q('UPDATE games SET stake = $2, last_at = now() WHERE id = $1', [gameId, stake])
+      await q('UPDATE results SET money = points * $2 WHERE game_id = $1', [gameId, stake])
+      await q('UPDATE pair_results SET money = points * $2 WHERE game_id = $1', [gameId, stake])
+    })
+  })
+}
+
+module.exports = { recordRoundEnd, updateStake, _handUnit, _buliUnit }

@@ -10,7 +10,7 @@ const {
   publicDeclaration, handCounts, _getLegalCardIds,
 } = require('../game/GameState')
 const { resyncSnapshot } = require('./resync')
-const { recordRoundEnd } = require('../stats/recorder')
+const { recordRoundEnd, updateStake } = require('../stats/recorder')
 
 function registerHandlers(io, socket) {
   // ── Lobby ──────────────────────────────────────────────────────────────────
@@ -353,6 +353,7 @@ function registerHandlers(io, socket) {
     try {
       const { state, pid: me } = _seat(socket, roomCode)
       if (!state.buli || !state.buli.over) throw new Error('No finished buli')
+      if (state.closedIds && state.closedIds.length) throw new Error('A játékot lezárták — nincs több buli')
       if (!state._readyForBuli) state._readyForBuli = new Set()
       state._readyForBuli.add(me)
 
@@ -370,6 +371,41 @@ function registerHandlers(io, socket) {
         applyDeal(state)
         _dealAndAnnounce(io, roomCode, state)
       }
+    } catch (err) {
+      socket.emit('game:error', { message: err.message })
+    }
+  })
+
+  // Elszámolás: any player may change the stake. Shared by the table, and the
+  // recorded account money is rewritten with it.
+  socket.on('buli:stake', ({ roomCode, stake }) => {
+    try {
+      const { state } = _seat(socket, roomCode)
+      if (state.phase !== 'BULI_OVER') throw new Error('A tétet csak a buli végén lehet módosítani')
+      const value = Number(stake)
+      if (!Number.isFinite(value) || value < 0 || value > 1e6) throw new Error('Érvénytelen tét')
+      state.options.stake = value
+      io.to(roomCode).emit('buli:stake', { stake: value })
+      updateStake(state)
+    } catch (err) {
+      socket.emit('game:error', { message: err.message })
+    }
+  })
+
+  // Lezárás (from the Elszámolás screen): this player leaves for good. Once
+  // anyone has closed, nobody can start another buli; the rest can still settle
+  // and close in their own time.
+  socket.on('game:close', ({ roomCode }) => {
+    try {
+      const { state, pid: me } = _seat(socket, roomCode)
+      if (state.phase !== 'BULI_OVER') throw new Error('Csak a buli végén lehet lezárni')
+      state.closedIds = [...new Set([...(state.closedIds || []), me])]
+      state._readyForBuli = null
+      rooms.removePlayer(socket.id)
+      socket.leave(roomCode)
+      socket.leave(me)
+      socket.emit('game:left', {})
+      io.to(roomCode).emit('game:closed', { closedIds: state.closedIds, players: state.players })
     } catch (err) {
       socket.emit('game:error', { message: err.message })
     }

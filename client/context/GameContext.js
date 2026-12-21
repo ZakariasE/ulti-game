@@ -104,6 +104,7 @@ const initialState = {
   lastBids: {}, // bidding: each player's latest action, shown at their seat
   announceSeq: 0,
   lastBidSeq: 0, // bidding.history length already flashed (dedup for per-bid banners)
+  closedIds: [], // players who closed the game from Elszámolás (no further buli)
   error: null,
 }
 
@@ -552,6 +553,17 @@ function gameReducer(state, action) {
         sidePairs: action.sidePairs || state.sidePairs,
         readyState: null,
       }
+
+    case 'BULI_STAKE':
+      // Stake changed on the Elszámolás screen (shared by the table).
+      return { ...state, options: { ...state.options, stake: action.stake } }
+
+    case 'GAME_CLOSED':
+      return { ...state, closedIds: action.closedIds || [], players: action.players || state.players, readyState: null }
+
+    case 'LEFT_GAME':
+      // I closed the game — back to a clean slate for the start screen.
+      return { ...initialState }
 
     case 'ROUND_READY':
       return { ...state, readyState: { readyCount: action.readyCount, total: action.total } }

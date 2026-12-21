@@ -10,7 +10,9 @@ import BuliReceipt from './BuliReceipt'
 export default function BuliResult({ roomCode, onElszamolas }) {
   const { state } = useGame()
   const { emit } = useSocket()
-  const { phase, buli, players, declaredScores, readyState } = state
+  const { phase, buli, players, declaredScores, readyState, closedIds = [] } = state
+  // Someone closed the game from Elszámolás → no further buli for anyone.
+  const closedBy = players.filter((p) => closedIds.includes(p.id)).map((p) => p.name)
   const [clicked, setClicked] = useState(false)
   const [showReceipt, setShowReceipt] = useState(false)
 
@@ -52,7 +54,12 @@ export default function BuliResult({ roomCode, onElszamolas }) {
           </tbody>
         </table>
 
-        {clicked ? (
+        {closedBy.length ? (
+          <>
+            <p className={styles.waiting}>{closedBy.join(', ')} lezárta a játékot — több buli nem indítható.</p>
+            {onElszamolas && <button className={styles.btn} onClick={onElszamolas}>Elszámolás</button>}
+          </>
+        ) : clicked ? (
           <p className={styles.waiting}>
             Várakozás a többi játékosra
             {readyState ? ` (${readyState.readyCount}/${readyState.total} kész)` : '...'}

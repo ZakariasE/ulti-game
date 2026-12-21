@@ -452,7 +452,16 @@ Unmet at buli end costs **−220** (Ulti) / **−110** (Betli/40-100), individua
 
 ### Elszámolás (settlement)
 
-From the `BULI_OVER` screen: a pure client computation from `declaredScores`, the
+Opened **per player** from the `BULI_OVER` screen as its own full screen (`Elszamolas.js`).
+- **Tét / pont** can be changed there by any player: `buli:stake {stake}` (BULI_OVER only) sets
+  `state.options.stake` for the whole table (broadcast `buli:stake`) and rewrites the game's
+  recorded account money (`updateStake` in `stats/recorder.js`: money = points × stake).
+- **Lezárás** (with a confirm) → `game:close`: that player leaves for good (`state.closedIds`,
+  seat unbound, `game:left` → client `LEFT_GAME` → start screen; rejoining that game is
+  refused). Others get `game:closed`; once anyone has closed, **no further buli** can start
+  (`buli:next` refused, the button is replaced by a note) — the rest can still settle and close.
+
+The numbers: a pure client computation from `declaredScores`, the
 individual-kontra **side-ledger** (`sidePairs`), and the lobby **stake** — each
 player's net = (Σ_{j≠i}(Sᵢ − Sⱼ) + sideNetᵢ) × stake (zero-sum), plus a pairwise
 "who pays whom" breakdown that merges the standings difference with the side

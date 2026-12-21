@@ -22,6 +22,7 @@ function resyncSnapshot(state, pid) {
     sidePairs: state.sidePairs,
     scores: state.scores,
     history: state.history || [],
+    closedIds: state.closedIds || [],
   }
   if (state.phase === 'LOBBY') return snap
 
