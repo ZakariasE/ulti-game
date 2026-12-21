@@ -12,20 +12,25 @@
 }
 
 .modal {
+  /* Everything sits on a 28px grid so text rests on the ruled lines:
+     line-height 28, rows 28, gaps/margins in multiples of 28 (or 14 + 14). */
+  --rule: 28px;
   position: relative;
   background:
-    repeating-linear-gradient(180deg, transparent 0 27px, var(--paper-line) 27px 28px),
+    repeating-linear-gradient(180deg, transparent 0 calc(var(--rule) - 1px), var(--paper-line) calc(var(--rule) - 1px) var(--rule)),
     linear-gradient(180deg, #faf1dc, var(--paper));
+  background-attachment: local, local;
   color: var(--ink);
   border-radius: 6px;
-  padding: 30px 34px 26px 46px;
+  padding: var(--rule) 34px var(--rule) 46px;
   max-width: 540px;
   width: 92%;
   max-height: 90vh;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--rule);
+  line-height: var(--rule);
   box-shadow: 0 2px 0 #e6d6b4, 0 4px 0 #d8c59e, 0 24px 60px rgba(0, 0, 0, 0.6);
   animation: rise 0.3s ease-out;
 }
@@ -41,12 +46,14 @@
   background: rgba(190, 70, 60, 0.35);
 }
 
+.modal > * { margin: 0; }
+
 @keyframes fade { from { opacity: 0; } }
 @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
 
-.modal h2 { color: var(--ink); font-size: 26px; }
+.modal h2 { color: var(--ink); font-size: 26px; line-height: var(--rule); }
 .modal h3 { color: var(--ink); }
-.modal p { color: var(--ink-soft); font-size: 14px; }
+.modal p { color: var(--ink-soft); font-size: 14px; line-height: var(--rule); }
 .modal strong { color: var(--ink); }
 
 .win { color: var(--ink-pos); font-weight: bold; }
@@ -59,9 +66,13 @@
 }
 
 .scoreTable th, .scoreTable td {
-  padding: 6px 10px;
+  /* No borders: the paper's ruled lines are the row lines. */
+  height: var(--rule);
+  padding: 0 10px;
+  line-height: calc(var(--rule) - 4px);
+  vertical-align: bottom;
   text-align: left;
-  border-bottom: 1px solid rgba(90, 60, 30, 0.16);
+  border: none;
 }
 
 .scoreTable th {
@@ -76,8 +87,8 @@
 
 .totalRow td {
   font-weight: 700;
-  border-top: 2px solid var(--ink);
-  border-bottom: none;
+  /* Drawn, not bordered, so the row stays exactly one rule tall. */
+  box-shadow: inset 0 2px 0 var(--ink);
 }
 
 .pos { color: var(--ink-pos); }
@@ -88,7 +99,9 @@
   color: var(--gold-bright);
   border: 1px solid var(--gold-dark);
   font-size: 15px;
-  padding: 11px 18px;
+  height: 42px;
+  padding: 0 18px;
+  margin: 7px 0;
   align-self: center;
   min-width: 150px;
 }
@@ -105,12 +118,11 @@
 
 .parti {
   background: rgba(90, 60, 30, 0.07);
-  border: 1px dashed rgba(90, 60, 30, 0.3);
-  border-radius: 6px;
-  padding: 10px 12px;
+  box-shadow: inset 0 0 0 1px rgba(90, 60, 30, 0.22);
+  border-radius: 4px;
+  padding: 0 12px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
 }
 
 .partiTitle {
@@ -119,9 +131,10 @@
   letter-spacing: 0.6px;
   color: var(--ink-soft);
   font-weight: 700;
+  line-height: var(--rule);
 }
 
-.partiLine { font-size: 15px; color: var(--ink); }
+.partiLine { font-size: 15px; color: var(--ink); line-height: var(--rule); }
 
 .partiSide {
   display: inline-block;

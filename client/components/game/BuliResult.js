@@ -63,7 +63,7 @@ export default function BuliResult({ roomCode, onElszamolas }) {
             {onElszamolas && <button className={styles.btn} onClick={onElszamolas}>Elszámolás</button>}
           </div>
         )}
-        <div style={{ display: 'flex', justifyContent: 'center', marginTop: '8px' }}>
+        <div style={{ display: 'flex', justifyContent: 'center' }}>
           <button className={styles.btn} onClick={() => setShowReceipt(true)}>Nyugta</button>
         </div>
         {showReceipt && <BuliReceipt buliIndex={r.index} onClose={() => setShowReceipt(false)} />}
