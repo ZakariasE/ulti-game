@@ -6,7 +6,7 @@ import styles from '../../styles/OpponentArea.module.css'
 // An opponent at the table: their seat plate, a fan of card backs (or their
 // actual cards when revealed — terített, or the 4-player sitter's view) and the
 // tricks they've won.
-export default function OpponentArea({ player, cardCount, revealable, revealedCards, sittingOut, seatProps, bubbleSide = 'right' }) {
+export default function OpponentArea({ player, cardCount, revealable, revealedCards, revealLabel, sittingOut, seatProps, bubbleSide = 'right' }) {
   const revealed = revealedCards && revealedCards.length > 0
   const n = Math.min(cardCount, 12)
 
@@ -15,8 +15,11 @@ export default function OpponentArea({ player, cardCount, revealable, revealedCa
       <Seat player={player} sittingOut={sittingOut} bubbleSide={bubbleSide} {...seatProps} />
       <div className={styles.row}>
         {revealed ? (
-          <div className={styles.revealed}>
-            {revealedCards.map((card) => <CardComponent key={card.id} card={card} size="small" />)}
+          <div className={styles.revealWrap}>
+            {revealLabel && <div className={styles.revealLabel}>{revealLabel}</div>}
+            <div className={styles.revealed}>
+              {revealedCards.map((card) => <CardComponent key={card.id} card={card} size="small" />)}
+            </div>
           </div>
         ) : n > 0 ? (
           <div className={styles.fan} style={{ width: 40 + n * 9 }}>

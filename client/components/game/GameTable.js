@@ -19,8 +19,6 @@ import KontraNegoBar from './KontraNegoBar'
 import MarriageBar from './MarriageBar'
 import ClaimBar from './ClaimBar'
 import TalonPeek from './TalonPeek'
-import RevealedHand from './RevealedHand'
-import FelkezesReveal from './FelkezesReveal'
 import Announcements from './Announcements'
 import ErrorToast from './ErrorToast'
 import styles from '../../styles/GameTable.module.css'
@@ -92,6 +90,20 @@ export default function GameTable({ roomCode }) {
     else caption = myTurn ? 'Te jössz' : `${turnPlayer?.name || '…'} következik`
   }
 
+  // Cards shown face-up at an opponent's seat (in place of the backs):
+  // terített hands, a claim (nincs több ütés / kimutattom), or a required-ulti
+  // reveal of the original 5 cards (bemutatott ulti).
+  const revealFor = (pid) => {
+    if (revealedHands?.[pid]) return { cards: sortHand(revealedHands[pid], revealMode), label: null }
+    if (state.revealedHand && pid === declarerId) {
+      return { cards: sortHand(state.revealedHand, revealMode), label: state.claim?.kind === 'betli' ? 'Kimutattom' : 'Nincs több ütés' }
+    }
+    if (state.felkezesReveal?.playerId === pid) {
+      return { cards: sortHand(state.felkezesReveal.cards, 'trump'), label: 'Kötelező ulti — eredeti 5 lap' }
+    }
+    return null
+  }
+
   const standing = declaration || currentHighBid?.declaration
   const shownTrump = declaration ? trumpSuit : currentHighBid?.declaration?.trumpSuit
 
@@ -142,7 +154,8 @@ export default function GameTable({ roomCode }) {
                   cardCount={handCounts[opp.id] ?? 10}
                   revealable={mySide.includes(opp.id)}
                   sittingOut={sittingOutId === opp.id}
-                  revealedCards={revealedHands?.[opp.id] ? sortHand(revealedHands[opp.id], revealMode) : null}
+                  revealedCards={revealFor(opp.id)?.cards || null}
+                  revealLabel={revealFor(opp.id)?.label}
                   seatProps={seatProps(opp.id)}
                   bubbleSide={['topRight', 'right'].includes(positions[opp.id]) ? 'left' : 'right'}
                 />
@@ -178,8 +191,6 @@ export default function GameTable({ roomCode }) {
           <MarriageBar />
           <ClaimBar roomCode={roomCode} />
           <TalonPeek />
-          <RevealedHand />
-          <FelkezesReveal />
         </div>
         <div className={styles.myRow}>
           <div className={styles.mySeat}>
