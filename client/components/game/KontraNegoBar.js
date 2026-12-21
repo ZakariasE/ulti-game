@@ -70,10 +70,10 @@ export default function KontraNegoBar({ roomCode }) {
             </button>
           )
         })}
-        {kontraNegoStaged.length > 0 && (
-          <button className={styles.btnAll} onClick={submit}>{raiseWord} ({kontraNegoStaged.length})</button>
-        )}
-        <button className={styles.btnAll} onClick={mehet}>Mehet</button>
+        {kontraNegoStaged.length > 0
+          ? <button className={styles.btnAll} onClick={submit}>{raiseWord} ({kontraNegoStaged.length})</button>
+          // Mehet only while nothing is selected — a selected raise replaces it.
+          : <button className={styles.btnAll} onClick={mehet}>Mehet</button>}
       </span>
     </div>
   )
