@@ -27,8 +27,9 @@
 .badges { display: flex; gap: 3px; margin-left: 2px; }
 
 .badges span {
-  width: 16px;
   height: 16px;
+  padding: 0 5px;
+  white-space: nowrap;
   border-radius: 4px;
   font-size: 10px;
   font-weight: 700;

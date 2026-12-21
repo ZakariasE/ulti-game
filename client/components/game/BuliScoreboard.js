@@ -39,8 +39,12 @@ export default function BuliScoreboard() {
                 <span className={styles.total}>(össz {total >= 0 ? `+${total}` : total})</span>
                 {kotelezoOn && (
                   <span className={styles.badges}>
-                    <span className={k.ulti ? styles.done : styles.todo}>U</span>
-                    <span className={k.betli ? styles.done : styles.todo}>B</span>
+                    <span className={k.ulti ? styles.done : styles.todo} title="Kötelező ulti">
+                      Ulti {k.ulti ? '✓' : '✗'}
+                    </span>
+                    <span className={k.betli ? styles.done : styles.todo} title="Kötelező betli vagy 40-100">
+                      Betli {k.betli ? '✓' : '✗'}
+                    </span>
                   </span>
                 )}
               </span>
