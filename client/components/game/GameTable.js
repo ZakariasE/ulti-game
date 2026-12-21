@@ -4,6 +4,7 @@ import { SUIT_NAMES, sortHand } from '../../lib/cards'
 import { declarationLabel, bidTotalValue, declarationMode } from '../../lib/bids'
 import OpponentArea from './OpponentArea'
 import Seat from './Seat'
+import CardComponent from './CardComponent'
 import TrickArea from './TrickArea'
 import TrickPile from './TrickPile'
 import PlayerHand from './PlayerHand'
@@ -90,18 +91,24 @@ export default function GameTable({ roomCode }) {
     else caption = myTurn ? 'Te jössz' : `${turnPlayer?.name || '…'} következik`
   }
 
-  // Cards shown face-up at an opponent's seat (in place of the backs):
-  // terített hands, a claim (nincs több ütés / kimutattom), or a required-ulti
-  // reveal of the original 5 cards (bemutatott ulti).
-  const revealFor = (pid) => {
-    if (revealedHands?.[pid]) return { cards: sortHand(revealedHands[pid], revealMode), label: null }
-    if (state.revealedHand && pid === declarerId) {
-      return { cards: sortHand(state.revealedHand, revealMode), label: state.claim?.kind === 'betli' ? 'Kimutattom' : 'Nincs több ütés' }
+  // Terített hands show at each opponent's seat, in place of the card backs.
+  const revealFor = (pid) =>
+    revealedHands?.[pid] ? { cards: sortHand(revealedHands[pid], revealMode), label: null } : null
+
+  // A bemutatott ulti (original 5 cards) or a claim (nincs több ütés / kimutattom)
+  // is shown big in the middle of the table, with the bid panel kept below it.
+  const nameOf = (pid) => (pid === myPlayerId ? 'Te' : players.find((p) => p.id === pid)?.name || '?')
+  let centerReveal = null
+  if (state.revealedHand && declarerId !== myPlayerId) {
+    centerReveal = {
+      label: `${nameOf(declarerId)} lapjai — ${state.claim?.kind === 'betli' ? 'kimutattom' : 'nincs több ütés'}`,
+      cards: sortHand(state.revealedHand, revealMode),
     }
-    if (state.felkezesReveal?.playerId === pid) {
-      return { cards: sortHand(state.felkezesReveal.cards, 'trump'), label: 'Kötelező ulti — eredeti 5 lap' }
+  } else if (state.felkezesReveal && state.felkezesReveal.playerId !== myPlayerId) {
+    centerReveal = {
+      label: `Kötelező ulti — ${nameOf(state.felkezesReveal.playerId)} eredeti 5 lapja`,
+      cards: sortHand(state.felkezesReveal.cards, 'trump'),
     }
-    return null
   }
 
   const standing = declaration || currentHighBid?.declaration
@@ -165,8 +172,18 @@ export default function GameTable({ roomCode }) {
             {phase !== 'BIDDING' && (
               <div className={styles.center}><TrickArea positions={positions} /></div>
             )}
+            {centerReveal && (
+              <div className={`${styles.revealSlot} ${opponents.length === 3 ? styles.revealSlotLow : ''}`}>
+                <div className={styles.revealLabel}>{centerReveal.label}</div>
+                <div className={styles.revealCards}>
+                  {centerReveal.cards.map((card) => <CardComponent key={card.id} card={card} size={centerReveal.cards.length <= 6 ? 'large' : undefined} />)}
+                </div>
+              </div>
+            )}
             {phase === 'BIDDING' && (
-              <div className={styles.bidSlot}><BidPanel roomCode={roomCode} /></div>
+              <div className={`${styles.bidSlot} ${centerReveal ? styles.bidSlotShort : ''}`}>
+                <BidPanel roomCode={roomCode} />
+              </div>
             )}
             {caption && (
               <div key={caption} className={`${styles.caption} ${myTurn && !lastTrickWinnerId ? styles.captionMe : ''}`}>

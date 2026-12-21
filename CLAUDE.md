@@ -583,7 +583,10 @@ through the all-pairs expansion.
   `SEAT_GEOMETRY`; finished trick sweeps to the winner) + my row (seat · fanned hand ·
   trick pile) with all action bars in one **action strip** above the hand. Announcements
   carrying `playerId`+`bubble` render as **speech bubbles at that seat**; the rest as a
-  central plaque. During bidding each seat shows its latest action (`lastBids`). Result /
+  central plaque. During bidding each seat shows its latest action (`lastBids`). A bemutatott
+  ulti (original 5 cards) and a claim reveal show **big at the top-centre of the felt**
+  (`centerReveal`), with the bid panel shortened below it; terített hands show at each
+  opponent's seat. Result /
   history / receipt modals are paper score sheets. Desktop only; animations respect
   `prefers-reduced-motion`.
 - **`lib/bids.js`** — declaration helpers (mirror of `server/game/bidding.js`; keep in sync).

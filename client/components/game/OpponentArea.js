@@ -17,8 +17,9 @@ export default function OpponentArea({ player, cardCount, revealable, revealedCa
         {revealed ? (
           <div className={styles.revealWrap}>
             {revealLabel && <div className={styles.revealLabel}>{revealLabel}</div>}
-            <div className={styles.revealed}>
-              {revealedCards.map((card) => <CardComponent key={card.id} card={card} size="small" />)}
+            {/* Full-size cards so they're readable; overlap only as much as the count needs. */}
+            <div className={`${styles.revealed} ${revealedCards.length > 6 ? styles.many : ''}`}>
+              {revealedCards.map((card) => <CardComponent key={card.id} card={card} hoverable />)}
             </div>
           </div>
         ) : n > 0 ? (
