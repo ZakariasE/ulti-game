@@ -561,13 +561,14 @@ function _startPlay(state, declarerId, declaration) {
       level: bk ? bk.level : 1,
       step: bk ? (bk.step || 0) : 0,
       lastParty: bk ? bk.lastParty : null,
+      fromBidding: !!(bk && (bk.step || 0) > 0), // kontrázott in the félkez bidding
     }
   }
   // Carry over any ellen mondás declared during the félkez 5-card round — the ladder
   // continues in play (post-trick-1 negotiation).
   for (const lane of ELLEN_LANES) {
     const bk = state.bidding.kontra && state.bidding.kontra[lane]
-    if (bk) kontra[lane] = { level: bk.level, step: bk.step || 0, lastParty: bk.lastParty, ellen: true, felkez: true, by: bk.by }
+    if (bk) kontra[lane] = { level: bk.level, step: bk.step || 0, lastParty: bk.lastParty, ellen: true, felkez: true, by: bk.by, fromBidding: true }
   }
 
   const cardsPlayed = {}
@@ -1406,9 +1407,7 @@ function applyKontra(state, playerId, lanes) {
 function _negoDueLanes(state, party, playerId) {
   const individual = isIndividualKontra(state.play.declaration)
   return Object.entries(state.play.kontra).filter(([lane, k]) => {
-    // Only lanes raised (or ellen declared) card-timed in this teljes play carry
-    // into the negotiation; a carried-over lane the due side let pass stays frozen.
-    if (!k.playRaised) return false
+    if (!_negoActive(k)) return false
     if (party === 'declarer') return k.lastParty === 'defenders'
     if (k.lastParty !== 'declarer') return false
     if (individual && lane !== playerId) return false
@@ -1420,7 +1419,7 @@ function _negoDueLanes(state, party, playerId) {
 // whichever side is due (declarer first when any lane awaits their rekontra).
 function _openKontraNego(state) {
   const lanes = Object.values(state.play.kontra)
-  const active = (k) => !!k.playRaised
+  const active = _negoActive
   if (!lanes.some(active)) return false
   const declarerDue = lanes.some((k) => active(k) && k.lastParty === 'defenders')
   const defendersDue = lanes.some((k) => active(k) && k.lastParty === 'declarer')
@@ -1450,11 +1449,21 @@ function kontraNegoPending(state) {
   return state.play.defenderIds.filter((id) => !nego.acted[id])
 }
 
+// A lane takes part in the post-trick-1 negotiation if it was raised (or an ellen
+// declared) card-timed in this play, OR it carries a félkez-bidding kontra the
+// declarer is due to answer: the declarer may rekontra on the opening lead or,
+// failing that, here at the end of trick 1. (A carried chain the DEFENDERS let
+// pass on their 1st card stays frozen.)
+function _negoActive(k) {
+  return !!k.playRaised || (!!k.fromBidding && k.lastParty === 'defenders')
+}
+
 function _applyNegoRaises(state, lanes, party) {
   const raised = []
   for (const lane of lanes) {
     const k = state.play.kontra[lane]
     if (!k) continue
+    k.playRaised = true
     k.level *= 2 // teljes kéz play kontra doubles
     k.step = (k.step || 0) + 1
     k.lastParty = party

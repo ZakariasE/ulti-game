@@ -43,7 +43,9 @@ export function isIndividualKontra(decl) {
 export function kontraNegoLanesFor(declaration, kontra, party, playerId) {
   const individual = isIndividualKontra(declaration)
   return Object.entries(kontra || {}).filter(([lane, k]) => {
-    if (!k.playRaised) return false
+    // Mirror of server _negoActive: raised in this play, or a félkez kontra the
+    // declarer has yet to answer.
+    if (!(k.playRaised || (k.fromBidding && k.lastParty === 'defenders'))) return false
     if (party === 'declarer') return k.lastParty === 'defenders'
     if (k.lastParty !== 'declarer') return false
     if (individual && lane !== playerId) return false

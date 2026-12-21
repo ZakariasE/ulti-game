@@ -169,7 +169,11 @@ timing is:
   a chain carried from the félkez bidding: the next step (e.g. after a félkez kontra the
   declarer may Rekontra on the **opening lead**; after a félkez rekontra the defenders
   may Szubkontra on their 1st card). Only **one** card-timed step per lane
-  (`playRaised` flag); a lane the due side lets pass stays **frozen**.
+  (`playRaised` flag). If the **declarer** is due on a félkez-carried lane
+  (`fromBidding`, last raised by the defenders) and skips the opening-lead rekontra,
+  they get a **second chance at the end of trick 1** (the negotiation includes it —
+  `_negoActive`). A carried lane the **defenders** let pass on their 1st card stays
+  **frozen**.
   `eligibleKontra`/`applyKontra`/`_cardKontraDue`.
 - **Escalation (rekontra, szubkontra, …):** decided in a **post-trick-1
   negotiation**, NOT by card timing. After the first trick, before the second
