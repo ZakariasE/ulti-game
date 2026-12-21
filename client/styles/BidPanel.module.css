@@ -42,9 +42,10 @@
 }
 
 .actions {
-  /* One row: Bemondom · Passz · kontra / ellen chips · Kontrázok. */
+  /* One row (Bemondom · Passz · kontra / ellen chips · Kontrázok) on the wide
+     panel; wraps only if the buttons genuinely don't fit. */
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
