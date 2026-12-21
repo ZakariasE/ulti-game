@@ -1248,12 +1248,15 @@ function applyClaimAll(state) {
 function applyConcede(state, playerId, hundred, ellenUlti = false) {
   if (state.phase !== 'PLAYING') throw new Error('Not in play')
   if (playerId !== state.play.declarerId) throw new Error('Only the declarer can concede')
-  // Bedobás before any card is played comes with an automatic kontra: every one
-  // of the declarer's lanes gets one extra doubling on top of its current level
-  // (ellen lanes are the defense's own sayings and are left alone).
+  // Bedobás before any card is played counts as the defenders' NEXT kontra step —
+  // but only on lanes where that step is theirs to say: un-kontrázott → kontra,
+  // after a félkez rekontra (declarer last) → szubkontra, … A lane the defenders
+  // raised last (the declarer is due) just loses at its current level. Ellen lanes
+  // are the defense's own sayings and are left alone.
   if (!state.play.openingLeadDone) {
     for (const k of Object.values(state.play.kontra)) {
       if (k.ellen) continue
+      if (k.lastParty === 'defenders') continue
       k.level *= 2
       k.step = (k.step || 0) + 1
       k.lastParty = 'defenders'
