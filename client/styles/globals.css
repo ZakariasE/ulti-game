@@ -50,6 +50,8 @@
   padding: 0;
 }
 
+html { background: var(--room); } /* behind the fixed body gradient on long pages */
+
 body {
   font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
   background:

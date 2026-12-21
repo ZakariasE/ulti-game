@@ -2,6 +2,7 @@
 // socket.data.user — set from the handshake token on connect (see index.js) or
 // by these handlers — and is what rooms use to link a seat to an account.
 const auth = require('../auth')
+const profile = require('../stats/profile')
 
 function registerAccountHandlers(io, socket) {
   socket.on('auth:register', async ({ username, password } = {}, ack) => {
@@ -21,6 +22,27 @@ function registerAccountHandlers(io, socket) {
       if (typeof ack === 'function') ack({ user, token })
     } catch (err) {
       if (typeof ack === 'function') ack({ error: _msg(err) })
+    }
+  })
+
+  // The signed-in player's statistics / one game's details.
+  socket.on('profile:get', async (_payload, ack) => {
+    if (typeof ack !== 'function') return
+    if (!socket.data.user) return ack({ error: 'Jelentkezz be a profilodhoz' })
+    try {
+      ack({ user: socket.data.user, ...(await profile.getProfile(socket.data.user.id)) })
+    } catch (err) {
+      ack({ error: _msg(err) })
+    }
+  })
+
+  socket.on('profile:game', async ({ gameId } = {}, ack) => {
+    if (typeof ack !== 'function') return
+    if (!socket.data.user) return ack({ error: 'Jelentkezz be a profilodhoz' })
+    try {
+      ack(await profile.getGame(socket.data.user.id, Number(gameId)))
+    } catch (err) {
+      ack({ error: _msg(err) })
     }
   })
 

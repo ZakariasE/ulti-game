@@ -1105,6 +1105,7 @@ function _logHand(state, result, buliOn, kotBefore) {
     n: state.history.filter((h) => h.type === 'hand').length + 1,
     buliIndex: buliOn ? state.buli.index : null,
     declarerId,
+    sittingOutId: state.sittingOutId || null, // 4 players: not in this hand
     contract: declarationLabel(play.declaration),
     felkez: !!play.felkezesBid,
     redeal: (state.redealMultiplier || 1) > 1 ? state.redealMultiplier : null,

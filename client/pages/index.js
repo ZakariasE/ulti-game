@@ -4,6 +4,7 @@ import { useRouter } from 'next/router'
 import { useSocket } from '../context/SocketContext'
 import { seatTokenKey } from '../lib/socket'
 import { useGame } from '../context/GameContext'
+import Link from 'next/link'
 import GameOptionsModal from '../components/lobby/GameOptionsModal'
 import AuthModal from '../components/lobby/AuthModal'
 import styles from '../styles/Lobby.module.css'
@@ -104,6 +105,7 @@ export default function Lobby() {
               <div className={styles.account}>
                 <span>Bejelentkezve: <strong>{user.username}</strong></span>
                 <span className={styles.accountLinks}>
+                  <Link href="/profile" className={styles.linkBtn}>Profil</Link>
                   <button className={styles.linkBtn} onClick={logout}>Kilépés</button>
                 </span>
               </div>
