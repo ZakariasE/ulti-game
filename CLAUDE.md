@@ -527,6 +527,36 @@ through the all-pairs expansion.
 - **`game/deck.js`** — deck + deal helpers. **`socket/handlers.js`** — all events (below).
   **`rooms/RoomManager.js`** — room lifecycle.
 
+### Accounts, rejoin & statistics
+- **Accounts are optional** — guests type a name. `server/src/auth.js`: username + password
+  (scrypt), stateless HMAC tokens (`AUTH_SECRET`; random per boot if unset in production →
+  everyone logged out on redeploy). Client keeps the token in `localStorage['ulti:token']`
+  and sends it in the socket handshake (`lib/socket.js` `auth` callback) → `socket.data.user`.
+  Events (`socket/accountHandlers.js`, ack-style via `request()` in `SocketContext`):
+  `auth:register|login|logout`, `auth:state` (server→client on connect), `profile:get`,
+  `profile:game`. A signed-in player's seat carries `userId` and their account name.
+- **Database** (`server/src/db`): Postgres via `DATABASE_URL`; without it an embedded PGlite in
+  `server/.data/pglite` (local dev, gitignored; nodemon ignores it). Schema in `db/schema.js`
+  (idempotent, applied at boot): `users`, `games`, `game_players`, `hands`, `results`,
+  `pair_results`.
+- **Player ids are stable per room** (`p_…`, not the socket id). Each socket joins a socket.io
+  room named after its player id, so `io.to(playerId)` reaches the seat; handlers resolve the
+  acting seat with `_seat(socket, roomCode)` — never use `socket.id` as a player id.
+  **Rejoin:** `room:rejoin {roomCode, token}` reclaims the seat by per-tab seat token
+  (`sessionStorage['ulti:seat:CODE']`) or by account (any device); the server replies
+  `room:rejoined` with `resyncSnapshot(state, pid)` (`socket/resync.js`, field names = client
+  state) → client `RESYNC`, plus a `play:turnStart` mid-play. The game page rejoins on load and
+  on every reconnect. A replaced old tab gets `room:replaced`. Rooms with nobody connected
+  live 30 min; leaving a lobby on purpose frees the seat (`leaveRoom`). **When adding client
+  state that matters mid-hand, add it to `resyncSnapshot` too.**
+- **Statistics** (`stats/recorder.js`, called from `_roundCompleted`; idempotent): only games
+  with ≥1 account. **Non-buli:** every hand (deltas = points, × stake = money). **Buli:** nothing
+  until a buli ends, then its hands + settlement in one transaction — per buli
+  `n·Sᵢ − ΣS + that buli's side-ledger` (`buli.sideStart`), × stake, which sums to the
+  Elszámolás; an **unfinished buli is never recorded**. `pair_results` = who paid whom per
+  unit (per-opponent stats; guests lumped as *Vendégek*). Read side: `stats/profile.js` →
+  `pages/profile.js`.
+
 ### State shape (server `state`, largely mirrored to clients)
 - `phase`: `LOBBY | DEALING | BIDDING | PLAYING | SCORING | BULI_OVER`.
 - `options`: `{ felkezes, fourAces (Négy ász biddable; default on), buli:{on,handsPerBuli,premium}, kotelezo:{on,ultiPenalty,betliPenalty}, stake }`.
