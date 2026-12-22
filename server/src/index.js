@@ -54,5 +54,11 @@ io.on('connection', (socket) => {
 // Set up the schema at boot (also awaited lazily by every query).
 db.init().catch((err) => console.error('[db] init failed', err))
 
-const PORT = process.env.PORT || 3001
-server.listen(PORT, () => console.log(`Server running on port ${PORT}`))
+// Listen only when run directly (`node src/index.js`); tests require this file
+// and listen on a free port themselves.
+if (require.main === module) {
+  const PORT = process.env.PORT || 3001
+  server.listen(PORT, () => console.log(`Server running on port ${PORT}`))
+}
+
+module.exports = { app, server, io }
