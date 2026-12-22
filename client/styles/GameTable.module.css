@@ -171,6 +171,16 @@
   z-index: 4;
 }
 
+/* 4 players: the trick fills the space between the top seat and the caption,
+   as a size container so TrickArea can keep its cards inside it. */
+.center4 {
+  top: 150px;
+  bottom: 44px;
+  height: auto;
+  transform: translateX(-50%);
+  container-type: size;
+}
+
 /* Bidding sits on the felt, below the opponents' seats. */
 .bidSlot {
   position: absolute;

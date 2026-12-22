@@ -194,7 +194,9 @@ export default function GameTable({ roomCode }) {
             ))}
 
             {phase !== 'BIDDING' && (
-              <div className={styles.center}><TrickArea positions={positions} /></div>
+              <div className={`${styles.center} ${opponents.length === 3 ? styles.center4 : ''}`}>
+                <TrickArea positions={positions} four={opponents.length === 3} />
+              </div>
             )}
             {centerReveal && (
               <div className={`${styles.revealSlot} ${opponents.length === 3 ? styles.revealSlotLow : ''}`}>
