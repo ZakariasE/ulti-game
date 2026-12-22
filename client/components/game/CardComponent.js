@@ -17,7 +17,7 @@ export default function CardComponent({ card, faceDown, highlighted, selected, f
     fromTalon ? styles.fromTalon : '',
     disabled ? styles.disabled : '',
     onClick && !disabled ? styles.clickable : '',
-    hoverable ? styles.hoverable : '',
+    hoverable && !disabled ? styles.hoverable : '',
   ].filter(Boolean).join(' ')
 
   return (
@@ -26,6 +26,7 @@ export default function CardComponent({ card, faceDown, highlighted, selected, f
       src={cardImage(card)}
       alt={`${card.suit} ${card.rank}`}
       draggable={false}
+      aria-disabled={disabled || undefined}
       onClick={!disabled ? onClick : undefined}
     />
   )

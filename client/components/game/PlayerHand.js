@@ -13,11 +13,17 @@ export default function PlayerHand({ roomCode }) {
   const { state, dispatch } = useGame()
   const { myHand, legalCardIds, phase, biddingPhase, currentTurnId, myPlayerId,
     declaration, trumpSuit, pendingTrump, needsOpeningLead, pendingMarriages,
-    pendingKontra, pendingDiscard, talonCardIds } = state
+    pendingKontra, pendingDiscard, talonCardIds, claim, concede, kontraNego, handOver } = state
 
   const discardSel = pendingDiscard || []
 
-  const myPlayTurn = phase === 'PLAYING' && currentTurnId === myPlayerId
+  // A card can be played only once the server has prompted this turn with its
+  // legal list (play:turnStart; cleared on every card:played). currentTurnId
+  // alone lingers on whoever played the trick's last card through the 2s
+  // freeze, and the server blocks play while a claim, a bedobás or the
+  // post-trick-1 kontra negotiation is open — no highlighting/dimming then.
+  const myPlayTurn = phase === 'PLAYING' && currentTurnId === myPlayerId &&
+    legalCardIds.length > 0 && !claim && !concede && !kontraNego && !handOver
   // The declarer's very first card is the opening lead (played inline now).
   const openingLead = myPlayTurn && needsOpeningLead
   const needTrump = declaration && !declaration.isNoTrump && declaration.color === 'normal'

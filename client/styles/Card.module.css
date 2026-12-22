@@ -48,8 +48,11 @@
 }
 .selected:hover { transform: translateY(-16px); }
 
+/* Not legal to play now: dimmed (opacity too, not just colour) and inert. */
 .disabled {
   filter: brightness(0.62) saturate(0.7);
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 /* Cards picked up from the talon, shown only while discarding. */
