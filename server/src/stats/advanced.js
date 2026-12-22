@@ -3,6 +3,9 @@
 // the recorded hands (entry = the points-history row, replay = the full hand).
 const db = require('../db')
 const { replayStartHands } = require('../game/GameState')
+const { normalizeCurrency } = require('../game/currency')
+const fx = require('./fx')
+const { aggregateKontra } = require('./kontra')
 
 const SUITS = ['makk', 'zold', 'tok', 'piros']
 const RANKS = ['asz', '10', 'kiraly', 'felso', 'also', '9', '8', '7']
@@ -54,10 +57,16 @@ function cardsMatch(h, mySeat, f) {
 
 const blank = () => ({ n: 0, won: 0, lost: 0, empty: 0, points: 0 })
 
-async function getAdvanced(userId, rawFilters) {
+async function getAdvanced(userId, rawFilters, displayCurrency) {
   const f = normalizeFilters(rawFilters)
+  // fx_day: the rate day this hand's money was recorded at (its hand / buli row).
   const { rows } = await db.query(
-    `SELECT h.game_id, h.buli_index, h.entry, h.replay, gp.pid, g.options
+    `SELECT h.game_id, h.buli_index, h.entry, h.replay, gp.pid, g.options,
+            g.stake, g.currency, g.n_players,
+            (SELECT r.fx_day FROM results r
+              WHERE r.game_id = h.game_id AND r.pid = gp.pid
+                AND ((r.unit = 'hand' AND r.unit_no = h.n) OR (r.unit = 'buli' AND r.unit_no = h.buli_index))
+              LIMIT 1) AS fx_day
        FROM hands h
        JOIN game_players gp ON gp.game_id = h.game_id AND gp.user_id = $1
        JOIN games g ON g.id = h.game_id
@@ -69,6 +78,7 @@ async function getAdvanced(userId, rawFilters) {
   const bySaying = {}
   let matched = 0
   let skippedNoCards = 0
+  const kontraRows = [] // the matched hands, for the kontra section
 
   for (const row of rows) {
     const e = row.entry || {}
@@ -87,6 +97,7 @@ async function getAdvanced(userId, rawFilters) {
     if (cm === null) { skippedNoCards++; continue }
     if (!cm) continue
     matched++
+    kontraRows.push(row)
 
     // Outcome from the declarer's net: > 0 the declarer won the hand.
     const declNet = Number((e.changes || {})[e.declarerId] || 0)
@@ -125,6 +136,10 @@ async function getAdvanced(userId, rawFilters) {
     }
   }
 
+  // Kontra money in the viewer's display currency, each hand at its own rate day.
+  const to = normalizeCurrency(displayCurrency)
+  const conv = fx.converter(await fx.tablesFor(kontraRows.map((r) => r.fx_day)), to)
+
   return {
     filters: f,
     matched,
@@ -135,6 +150,7 @@ async function getAdvanced(userId, rawFilters) {
     byContract: Object.values(byContract).sort((a, b) => (b.declarer.n + b.defender.n) - (a.declarer.n + a.defender.n)),
     bySaying: Object.values(bySaying).sort((a, b) => (b.declarer.n + b.defender.n) - (a.declarer.n + a.defender.n)),
     kotelezo: _kotelezo(rows),
+    kontra: { ...aggregateKontra(kontraRows, conv), currency: to },
   }
 }
 

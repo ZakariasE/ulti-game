@@ -51,7 +51,7 @@ function registerAccountHandlers(io, socket) {
     if (typeof ack !== 'function') return
     if (!socket.data.user) return ack({ error: 'Jelentkezz be a profilodhoz' })
     try {
-      ack(await advanced.getAdvanced(socket.data.user.id, filters))
+      ack(await advanced.getAdvanced(socket.data.user.id, filters, filters && filters.currency))
     } catch (err) {
       ack({ error: _msg(err) })
     }
