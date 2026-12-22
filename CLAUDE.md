@@ -291,6 +291,7 @@ card in teljes). They live in the same per-lane kontra maps (`bidding.kontra` /
 4. Declarer leads the first trick.
 5. Play proceeds anticlockwise.
 6. **Ulti declarer keeps the trump 7:** when the declaration includes `ulti`, the declarer may play the trump 7 only when it is their **only legal card** (never as a lead or ruff while they hold another option). Defenders and non-ulti contracts are unaffected. `_holdsBackUlti7` in `_getLegalCardIds`; `PlayerHand` also hides it on a hidden-trump opening lead (the legal list is sent before the trump is picked).
+7. **Last card plays itself:** when it is a player's turn and they hold exactly **one** card, the server plays it after ~700 ms (`autoPlayCard` in `GameState.js`, `_scheduleAutoPlay` in `handlers.js`, hooked into `_promptNextTurn`). It waits while a claim, bedobás or kontra negotiation is open (re-armed when a claim is refused / the declarer plays on), re-checks when it fires (a player who clicked first wins), and goes through `applyPlayCard`, so history/replay see an ordinary card.
 
 ### Scoring
 

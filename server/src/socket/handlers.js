@@ -4,7 +4,7 @@ const {
   applyDeal, applyBidDiscard, applyDeclare, applyRob, applyBidPass,
   applyFirstLead, applyKontra, applyBiddingKontra,
   respondKontraNego, kontraNegoPending,
-  applyPlayCard, startClaim, respondClaim, applyConcede,
+  applyPlayCard, autoPlayCard, startClaim, respondClaim, applyConcede,
   startConcede, respondConcede, decideConcede, prepareNextRound,
   startBuli, commitBuliSettlement, buliSnapshot, randomizeSeating, drawInfo,
   availableMarriages, marriageOptionsFor, sitterNeighborIds, eligibleKontra, eligibleEllen, biddingSnapshot,
@@ -248,6 +248,7 @@ function registerHandlers(io, socket) {
       const res = respondClaim(state, me, agree)
       if (res.rejected) {
         io.to(roomCode).emit('claim:result', { accepted: false })
+        _scheduleAutoPlay(io, roomCode, state) // play resumes: a last card still plays itself
       } else if (res.accepted) {
         io.to(roomCode).emit('claim:result', { accepted: true })
         io.to(roomCode).emit('round:completed', _roundCompleted(state))
@@ -309,6 +310,7 @@ function registerHandlers(io, socket) {
       const res = decideConcede(state, me, playOn)
       if (res.cancelled) {
         io.to(roomCode).emit('concede:cancelled', {})
+        _scheduleAutoPlay(io, roomCode, state)
       } else if (res.resolved) {
         io.to(roomCode).emit('round:completed', _roundCompleted(state))
       }
@@ -586,6 +588,29 @@ function _emitKontraNego(io, roomCode, state) {
 
 function _promptNextTurn(io, roomCode, state) {
   io.to(roomCode).emit('play:turnStart', _turnPayload(state))
+  _scheduleAutoPlay(io, roomCode, state)
+}
+
+// A player's last card is played for them after a short pause (so the table can
+// follow the final trick). It goes through the normal play path, so history,
+// replay and reconnects see an ordinary card. Re-checked when the timer fires:
+// if the player already played it (or anything changed), nothing happens.
+const AUTO_PLAY_DELAY_MS = 700
+
+function _scheduleAutoPlay(io, roomCode, state) {
+  const due = autoPlayCard(state)
+  if (!due) return
+  setTimeout(() => {
+    if (rooms.getRoom(roomCode) !== state) return
+    const now = autoPlayCard(state)
+    if (!now || now.playerId !== due.playerId || now.cardId !== due.cardId) return
+    try {
+      const result = applyPlayCard(state, now.playerId, now.cardId)
+      _afterPlay(io, roomCode, state, now.playerId, result)
+    } catch (err) {
+      console.error('autoplay failed:', err.message)
+    }
+  }, AUTO_PLAY_DELAY_MS)
 }
 
 function _turnPayload(state) {
