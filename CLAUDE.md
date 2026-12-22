@@ -567,7 +567,7 @@ must go through `t()` and get an `en.js` entry.**
 ### Accounts, rejoin & statistics
 - **Accounts are optional** — guests type a name. `server/src/auth.js`: username + password
   (scrypt), stateless HMAC tokens (`AUTH_SECRET`; random per boot if unset in production →
-  everyone logged out on redeploy). Client keeps the token in `localStorage['ulti:token']`
+  everyone logged out on redeploy). **Failed logins are rate-limited** (`loginLimiter.js`, in memory, rolling 15 min): 5 per name+address, 20 per name, 30 per address; a blocked attempt is refused before the password is checked. Client keeps the token in `localStorage['ulti:token']`
   and sends it in the socket handshake (`lib/socket.js` `auth` callback) → `socket.data.user`.
   Events (`socket/accountHandlers.js`, ack-style via `request()` in `SocketContext`):
   `auth:register|login|logout`, `auth:state` (server→client on connect), `profile:get`,

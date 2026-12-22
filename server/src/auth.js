@@ -3,6 +3,9 @@
 // client keeps in localStorage and sends in the socket handshake.
 const crypto = require('crypto')
 const db = require('./db')
+const { createLimiter } = require('./loginLimiter')
+
+const limiter = createLimiter()
 
 const TOKEN_TTL_MS = 1000 * 60 * 60 * 24 * 180 // 180 days
 
@@ -80,12 +83,17 @@ async function register(username, password) {
   return { user, token: signToken(user.id) }
 }
 
-async function login(username, password) {
+// `ip` = the client's address, for the failed-login limits (loginLimiter.js).
+async function login(username, password, ip = 'unknown') {
   const name = String(username || '').trim().replace(/\s+/g, ' ')
-  const { rows } = await db.query('SELECT * FROM users WHERE username_lc = $1', [name.toLowerCase()])
+  const nameLc = name.toLowerCase()
+  limiter.check(nameLc, ip)
+  const { rows } = await db.query('SELECT * FROM users WHERE username_lc = $1', [nameLc])
   if (!rows.length || !checkPassword(String(password || ''), rows[0].password_hash)) {
+    limiter.fail(nameLc, ip)
     throw new Error('Hibás felhasználónév vagy jelszó')
   }
+  limiter.succeed(nameLc, ip)
   const user = publicUser(rows[0])
   return { user, token: signToken(user.id) }
 }

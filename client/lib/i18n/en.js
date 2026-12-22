@@ -339,6 +339,7 @@ const en = {
   "Tét / pont": "Stake / point",
   "Típus": "Type",
   "Törlés": "Clear",
+  "Túl sok sikertelen belépési kísérlet. Próbáld újra később.": "Too many failed login attempts. Please try again later.",
   "Túl hosszú jelszó": "Password too long",
   "Ulti bónusz (kevés adu)": "Ulti bonus (few trumps)",
   "Ulti büntetés": "Ulti penalty",

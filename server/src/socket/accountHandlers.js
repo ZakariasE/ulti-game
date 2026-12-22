@@ -2,6 +2,7 @@
 // socket.data.user — set from the handshake token on connect (see index.js) or
 // by these handlers — and is what rooms use to link a seat to an account.
 const auth = require('../auth')
+const { socketIp } = require('../loginLimiter')
 const profile = require('../stats/profile')
 const advanced = require('../stats/advanced')
 const { applyHideDefault } = require('./handlers')
@@ -19,7 +20,7 @@ function registerAccountHandlers(io, socket) {
 
   socket.on('auth:login', async ({ username, password } = {}, ack) => {
     try {
-      const { user, token } = await auth.login(username, password)
+      const { user, token } = await auth.login(username, password, socketIp(socket))
       socket.data.user = user
       if (typeof ack === 'function') ack({ user, token })
     } catch (err) {
