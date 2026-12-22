@@ -10,3 +10,15 @@
 .own { color: var(--gold-bright); }
 .none { color: var(--cream-faint); }
 .ok { color: #a6e3a1; font-size: 12px; }
+.primary { color: var(--ink, #1b120a); background: var(--gold); border-color: var(--gold); }
+.primary:hover:not(:disabled) { color: var(--ink, #1b120a); background: var(--gold-bright); }
+.recBtn { color: #fff; background: #a3362a; border-color: #c9473a; }
+.recBtn:hover:not(:disabled) { color: #fff; background: #b8402f; }
+.big { font-size: 15px; padding: 9px 22px; }
+.sessionBar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 14px 0 4px; }
+.progress { color: var(--cream-faint); font-size: 13px; letter-spacing: 1px; text-align: center; }
+.prompt {
+  font-family: var(--font-serif); color: var(--gold-bright); font-size: 3rem; text-align: center;
+  margin: 18px 0 10px;
+}
+.sessionBar:has(.big) { justify-content: center; }

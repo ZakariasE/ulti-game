@@ -675,11 +675,16 @@ must go through `t()` and get an `en.js` entry.**
   `localStorage['ulti:voice']` via `VoiceControl` (speaker button in the top bar).
   **New bubble wording → add a clip + `PHRASES` entry** (and the key to `KEYS` in
   `server/src/sounds.js` + `CLIP_LABELS`), or it falls back to the system voice.
-- **Custom sounds** (per user, everyone at the table hears them): a signed-in player uploads
-  one clip per clip key on the profile's *Saját hangok* tab (`components/profile/CustomSounds.js`;
-  MP3/OGG/WAV, ≤ 1 MB, ≤ 3 s — length measured client-side by decoding, WAV re-checked on the
-  server, format sniffed from the bytes). Stored in `user_sounds` (bytea) via `server/src/sounds.js`;
-  socket `sound:upload` / `sound:delete` / `sound:list {userIds}`; served by
+- **Custom sounds** (per user, everyone at the table hears them): on the profile's *Saját hangok*
+  tab (`components/profile/CustomSounds.js`) a signed-in player records (MediaRecorder, auto-stop
+  3.5 s) or picks a file per clip key, previews it, then saves or discards; *Felvétel sorban*
+  (`RecordSession.js`) walks every word in turn (click / Space to record and finish → next
+  word), then a review with re-record / discard and *Mind mentése*. `lib/soundPrep.js` decodes
+  anything the browser plays → mono 22.05 kHz, trims silence, levels loudness → 16-bit PCM WAV
+  (what you preview is what is saved). The server (`server/src/sounds.js`) takes only that WAV
+  (≤ 1 MB), repeats trim + level (`tidy`), enforces ≤ 3 s after trimming and stores a 64 kbps
+  MP3 (`@breezystack/lamejs`, loaded via `import()`) in `user_sounds` (bytea). Socket
+  `sound:upload {key, data}` / `sound:delete` / `sound:list {userIds}`; served by
   `GET /sounds/:userId/:key?v=<version>` (cached for good per version). At the table
   `Announcements` fetches the map for the seated accounts each hand and passes the speaker's
   map to `speak(…, { custom })`; their clip replaces the default for that word. Listeners can
