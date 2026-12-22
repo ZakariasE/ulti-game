@@ -7,7 +7,7 @@ export const RULES = {
     {
       title: 'Áttekintés',
       items: [
-        '3 játékos játszik (4 főnél az osztó kimarad, és két szomszédja lapjait nézi). 32 lapos magyar kártya: **Makk**, **Zöld**, **Piros**, **Tök**; lapértékek: Ász, Király, Felső, Alsó, 10, 9, 8, 7.',
+        '3 játékos játszik (4 főnél az osztó kimarad, és — ha a házigazda engedi — a többiek lapjait nézi; bárki elrejtheti előle a sajátját). 32 lapos magyar kártya: **Makk**, **Zöld**, **Piros**, **Tök**; lapértékek: Ász, Király, Felső, Alsó, 10, 9, 8, 7.',
         'Minden leosztásban egy **felvevő** játszik a két **védő** ellen. A felvevő **bemond** valamit (pl. Parti, Ulti, Betli), és pénzt nyer vagy veszít a két védőtől aszerint, hogy teljesíti-e.',
       ],
     },
@@ -103,7 +103,7 @@ export const RULES = {
     {
       title: 'Overview',
       items: [
-        '3 players (with 4, the dealer sits each hand out and watches both neighbours\' cards). 32-card Hungarian deck: **Makk** (acorns), **Zöld** (leaves), **Piros** (hearts), **Tök** (bells); ranks Ace, King, Over (Felső), Under (Alsó), 10, 9, 8, 7.',
+        '3 players (with 4, the dealer sits each hand out and — if the host allows it — watches the others\' cards; anyone can hide theirs). 32-card Hungarian deck: **Makk** (acorns), **Zöld** (leaves), **Piros** (hearts), **Tök** (bells); ranks Ace, King, Over (Felső), Under (Alsó), 10, 9, 8, 7.',
         'Each hand one **declarer** (felvevő) plays against two **defenders**. The declarer **announces** a contract (e.g. Parti, Ulti, Betli) and wins or loses money from both defenders depending on whether they make it. Game terms are kept in Hungarian.',
       ],
     },

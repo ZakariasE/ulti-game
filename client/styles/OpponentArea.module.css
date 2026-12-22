@@ -51,3 +51,13 @@
   padding: 2px 10px;
   border-radius: 999px;
 }
+
+/* I sit out and this player hides their hand: a tag over the card backs. */
+.hiddenNote {
+  position: absolute;
+  top: -18px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  z-index: 1;
+}

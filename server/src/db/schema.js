@@ -13,6 +13,8 @@ CREATE TABLE IF NOT EXISTS users (
   password_hash TEXT NOT NULL,
   created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+-- Profile setting: hide my hand from the sitting-out dealer (4 players) by default.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS hide_hand BOOLEAN NOT NULL DEFAULT false;
 
 CREATE TABLE IF NOT EXISTS games (
   id         SERIAL PRIMARY KEY,

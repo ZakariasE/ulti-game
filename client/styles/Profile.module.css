@@ -140,3 +140,5 @@
   border-radius: 8px; padding: 4px 8px; font: inherit; font-size: 13px; text-transform: none; letter-spacing: 0;
 }
 .tileSub { font-size: 12px; color: var(--cream-dim); }
+
+.setting { display: flex; align-items: center; gap: 8px; cursor: pointer; }

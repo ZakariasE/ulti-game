@@ -14,7 +14,7 @@ const pct = (won, of) => (of ? `${won}/${of} (${Math.round((won / of) * 100)}%)`
 
 export default function Profile() {
   const t = useT()
-  const { user, connected, request } = useSocket()
+  const { user, connected, request, updateSettings } = useSocket()
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
   const [open, setOpen] = useState(null) // expanded game id
@@ -49,6 +49,18 @@ export default function Profile() {
         )}
         {error && <div className={styles.panel}><p className={styles.error}>{t(error)}</p></div>}
         {user && !data && !error && <p className={styles.muted}>{t('Betöltés…')}</p>}
+
+        {user && (
+          <section className={styles.panel}>
+            <h2>{t('Beállítások')}</h2>
+            <label className={styles.setting}>
+              <input type="checkbox" checked={!!user.hideHand}
+                onChange={(e) => updateSettings({ hideHand: e.target.checked }).catch((err) => setError(err.message))} />
+              {t('Lapjaim elrejtése a kimaradó osztó elől (4 fő)')}
+            </label>
+            <p className={styles.muted}>{t('Alapértelmezés minden leosztásra; az asztalnál leosztásonként felülbírálhatod.')}</p>
+          </section>
+        )}
 
         {data && (
           <nav className={styles.tabs} role="tablist">

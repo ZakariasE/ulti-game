@@ -17,7 +17,7 @@ function request(event, payload) {
 
 export function SocketProvider({ children }) {
   const [connected, setConnected] = useState(false)
-  // Signed-in account ({ id, username }) or null for a guest. `undefined` until
+  // Signed-in account ({ id, username, hideHand }) or null for a guest. `undefined` until
   // the server has told us (auth:state on connect).
   const [user, setUser] = useState(undefined)
 
@@ -54,6 +54,13 @@ export function SocketProvider({ children }) {
     return user
   }
 
+  // Profile settings (signed in) — e.g. { hideHand }. The server answers with the updated user.
+  async function updateSettings(settings) {
+    const { user } = await request('profile:settings', settings)
+    setUser(user)
+    return user
+  }
+
   async function logout() {
     localStorage.removeItem(TOKEN_KEY)
     setUser(null)
@@ -61,7 +68,7 @@ export function SocketProvider({ children }) {
   }
 
   return (
-    <SocketContext.Provider value={{ socket: getSocket(), connected, emit, request, user, authenticate, logout }}>
+    <SocketContext.Provider value={{ socket: getSocket(), connected, emit, request, user, authenticate, updateSettings, logout }}>
       {children}
     </SocketContext.Provider>
   )

@@ -11,9 +11,21 @@ A web-based multiplayer implementation of **Ulti**, the Hungarian trick-taking c
 ### 4 players
 
 Same rules; each hand is played by 3. The **dealer sits out** (`state.sittingOutId`) and
-the dealer rotates every hand, so the sitter rotates too. The sitter watches the hands of
-the **two players seated next to them** (`sitterNeighborIds` → `sitter:hand` events from
-`_sendHand`; client merges them into `revealedHands`). Scores/buli/kötelező/premium cover
+the dealer rotates every hand, so the sitter rotates too. **Sitter view:** the sitter may
+watch the **three active hands** (never the talon), filtered on the **server** per player
+at send time: the host's table option `options.sitterView` (lobby, default on; off = no
+cards ever go to the sitter), then each player's hide setting — the profile default
+(`users.hide_hand` → `state.hideHandDefault[pid]`, set when an account takes the seat or
+changes it via `profile:settings`) overridden by this hand's toggle (`hand:hide {hidden}` →
+`state.hideHandThisHand`, reset in `prepareNextRound`). `isHandHidden` / `sitterView` /
+`handVisibilityFor` in `GameState.js`; `_sendSitterView` emits `sitter:hand {playerId,
+hand|null, hidden}` to the sitter only (from `_sendHand` and on every toggle), and
+`hand:visibility {hidden, byDefault}|null` tells each active player whether the dealer sees
+them. Resync: `revealedHands` (visible only) + `sitterHidden` + `myHandVisibility`. Client:
+hidden hands stay card backs tagged *elrejtette a lapjait*; `HandVisibility` (under my
+seat) shows the state + *Elrejtem / Megmutatom*. Rule reveals (terített, bemutatott ulti,
+claim) still show cards to everyone. Tests: `server/src/game/__tests__/sitterView.test.js`
+(real socket.io clients; checks every event for card ids). Scores/buli/kötelező/premium cover
 all 4 players (premium: +P 1st, −P last, middle 0). **Buli length auto** (lobby field left
 blank → `handsPerBuli: null`): **18** hands with 3 players, **24** with 4 (resolved at
 `game:start` / `startBuli`).
@@ -605,7 +617,7 @@ must go through `t()` and get an `en.js` entry.**
 
 ### State shape (server `state`, largely mirrored to clients)
 - `phase`: `LOBBY | DEALING | BIDDING | PLAYING | SCORING | BULI_OVER`.
-- `options`: `{ felkezes, fourAces (Négy ász biddable; default on), buli:{on,handsPerBuli,premium}, kotelezo:{on,ultiPenalty,betliPenalty}, stake }`.
+- `options`: `{ felkezes, fourAces (Négy ász biddable; default on), sitterView (4 players: sitter may watch hands; default on), buli:{on,handsPerBuli,premium}, kotelezo:{on,ultiPenalty,betliPenalty}, stake }`.
 - `bidding`: `{ mode:'felkezes'|'normal', phase:'BID'|'DISCARD'|'DECLARE'|'ROB_OFFER'|'POST_DEAL_DISCARD'|'DONE',
   currentBidderSeat, currentHighBid:{playerId, round, declaration}, kontra:{ [comp]:{level,step,lastParty} } (per-component bidding kontra; ×4/level),
   saidUlti/saidBetli/ultiLocked{pid} (kötelező credit tracking), consecutivePasses, history }`. Closing = **the current high bidder passes on their turn**.
@@ -623,10 +635,11 @@ must go through `t()` and get an `en.js` entry.**
 - **client→server:** `room:create` (w/ options), `room:join`, `game:start`, `bid:declare`,
   `bid:pass`, `bid:discard` (`{cardIds, hozam?, hozamOpen?}` — hozám add-ons at POST_DEAL_DISCARD; `hozamOpen` = terített durchmars add-on), `bid:rob`, `bid:kontra` (félkez per-component bidding kontra; `{components}`), `play:firstLead`,
   `card:play`, `claim:start`, `claim:respond`, `play:concede` (parti-less bedobás — hand ends as a loss),
-  `concede:start`/`concede:respond` (`{choice:'ok'|'hundred'}`)/`concede:decide` (`{playOn}`) — parti bedobás negotiation, `round:continue`, `buli:next`.
+  `concede:start`/`concede:respond` (`{choice:'ok'|'hundred'}`)/`concede:decide` (`{playOn}`) — parti bedobás negotiation, `round:continue`, `buli:next`, `hand:hide` (`{hidden}` — 4 players: hide my hand from the sitter this hand), `profile:settings` (`{hideHand}`, ack).
 - **server→client:** `room:created/joined`, `game:started`, `hand:dealt`, `talon:held`,
   `bid:state`, `bid:resolved`, `felkezes:redeal/reveal/playkontra`, `declarer:trump/marriages/revealed`,
   `hands:revealed` (`{hands:{pid→cards}}` — terített all-hand reveal after trick 1),
+  `sitter:hand` (`{playerId, hand|null, hidden}` — sitter only), `hand:visibility` (`{hidden, byDefault}|null`),
   `marriage:announced`, `kontra:updated`, `opening:info` (declarer only), `play:turnStart`,
   `card:played`, `trick:completed`, `round:completed`, `buli:completed`, `round:ready`, `claim:pending/result`,
   `concede:pending` (`{stage:'defenders'|'declarer'}`)/`concede:cancelled` (parti bedobás negotiation), `game:error`/`room:error`.

@@ -7,8 +7,9 @@ const {
   applyPlayCard, autoPlayCard, startClaim, respondClaim, applyConcede,
   startConcede, respondConcede, decideConcede, prepareNextRound,
   startBuli, commitBuliSettlement, buliSnapshot, randomizeSeating, drawInfo,
-  availableMarriages, marriageOptionsFor, sitterNeighborIds, eligibleKontra, eligibleEllen, biddingSnapshot,
+  availableMarriages, marriageOptionsFor, eligibleKontra, eligibleEllen, biddingSnapshot,
   publicDeclaration, handCounts, _getLegalCardIds,
+  isHandHidden, setHandHidden, handVisibilityFor,
 } = require('../game/GameState')
 const { resyncSnapshot } = require('./resync')
 const { recordRoundEnd, updateStake } = require('../stats/recorder')
@@ -53,6 +54,19 @@ function registerHandlers(io, socket) {
       _afterRejoin(io, socket, res)
     } catch (err) {
       socket.emit('room:rejoinFailed', { roomCode, message: err.message })
+    }
+  })
+
+  // 4 players: hide / show my hand from the sitting-out dealer for this hand.
+  // Takes effect at once — the sitter's view of this hand is updated now.
+  socket.on('hand:hide', ({ roomCode, hidden }) => {
+    try {
+      const { state, pid: me } = _seat(socket, roomCode)
+      setHandHidden(state, me, hidden)
+      _sendSitterView(io, state, me)
+      _sendVisibility(io, state, me)
+    } catch (err) {
+      socket.emit('game:error', { message: err.message })
     }
   })
 
@@ -506,7 +520,7 @@ function _dealAndAnnounce(io, roomCode, state, draw = null) {
     history: state.history || [],
     draw, // present only on the first deal: seat order + first dealer to reveal
   })
-  state.players.forEach((p) => _sendHand(io, state, p.id))
+  state.players.forEach((p) => { _sendHand(io, state, p.id); _sendVisibility(io, state, p.id) })
   // Tell the first bidder which two of their cards came from the talon.
   if (state.talonInHand) {
     io.to(state.talonInHand.playerId).emit('talon:held', { cardIds: state.talonInHand.cardIds })
@@ -516,10 +530,45 @@ function _dealAndAnnounce(io, roomCode, state, draw = null) {
 
 function _sendHand(io, state, playerId) {
   io.to(playerId).emit('hand:dealt', { hand: state.hands[playerId] })
-  // 4 players: the sitting-out dealer watches the hands of the two players
-  // seated next to them.
-  if (state.sittingOutId && sitterNeighborIds(state).includes(playerId)) {
-    io.to(state.sittingOutId).emit('sitter:hand', { playerId, hand: state.hands[playerId] })
+  _sendSitterView(io, state, playerId)
+}
+
+// 4 players: tell the sitting-out dealer (and only them) about one active
+// player's hand — the cards if they may see them, else `hand: null` (hidden;
+// the card count comes with the public handCounts). Nothing at all when the
+// host switched the sitter view off. Card ids go only to the sitter's socket.
+function _sendSitterView(io, state, playerId) {
+  const sitter = state.sittingOutId
+  if (!sitter || !state.options.sitterView || playerId === sitter) return
+  const p = state.players.find((x) => x.id === playerId)
+  if (!p || p.handSeat == null) return
+  // Terített: every hand is already public — don't take it away again.
+  if (_handsOpen(state)) return
+  const hidden = isHandHidden(state, playerId)
+  io.to(sitter).emit('sitter:hand', { playerId, hand: hidden ? null : state.hands[playerId] || [], hidden })
+}
+
+// Tell a player whether the sitting-out dealer can see their hand right now.
+function _sendVisibility(io, state, playerId) {
+  io.to(playerId).emit('hand:visibility', handVisibilityFor(state, playerId))
+}
+
+function _handsOpen(state) {
+  const play = state.play
+  return !!(play && play.declaration && play.declaration.open && play.trickCount >= 1 && !play.kontraNego)
+}
+
+// A signed-in player changed their profile default: apply it to every seat
+// they hold (from the next hand on; this hand only if they haven't toggled it).
+function applyHideDefault(io, userId, hidden) {
+  for (const state of rooms.rooms.values()) {
+    for (const p of state.players) {
+      if (p.userId !== userId) continue
+      state.hideHandDefault = { ...(state.hideHandDefault || {}), [p.id]: !!hidden }
+      if (!state.hands || !state.hands[p.id] || p.handSeat == null) continue
+      _sendSitterView(io, state, p.id)
+      _sendVisibility(io, state, p.id)
+    }
   }
 }
 
@@ -638,4 +687,4 @@ function _turnPayload(state) {
   }
 }
 
-module.exports = { registerHandlers }
+module.exports = { registerHandlers, applyHideDefault }
