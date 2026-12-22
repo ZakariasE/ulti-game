@@ -168,8 +168,10 @@ async function playHand(t, { contract, trump = 'makk', choose = (legal) => legal
     const tr = s.play.currentTrick
     const who = s.players.find((p) => p.handSeat === (tr.leaderSeat + tr.cards.length) % 3).id
     const c = t.byPid[who]
+    // The prompt for THIS turn: same player, and exactly the server's legal list.
+    const want = JSON.stringify(G._getLegalCardIds(s, who))
     const turn = await waitFor(c, 'play:turnStart', {
-      pred: (d) => d.currentPlayerId === who && d.legalCardIds.length === G._getLegalCardIds(s, who).length,
+      pred: (d) => d.currentPlayerId === who && JSON.stringify(d.legalCardIds) === want,
       since: c._turnMark || 0,
     })
     c._turnMark = c.events.length
