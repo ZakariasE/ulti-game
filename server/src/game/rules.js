@@ -72,8 +72,10 @@ function getLegalPlays(hand, trickCards, trumpSuit, contract) {
 
   // Rule 1: Must follow led suit if possible
   if (suitCards.length > 0) {
-    // Must beat within led suit if possible (unless current winner is a trump)
-    if (!currentWinnerIsTrump) {
+    // Must beat within the led suit if the winning card is in that suit — this
+    // includes a trump lead (the winner is a trump AND in the led suit). Only
+    // when someone has trumped a non-trump lead is there nothing to beat.
+    if (currentWinner.card.suit === ledSuit) {
       const beating = suitCards.filter(
         (c) => getCardStrength(c, hasTrumps) > currentWinnerStrength
       )
