@@ -15,13 +15,14 @@ const assert = require('node:assert/strict')
 const { io: ioClient } = require('socket.io-client')
 const G = require('../../game/GameState')
 
-// The server holds each finished trick on the table for 2 s (and plays a last
-// card after 0.7 s once PR #8 lands). Tests run those timers at once; nothing
-// else in the server or socket.io uses these exact delays.
+// The server holds each finished trick on the table for 2 s; tests run that
+// pause at once (nothing else in the server or socket.io uses a 2000 ms delay).
+// PR #8's 0.7 s last-card autoplay is left alone: the test clients always play
+// well within it, so the server finds nothing left to auto-play.
 function fastTimers() {
   const real = global.setTimeout
   if (real.__fast) return
-  const fast = (fn, ms, ...args) => real(fn, ms === 2000 || ms === 700 ? 0 : ms, ...args)
+  const fast = (fn, ms, ...args) => real(fn, ms === 2000 ? 0 : ms, ...args)
   fast.__fast = true
   global.setTimeout = fast
 }
