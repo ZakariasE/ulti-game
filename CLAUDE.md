@@ -650,6 +650,14 @@ must go through `t()` and get an `en.js` entry.**
   `MarriageBar`, `TrumpChoice` (concrete-suit pick before the opening lead; shown for any
   hidden-trump Normal contract, incl. the reopened félkez round), `RoundResult` (buli mode shows `declarerRaw`), `BuliScoreboard`,
   `BuliResult`/`BULI_OVER`, `Elszamolas` (client-only settlement). Lobby: `GameOptionsModal`, `WaitingRoom`.
+- **Spoken announcements** (`lib/voice.js`, hooked in `Announcements`): every new announcement
+  is spoken once — a seat's bubble line, else the plaque text; your own actions only if
+  enabled. Lines made only of known words (`PHRASES`) play recorded clips from
+  `public/sounds/hu/*.mp3` back to back (regenerate with `client/scripts/gen-voice-clips.py`);
+  anything else (names, redeal notice…) or a picked system voice uses `speechSynthesis`.
+  Queued (max 3 waiting), silent until the first user gesture. Settings per device in
+  `localStorage['ulti:voice']` via `VoiceControl` (speaker button in the top bar).
+  **New bubble wording → add a clip + `PHRASES` entry**, or it falls back to the system voice.
 - **Look & layout (brown felt card room):** theme tokens live in `styles/globals.css`
   (`--felt`, `--gold`, `--cream`, `--paper`/`--ink` for score sheets…); fonts via
   `next/font` in `_app.js` (Playfair Display serif + Inter, scoped by the `.app-fonts`

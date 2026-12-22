@@ -393,5 +393,11 @@ const en = {
   "üres": "empty",
   "ütés": "tricks",
   "Ő felvevőként": "They declaring",
+  "Hangos bemondások": "Spoken announcements",
+  "Hangerő": "Volume",
+  "Saját bemondásaim is": "Read my own actions too",
+  "Hang": "Voice",
+  "Felvett hangok": "Recorded voice",
+  "Próba": "Test",
 }
 export default en
