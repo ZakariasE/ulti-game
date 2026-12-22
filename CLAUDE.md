@@ -574,10 +574,11 @@ must go through `t()` and get an `en.js` entry.**
   Events (`socket/accountHandlers.js`, ack-style via `request()` in `SocketContext`):
   `auth:register|login|logout`, `auth:state` (server→client on connect), `profile:get`,
   `profile:game`. A signed-in player's seat carries `userId` and their account name.
+  Custom sounds: `sound:upload|delete|list` (see Client → Custom sounds).
 - **Database** (`server/src/db`): Postgres via `DATABASE_URL`; without it an embedded PGlite in
   `server/.data/pglite` (local dev, gitignored; nodemon ignores it). Schema in `db/schema.js`
-  (idempotent, applied at boot): `users`, `games`, `game_players`, `hands`, `results`,
-  `pair_results`.
+  (idempotent, applied at boot): `users`, `user_sounds`, `games`, `game_players`, `hands`,
+  `results`, `pair_results`.
 - **Player ids are stable per room** (`p_…`, not the socket id). Each socket joins a socket.io
   room named after its player id, so `io.to(playerId)` reaches the seat; handlers resolve the
   acting seat with `_seat(socket, roomCode)` — never use `socket.id` as a player id.
@@ -672,7 +673,17 @@ must go through `t()` and get an `en.js` entry.**
   anything else (names, redeal notice…) or a picked system voice uses `speechSynthesis`.
   Queued (max 3 waiting), silent until the first user gesture. Settings per device in
   `localStorage['ulti:voice']` via `VoiceControl` (speaker button in the top bar).
-  **New bubble wording → add a clip + `PHRASES` entry**, or it falls back to the system voice.
+  **New bubble wording → add a clip + `PHRASES` entry** (and the key to `KEYS` in
+  `server/src/sounds.js` + `CLIP_LABELS`), or it falls back to the system voice.
+- **Custom sounds** (per user, everyone at the table hears them): a signed-in player uploads
+  one clip per clip key on the profile's *Saját hangok* tab (`components/profile/CustomSounds.js`;
+  MP3/OGG/WAV, ≤ 1 MB, ≤ 3 s — length measured client-side by decoding, WAV re-checked on the
+  server, format sniffed from the bytes). Stored in `user_sounds` (bytea) via `server/src/sounds.js`;
+  socket `sound:upload` / `sound:delete` / `sound:list {userIds}`; served by
+  `GET /sounds/:userId/:key?v=<version>` (cached for good per version). At the table
+  `Announcements` fetches the map for the seated accounts each hand and passes the speaker's
+  map to `speak(…, { custom })`; their clip replaces the default for that word. Listeners can
+  turn it off (*Mások saját hangjai*, `others` in `ulti:voice`).
 - **Look & layout (brown felt card room):** theme tokens live in `styles/globals.css`
   (`--felt`, `--gold`, `--cream`, `--paper`/`--ink` for score sheets…); fonts via
   `next/font` in `_app.js` (Playfair Display serif + Inter, scoped by the `.app-fonts`
