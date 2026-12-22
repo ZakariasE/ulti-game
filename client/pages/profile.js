@@ -64,7 +64,7 @@ export default function Profile() {
           </nav>
         )}
 
-        {data && tab === 'advanced' && <AdvancedStats />}
+        {data && tab === 'advanced' && <AdvancedStats currency={cur} />}
 
         {data && tab === 'overview' && (
           <>
