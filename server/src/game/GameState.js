@@ -656,6 +656,22 @@ function _getLegalCardIds(state, playerId) {
   return legal.map((c) => c.id)
 }
 
+// Autoplay: the card the server should play on its own right now, or null.
+// Only a player's LAST card, on their turn in a running trick, with nothing
+// open that the play would cut short (opening lead, kontra negotiation, claim,
+// bedobás). Re-checked when the delayed play fires, so it is idempotent.
+function autoPlayCard(state) {
+  const play = state.play
+  if (state.phase !== 'PLAYING' || !play || !play.openingLeadDone) return null
+  if (play.kontraNego || play.claim || play.concede || play.conceded) return null
+  const turnSeat = (play.currentTrick.leaderSeat + play.currentTrick.cards.length) % HAND_N
+  const player = state.players.find((p) => p.handSeat === turnSeat)
+  const hand = player && state.hands[player.id]
+  if (!hand || hand.length !== 1) return null
+  if (!_getLegalCardIds(state, player.id).includes(hand[0].id)) return null
+  return { playerId: player.id, cardId: hand[0].id }
+}
+
 function _holdsBackUlti7(state, playerId) {
   const decl = state.play.declaration
   return playerId === state.play.declarerId && !!decl.trumpSuit && decl.scoring.includes('ulti')
@@ -1772,6 +1788,7 @@ module.exports = {
   applyBiddingKontra,
   biddingKontraOptions,
   applyPlayCard,
+  autoPlayCard,
   startClaim,
   respondClaim,
   applyConcede,
