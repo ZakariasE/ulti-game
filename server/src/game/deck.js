@@ -1,3 +1,5 @@
+const { randomInt } = require('crypto')
+
 const SUITS = ['makk', 'zold', 'piros', 'tok']
 const RANKS = ['asz', 'kiraly', 'felso', 'also', '10', '9', '8', '7']
 
@@ -11,9 +13,12 @@ function createDeck() {
   return deck
 }
 
+// Fisher–Yates with a cryptographically secure RNG: Math.random's generator
+// can in principle be reconstructed from its outputs, which would let someone
+// predict deals.
 function shuffle(deck) {
   for (let i = deck.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1))
+    const j = randomInt(i + 1)
     ;[deck[i], deck[j]] = [deck[j], deck[i]]
   }
   return deck

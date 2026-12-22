@@ -1,3 +1,4 @@
+const { randomInt } = require('crypto')
 const { normalizeCurrency } = require('./currency')
 const { createDeck, shuffle, deal, dealFelkezes } = require('./deck')
 const { getLegalPlays, determineTrickWinner, countTrickPoints } = require('./rules')
@@ -193,7 +194,7 @@ function randomizeSeating(state) {
   const n = state.players.length
   const seats = shuffle(state.players.map((_, i) => i)) // a permutation of 0..n-1
   state.players.forEach((p, i) => { p.seatIndex = seats[i] })
-  state.dealerIndex = Math.floor(Math.random() * n)
+  state.dealerIndex = randomInt(n)
 }
 
 // The reveal payload for the "draw" screen: seat order + who deals / bids first.

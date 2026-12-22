@@ -1,4 +1,7 @@
 const crypto = require('crypto')
+
+// Room code alphabet (6 characters, as before: digits + upper-case letters).
+const CODE_CHARS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ'
 const { createGameState } = require('../game/GameState')
 
 // How long a room with nobody connected is kept so its players can come back.
@@ -26,7 +29,7 @@ class RoomManager {
   _generateCode() {
     let code
     do {
-      code = Math.random().toString(36).slice(2, 8).toUpperCase()
+      code = Array.from({ length: 6 }, () => CODE_CHARS[crypto.randomInt(CODE_CHARS.length)]).join('')
     } while (this.rooms.has(code))
     return code
   }
