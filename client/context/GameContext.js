@@ -89,6 +89,8 @@ const initialState = {
   myTalon: null, // declarer only: the 2 talon cards they put down (viewable in play)
   revealedHands: null, // terített: { playerId -> [cards] } all hands, updated as cards are played
   sittingOutId: null, // 4 players: who sits this hand out (the dealer)
+  sitterHidden: {}, // I sit out: { playerId: true } for hands hidden from me (card backs only)
+  myHandVisibility: null, // I play in a 4-player hand: { hidden, byDefault } — can the sitter see my cards?
   felkezesReveal: null, // { playerId, cards } — required-ulti 5-card reveal
   claim: null, // { declarerId } while a "nincs több ütés" claim awaits defender votes
   claimVote: null, // this player's own vote ('yes' | 'no') on a pending claim
@@ -180,6 +182,8 @@ function resetForNewRound(state) {
     myTalon: null,
     handOver: false,
     revealedHands: null,
+    sitterHidden: {},
+    myHandVisibility: null,
     felkezesReveal: null,
     claim: null,
     claimVote: null,
@@ -220,9 +224,18 @@ function gameReducer(state, action) {
     case 'ROOM_PLAYER_JOINED':
       return { ...state, players: action.players }
 
-    case 'SITTER_HAND':
-      // 4 players: I'm sitting out and watch my two neighbours' hands.
-      return { ...state, revealedHands: { ...(state.revealedHands || {}), [action.playerId]: action.hand || [] } }
+    case 'SITTER_HAND': {
+      // 4 players: I'm sitting out and watch the active hands. `hand: null` =
+      // the player hides it from me (the server sends no cards then).
+      const revealedHands = { ...(state.revealedHands || {}) }
+      const sitterHidden = { ...state.sitterHidden }
+      if (action.hand) { revealedHands[action.playerId] = action.hand; delete sitterHidden[action.playerId] }
+      else { delete revealedHands[action.playerId]; sitterHidden[action.playerId] = true }
+      return { ...state, revealedHands, sitterHidden }
+    }
+
+    case 'HAND_VISIBILITY':
+      return { ...state, myHandVisibility: action.visibility || null }
 
     case 'GAME_STARTED':
       return {

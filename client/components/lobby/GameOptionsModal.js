@@ -6,6 +6,7 @@ import { useT } from '../../lib/i18n'
 const DEFAULTS = {
   felkezes: true,
   fourAces: true,
+  sitterView: true, // 4 players: the sitting-out dealer may watch the hands (players can still hide theirs)
   redealDouble: true, // all-pass redeal: dupla (×2, ×4, ×8…) vs tripla (×3, ×5, ×7, ×11…)
   buli: { on: true, handsPerBuli: '', premium: 50}, // '' = auto: 18 (3 fő) / 24 (4 fő)
   kotelezo: { on: true, ultiPenalty: 220, betliPenalty: 110 },
@@ -18,6 +19,7 @@ export default function GameOptionsModal({ onConfirm, onCancel }) {
   const t = useT()
   const [felkezes, setFelkezes] = useState(DEFAULTS.felkezes)
   const [fourAces, setFourAces] = useState(DEFAULTS.fourAces)
+  const [sitterView, setSitterView] = useState(DEFAULTS.sitterView)
   const [redealDouble, setRedealDouble] = useState(DEFAULTS.redealDouble)
   const [buliOn, setBuliOn] = useState(DEFAULTS.buli.on)
   const [handsPerBuli, setHandsPerBuli] = useState(DEFAULTS.buli.handsPerBuli)
@@ -34,6 +36,7 @@ export default function GameOptionsModal({ onConfirm, onCancel }) {
     onConfirm({
       felkezes,
       fourAces,
+      sitterView,
       redealDouble,
       buli: { on: buliOn, handsPerBuli: Number(handsPerBuli) > 0 ? Number(handsPerBuli) : null, premium: Number(premium) || 0 },
       kotelezo: {
@@ -73,6 +76,13 @@ export default function GameOptionsModal({ onConfirm, onCancel }) {
 
         <div className={styles.block}>
           <Toggle on={fourAces} set={setFourAces} label={t('Négy ász bemondás')} />
+        </div>
+
+        <div className={styles.block}>
+          <Toggle on={sitterView} set={setSitterView} label={t('4 főnél a kimaradó osztó látja a lapokat')} />
+          <div className={styles.note}>{sitterView
+            ? t('Bárki elrejtheti előle a saját lapjait.')
+            : t('Senki lapját nem látja — versenyasztalhoz ajánlott.')}</div>
         </div>
 
         <div className={styles.block}>

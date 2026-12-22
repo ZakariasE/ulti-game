@@ -20,6 +20,9 @@ export default function WaitingRoom({ roomCode }) {
   if (options?.felkezes) rules.push(t('Félkezes (5 lap, 4×)'))
   if (options?.felkezes && options?.redealDouble === false) rules.push(t('Újraosztás: tripla (×3, ×5, ×7…)'))
   if (options?.fourAces === false) rules.push(t('Négy ász kikapcsolva'))
+  rules.push(options?.sitterView === false
+    ? t('A kimaradó osztó nem látja a lapokat')
+    : t('A kimaradó osztó látja a lapokat (elrejthető)'))
   if (options?.buli?.on) {
     const hands = options.buli.handsPerBuli ?? (players.length === 4 ? 24 : 18)
     rules.push(`Buli — ${hands} ${t('leosztás')}${options.buli.handsPerBuli == null ? ` (${t('3 fő: 18, 4 fő: 24')})` : ''}, ${t('prémium')} ${options.buli.premium}`)

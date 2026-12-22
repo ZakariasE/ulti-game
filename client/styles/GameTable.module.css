@@ -246,7 +246,33 @@
   max-width: 1320px;
 }
 
-.mySeat { justify-self: start; }
+.mySeat { justify-self: start; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+
+/* 4 players: can the sitting-out dealer see my hand? (+ this hand's toggle) */
+.handVis {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--cream-dim);
+  background: rgba(20, 12, 6, 0.45);
+  border: 1px solid rgba(243, 231, 207, 0.15);
+  border-radius: 999px;
+  padding: 3px 4px 3px 10px;
+}
+.handVis::before { content: '👁'; }
+.handVisHidden::before { content: '🚫'; }
+.handVis button {
+  font: inherit;
+  font-weight: 700;
+  color: var(--gold-bright);
+  background: transparent;
+  border: 1px solid rgba(243, 231, 207, 0.25);
+  border-radius: 999px;
+  padding: 1px 8px;
+  cursor: pointer;
+}
+.handVis button:hover { border-color: var(--gold-bright); }
 .myHand { justify-self: center; }
 .myPile { justify-self: end; }
 

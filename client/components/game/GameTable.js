@@ -20,6 +20,7 @@ import KontraNegoBar from './KontraNegoBar'
 import MarriageBar from './MarriageBar'
 import ClaimBar from './ClaimBar'
 import TalonPeek from './TalonPeek'
+import HandVisibility from './HandVisibility'
 import Announcements from './Announcements'
 import ErrorToast from './ErrorToast'
 import CornerMenu from '../CornerMenu'
@@ -181,6 +182,7 @@ export default function GameTable({ roomCode }) {
                   sittingOut={sittingOutId === opp.id}
                   revealedCards={revealFor(opp.id)?.cards || null}
                   revealLabel={revealFor(opp.id)?.label}
+                  hiddenNote={iSitOut && state.sitterHidden?.[opp.id] ? t('elrejtette a lapjait') : null}
                   seatProps={seatProps(opp.id)}
                   bubbleSide={['topRight', 'right'].includes(positions[opp.id]) ? 'left' : 'right'}
                 />
@@ -230,10 +232,13 @@ export default function GameTable({ roomCode }) {
         <div className={styles.myRow}>
           <div className={styles.mySeat}>
             <Seat player={me} isMe sittingOut={iSitOut} bubbleSide="up" {...seatProps(myPlayerId)} />
+            <HandVisibility roomCode={roomCode} />
           </div>
           <div className={styles.myHand}>
             {iSitOut
-              ? <p className={styles.sitOutNote}>{t('Te osztasz — ebből a leosztásból kimaradsz. A két szomszédod lapjait látod.')}</p>
+              ? <p className={styles.sitOutNote}>{options?.sitterView === false
+                  ? t('Te osztasz — ebből a leosztásból kimaradsz. Ennél az asztalnál az osztó nem látja a lapokat.')
+                  : t('Te osztasz — ebből a leosztásból kimaradsz. A többiek lapjait látod, ha nem rejtik el.')}</p>
               : <PlayerHand roomCode={roomCode} />}
           </div>
           <div className={styles.myPile}>
