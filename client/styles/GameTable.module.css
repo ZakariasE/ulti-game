@@ -14,7 +14,9 @@
   background: linear-gradient(180deg, rgba(14, 8, 4, 0.92), rgba(14, 8, 4, 0.6));
   border-bottom: 1px solid var(--panel-border);
   position: relative;
-  z-index: 15;
+  /* Above the result sheet / trump picker (100), so Rules and the language
+     switch stay reachable; below the full-screen sheets (200). */
+  z-index: 150;
 }
 
 .contract {

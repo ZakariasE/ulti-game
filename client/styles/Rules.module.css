@@ -15,7 +15,7 @@
 .langSwitch .langOn, .langSwitch .langOn:hover:not(:disabled) { background: rgba(240, 207, 122, 0.25); color: var(--gold-bright); }
 
 .overlay {
-  position: fixed; inset: 0; z-index: 400; background: rgba(10, 6, 3, 0.72); backdrop-filter: blur(2px);
+  position: fixed; inset: 0; z-index: 1500; /* above every table overlay and announcement */ background: rgba(10, 6, 3, 0.72); backdrop-filter: blur(2px);
   display: flex; align-items: center; justify-content: center; padding: 24px;
 }
 .modal {

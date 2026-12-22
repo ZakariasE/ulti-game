@@ -1,4 +1,5 @@
 import { Fragment, useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import { useLang, useT } from '../../lib/i18n'
 import { RULES } from './content'
 import styles from '../../styles/Rules.module.css'
@@ -20,7 +21,10 @@ export default function RulesModal({ onClose }) {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
-  return (
+  // Rendered at the top of the page (inside .app-fonts, for the fonts): opened
+  // from the table's top bar it would otherwise be capped by that bar's
+  // stacking level and covered by the table's overlays.
+  return createPortal(
     <div className={styles.overlay} onClick={onClose}>
       <article className={styles.modal} onClick={(e) => e.stopPropagation()} aria-label={t('Szabályok')}>
         <header className={styles.head}>
@@ -49,6 +53,7 @@ export default function RulesModal({ onClose }) {
           ))}
         </div>
       </article>
-    </div>
+    </div>,
+    document.querySelector('.app-fonts') || document.body,
   )
 }
