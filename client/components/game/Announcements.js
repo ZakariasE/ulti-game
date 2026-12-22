@@ -16,9 +16,6 @@ function Timer({ id }) {
   return null
 }
 
-// Transient notifications. Ones tied to a player (bids, kontra, jelentés) are
-// shown as speech bubbles at that player's seat (see Seat); the rest (contract
-// won, trump revealed, redeal…) appear as a plaque over the table.
 // Speak each new announcement once (see lib/voice). A player's own action is
 // read as their short bubble line ("Passz", "Kontra: Parti"…); table-wide
 // notices as their full text. Your own actions stay silent unless enabled.
@@ -38,6 +35,9 @@ function useSpokenAnnouncements(list, myPlayerId, lang) {
   }, [list, myPlayerId, lang])
 }
 
+// Transient notifications. Ones tied to a player (bids, kontra, jelentés) are
+// shown as speech bubbles at that player's seat (see Seat); the rest (contract
+// won, trump revealed, redeal…) appear as a plaque over the table.
 export default function Announcements() {
   const { state } = useGame()
   const { lang } = useLang()
