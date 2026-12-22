@@ -22,6 +22,7 @@ import ClaimBar from './ClaimBar'
 import TalonPeek from './TalonPeek'
 import Announcements from './Announcements'
 import ErrorToast from './ErrorToast'
+import VoiceControl from './VoiceControl'
 import CornerMenu from '../CornerMenu'
 import styles from '../../styles/GameTable.module.css'
 import { useT } from '../../lib/i18n'
@@ -164,6 +165,7 @@ export default function GameTable({ roomCode }) {
             <button className={styles.ghostBtn} onClick={() => setShowHistory(true)}>{t('Pontok története')}</button>
           )}
           <span className={styles.roomCode}>{roomCode}</span>
+          <VoiceControl />
           <CornerMenu inline />
         </div>
       </header>
