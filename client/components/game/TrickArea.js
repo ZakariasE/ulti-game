@@ -19,7 +19,7 @@ export const SEAT_GEOMETRY = {
 export default function TrickArea({ positions = {} }) {
   const t = useT()
   const { state } = useGame()
-  const { currentTrick, lastTrickWinnerId, phase } = state
+  const { currentTrick, completedTricks, lastTrickWinnerId, phase } = state
   const winnerGeo = lastTrickWinnerId ? SEAT_GEOMETRY[positions[lastTrickWinnerId]] : null
 
   return (
@@ -38,7 +38,7 @@ export default function TrickArea({ positions = {} }) {
           </div>
         )
       })}
-      {currentTrick.length === 0 && phase === 'PLAYING' && (
+      {currentTrick.length === 0 && completedTricks.length === 0 && phase === 'PLAYING' && (
         <p className={styles.empty}>{t('Várakozás az első lapra…')}</p>
       )}
     </div>

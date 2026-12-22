@@ -451,6 +451,10 @@ function gameReducer(state, action) {
         ...state,
         currentTurnId: action.currentPlayerId,
         lastTrickWinnerId: null,
+        // A finished trick has already swept off the table: clear it now. Kept,
+        // it would pop back in (the sweep animation is tied to lastTrickWinnerId)
+        // until the next card replaced it.
+        currentTrick: state.currentTrick.length >= 3 ? [] : state.currentTrick,
         needsOpeningLead: action.currentPlayerId === state.myPlayerId ? !!action.needsOpeningLead : false,
         kontraOptions: action.currentPlayerId === state.myPlayerId ? (action.kontraOptions || []) : [],
         ellenOptions: action.currentPlayerId === state.myPlayerId ? (action.ellenOptions || []) : [],
