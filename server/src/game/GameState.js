@@ -645,8 +645,19 @@ function _trumpSuit(state) {
 function _getLegalCardIds(state, playerId) {
   const hand = state.hands[playerId]
   const { currentTrick } = state.play
-  const legal = getLegalPlays(hand, currentTrick.cards, _trumpSuit(state))
+  const trump = _trumpSuit(state)
+  let legal = getLegalPlays(hand, currentTrick.cards, trump)
+  // A declarer playing an Ulti must keep the trump 7 for the last trick: it is
+  // playable only when it is their sole legal card (forced).
+  if (_holdsBackUlti7(state, playerId) && legal.length > 1) {
+    legal = legal.filter((c) => !(c.suit === trump && c.rank === '7'))
+  }
   return legal.map((c) => c.id)
+}
+
+function _holdsBackUlti7(state, playerId) {
+  const decl = state.play.declaration
+  return playerId === state.play.declarerId && !!decl.trumpSuit && decl.scoring.includes('ulti')
 }
 
 // The declarer's opening lead: pick trump (if a normal trump declaration),

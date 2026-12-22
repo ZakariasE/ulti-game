@@ -52,6 +52,7 @@ export const RULES = {
         { list: [
           'A felvevő hív először; a játék az óramutatóval ellentétesen halad.',
           'Színre színt kell tenni; ha nincs, adut; és ha lehet, felül kell ütni.',
+          'Ultit vállaló felvevő az adu 7-est csak kényszerből teheti ki — ha az az egyetlen szabályos lapja.',
           'A tiszta Betli azonnal véget ér, ha a felvevő üt; a tiszta Durchmars, ha a védők ütnek.',
         ] },
       ],
@@ -147,6 +148,7 @@ export const RULES = {
         { list: [
           'The declarer leads first; play goes anticlockwise.',
           'You must follow suit; if you can\'t, you must play a trump; and you must beat the trick if you can.',
+          'A declarer playing an Ulti may play the trump 7 only when forced — when it is their only legal card.',
           'A plain Betli ends as soon as the declarer takes a trick; a plain Durchmars as soon as a defender does.',
         ] },
       ],

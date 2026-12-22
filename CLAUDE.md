@@ -290,6 +290,7 @@ card in teljes). They live in the same per-lane kontra maps (`bidding.kontra` /
 3. Must beat the current highest card in the trick if possible.
 4. Declarer leads the first trick.
 5. Play proceeds anticlockwise.
+6. **Ulti declarer keeps the trump 7:** when the declaration includes `ulti`, the declarer may play the trump 7 only when it is their **only legal card** (never as a lead or ruff while they hold another option). Defenders and non-ulti contracts are unaffected. `_holdsBackUlti7` in `_getLegalCardIds`; `PlayerHand` also hides it on a hidden-trump opening lead (the legal list is sent before the trump is picked).
 
 ### Scoring
 

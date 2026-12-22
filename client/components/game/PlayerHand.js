@@ -90,7 +90,12 @@ export default function PlayerHand({ roomCode }) {
               />
             )
           }
-          const isLegal = legalCardIds.includes(card.id)
+          // The server's legal list is sent before a hidden trump is picked, so on
+          // the opening lead hold back the Ulti's trump 7 here too (the server
+          // enforces it).
+          const ulti7 = openingLead && declaration && declaration.scoring.includes('ulti') &&
+            card.suit === effectiveTrump && card.rank === '7' && myHand.length > 1
+          const isLegal = legalCardIds.includes(card.id) && !ulti7
           return wrap(
             <CardComponent
               key={card.id}
