@@ -1,0 +1,12 @@
+/* The window: nothing outside it, nothing to scroll. */
+.viewport {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
+
+/* The table's canvas, scaled down from its top-left corner when the window is
+   smaller than the design size. */
+.canvas {
+  transform-origin: 0 0;
+}

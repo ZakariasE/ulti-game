@@ -25,6 +25,7 @@ import Announcements from './Announcements'
 import ErrorToast from './ErrorToast'
 import VoiceControl from './VoiceControl'
 import CornerMenu from '../CornerMenu'
+import FitToScreen from './FitToScreen'
 import styles from '../../styles/GameTable.module.css'
 import { useT } from '../../lib/i18n'
 
@@ -131,6 +132,7 @@ export default function GameTable({ roomCode }) {
   const shownTrump = declaration ? trumpSuit : currentHighBid?.declaration?.trumpSuit
 
   return (
+    <FitToScreen>
     <div className={styles.page}>
       <Announcements />
       <ErrorToast />
@@ -249,6 +251,7 @@ export default function GameTable({ roomCode }) {
         </div>
       </footer>
     </div>
+    </FitToScreen>
   )
 }
 
