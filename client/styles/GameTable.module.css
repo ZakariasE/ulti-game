@@ -260,8 +260,8 @@
   border-radius: 999px;
   padding: 3px 4px 3px 10px;
 }
-.handVis::before { content: '👁'; }
-.handVisHidden::before { content: '🚫'; }
+.handVis::before { content: '●'; color: var(--gold-bright); } /* the dealer sees my cards */
+.handVisHidden::before { color: var(--cream-faint); }
 .handVis button {
   font: inherit;
   font-weight: 700;
