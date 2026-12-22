@@ -78,11 +78,11 @@ function registerAccountHandlers(io, socket) {
 
   // Custom announcement sounds (see sounds.js). Upload/delete need an account;
   // anyone may ask which sounds the players at their table have.
-  socket.on('sound:upload', async ({ key, data, duration } = {}, ack) => {
+  socket.on('sound:upload', async ({ key, data } = {}, ack) => {
     if (typeof ack !== 'function') return
     if (!socket.data.user) return ack({ error: 'Jelentkezz be a saját hangokhoz' })
     try {
-      await sounds.save(socket.data.user.id, key, data, duration)
+      await sounds.save(socket.data.user.id, key, data)
       ack({ sounds: (await sounds.listFor([socket.data.user.id]))[socket.data.user.id] || {} })
     } catch (err) {
       ack({ error: _msg(err) })
