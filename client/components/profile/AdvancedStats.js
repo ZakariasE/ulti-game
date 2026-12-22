@@ -4,6 +4,7 @@ import { fmtSigned, signClass } from './format'
 import styles from '../../styles/Profile.module.css'
 import adv from '../../styles/AdvancedStats.module.css'
 import { useT } from '../../lib/i18n'
+import { fmtMoney } from '../../lib/currency'
 
 const SUIT_ROWS = [
   ['adu', 'Adu'], ['makk', 'Makk'], ['zold', 'Zöld'], ['tok', 'Tök'], ['piros', 'Piros'],
@@ -14,13 +15,13 @@ const SUIT_NAME = { adu: 'adu', makk: 'makk', zold: 'zöld', tok: 'tök', piros:
 
 const pct = (a, n) => (n ? Math.round((a / n) * 100) : null)
 
-// Win-rate cell: "62% (13/21)" with a thin bar.
-function Rate({ won, n }) {
+// Win-rate cell: "62% (13/21)" with a thin bar (no bar when `compact`).
+function Rate({ won, n, compact }) {
   const p = pct(won, n)
   if (p == null) return <span className={adv.none}>—</span>
   return (
     <span className={adv.rate}>
-      <span className={adv.bar}><span style={{ width: `${p}%` }} /></span>
+      {!compact && <span className={adv.bar}><span style={{ width: `${p}%` }} /></span>}
       <strong>{p}%</strong> <span className={adv.frac}>{won}/{n}</span>
     </span>
   )
@@ -36,7 +37,7 @@ function Seg({ value, onChange, options }) {
   )
 }
 
-export default function AdvancedStats() {
+export default function AdvancedStats({ currency }) {
   const t = useT()
   const { request } = useSocket()
   const [role, setRole] = useState('all')
@@ -52,12 +53,12 @@ export default function AdvancedStats() {
     const [suit, rank] = k.split('|')
     return { suit, rank, has }
   })
-  const filterKey = JSON.stringify({ role, round, contract, scope, cardList })
+  const filterKey = JSON.stringify({ role, round, contract, scope, cardList, currency })
 
   useEffect(() => {
     let live = true
     setLoading(true)
-    request('profile:advanced', { role, round, contract, scope, cards: cardList })
+    request('profile:advanced', { role, round, contract, scope, cards: cardList, currency })
       .then((d) => { if (live) { setData(d); setError('') } }, (e) => live && setError(e.message))
       .finally(() => live && setLoading(false))
     return () => { live = false }
@@ -158,6 +159,8 @@ export default function AdvancedStats() {
             <StatTable rows={data.bySaying} />
             <p className={styles.note}>{t('Egy bemondás több mondásból állhat (pl. Ulti + Parti) — itt mindegyik külön számít. Védőként „nyert” = a felvevő elbukta.')}</p>
           </section>
+
+          {data.kontra && <KontraStats k={data.kontra} />}
         </div>
       )}
 
@@ -225,5 +228,123 @@ function StatTable({ rows }) {
         ))}
       </tbody>
     </table>
+  )
+}
+
+const KONTRA_STEPS = { 1: 'Kontra', 2: 'Rekontra', 3: 'Szubkontra', 4: 'Mordkontra vagy több', '?': 'Ismeretlen' }
+const KONTRA_TIMING = {
+  five: '5 lappal (félkéz, ×4)',
+  ten: '10 lappal (játék közben, ×2)',
+  unknown: 'Ismeretlen (régebbi félkezes leosztás)',
+}
+
+// Kontra / rekontra / szubkontra… per kontrázható saying, by step and by timing.
+// Points / money = what the kontra level added to (or took from) the result.
+function KontraStats({ k }) {
+  const t = useT()
+  const money = (v) => fmtMoney(v, k.currency, { signed: true })
+  // "+1,64 EUR  +60 pont": money in the display currency, points beside it.
+  const Share = ({ x, show }) => (
+    <td className={`${styles.num} ${show ? signClass(x.money, styles) : ''}`}>
+      {show && <>{money(x.money)} <span className={adv.frac}>{fmtSigned(x.points)} {t('pont')}</span></>}
+    </td>
+  )
+  const roles = [['declarer', t('Felvevőként')], ['defender', t('Védőként')]].filter(([r]) => k.totals[r].n)
+  const bucketHead = (label) => (
+    <thead>
+      <tr>
+        <th>{label}</th>
+        {roles.map(([r, name]) => [
+          <th key={r} className={styles.num}>{name} — {t('nyert')}</th>,
+          <th key={r + 's'} className={styles.num}>{t('A kontra hozama')}</th>,
+        ])}
+      </tr>
+    </thead>
+  )
+  const bucketRow = (key, label, b) => (
+    <tr key={key}>
+      <td>{label}</td>
+      {roles.map(([r]) => [
+        <td key={r} className={styles.num}><Rate won={b[r].won} n={b[r].n} /></td>,
+        <Share key={r + 's'} x={b[r]} show={b[r].n > 0} />,
+      ])}
+    </tr>
+  )
+
+  return (
+    <section className={styles.panel}>
+      <h2>Kontra</h2>
+      {!roles.length ? <p className={styles.muted}>{t('Nincs a szűrőnek megfelelő leosztás.')}</p> : (
+        <>
+          <div className={adv.tiles}>
+            {roles.map(([r, name]) => {
+              const x = k.totals[r]
+              return (
+                <div key={r} className={styles.tile}>
+                  <span className={styles.tileLabel}>{name} — {t('megkontrázva')}</span>
+                  <span className={styles.tileValue}>{pct(x.kontrad, x.n)}%</span>
+                  <span className={adv.tileSub}>
+                    {x.kontrad} / {x.n} {t('mondás')}
+                    {x.kontrad > 0 && <> · {t('nyert kontrával')} {pct(x.kontradWon, x.kontrad)}%</>}
+                    {x.n > x.kontrad && <> · {t('kontra nélkül')} {pct(x.plainWon, x.n - x.kontrad)}%</>}
+                    {r === 'defender' && x.gaveKnown > 0 && <> · {t('te kontráztál: {a}/{n}', { a: x.gave, n: x.gaveKnown })}</>}
+                    {x.kontrad > 0 && <> · <span className={signClass(x.money, styles)}>{money(x.money)}</span></>}
+                  </span>
+                </div>
+              )
+            })}
+          </div>
+
+          {roles.map(([r, name]) => (
+            <table key={r} className={styles.table} style={{ marginTop: 12 }}>
+              <thead>
+                <tr>
+                  <th>{name}</th>
+                  <th className={styles.num}>{t('Megkontrázva')}</th>
+                  <th className={styles.num}>{t('Nyert kontrával')}</th>
+                  <th className={styles.num}>{t('Nyert kontra nélkül')}</th>
+                  <th className={styles.num}>{t('Rekontra után nyert')}</th>
+                  {r === 'defender' && <th className={styles.num}>{t('Te kontráztál')}</th>}
+                  <th className={styles.num}>{t('A kontra hozama')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {k.byType.filter((row) => row[r].n).map((row) => {
+                  const x = row[r]
+                  return (
+                    <tr key={row.type}>
+                      <td>{row.type}</td>
+                      <td className={styles.num}><Rate won={x.kontrad} n={x.n} compact /></td>
+                      <td className={styles.num}><Rate won={x.kontradWon} n={x.kontrad} compact /></td>
+                      <td className={styles.num}><Rate won={x.plainWon} n={x.n - x.kontrad} compact /></td>
+                      <td className={styles.num}><Rate won={x.rekontraWon} n={x.rekontra} compact /></td>
+                      {r === 'defender' && <td className={styles.num}><Rate won={x.gave} n={x.gaveKnown} compact /></td>}
+                      <Share x={x} show={x.kontrad > 0} />
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          ))}
+
+          {k.bySteps.length > 0 && (
+            <table className={styles.table} style={{ marginTop: 12 }}>
+              {bucketHead(t('Lépcső szerint'))}
+              <tbody>{k.bySteps.map((b) => bucketRow(b.step, t(KONTRA_STEPS[b.step]), b))}</tbody>
+            </table>
+          )}
+          {k.byTiming.length > 0 && (
+            <table className={styles.table} style={{ marginTop: 12 }}>
+              {bucketHead(t('Mikor jött a kontra'))}
+              <tbody>{k.byTiming.map((b) => bucketRow(b.timing, t(KONTRA_TIMING[b.timing]), b))}</tbody>
+            </table>
+          )}
+          <p className={styles.note}>
+            {t('Mondásonként számolva (pl. Ulti + Parti: a kettő külön). „A kontra hozama”: amennyivel a kontra (és a rekontra…) a ×1-hez képest növelte a nyereséged vagy a veszteséged. A lépcső a legmagasabb elért kontra; az időzítés az első kontráé. Ezt, és hogy ki kontrázott, a leosztás visszajátszásából számoljuk — régebbi leosztásoknál csak a kontra szintjéből, ha az egyértelmű. Az ellen mondások itt nem szerepelnek.')}
+            {k.unconverted > 0 && ` ${t('{n} tétel árfolyam hiányában kimaradt a pénzösszegből.', { n: k.unconverted })}`}
+          </p>
+        </>
+      )}
+    </section>
   )
 }
