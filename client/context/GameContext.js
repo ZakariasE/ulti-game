@@ -576,7 +576,7 @@ function gameReducer(state, action) {
       return { ...state, closedIds: action.closedIds || [], players: action.players || state.players, readyState: null }
 
     case 'LEFT_GAME':
-      // I closed the game — back to a clean slate for the start screen.
+      // The host closed the table — back to a clean slate for the start screen.
       return { ...initialState }
 
     case 'ROUND_READY':

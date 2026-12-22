@@ -76,6 +76,7 @@ function registerHandlers(io, socket) {
     try {
       const { state, pid: me } = _seat(socket, roomCode)
       if (!state) throw new Error('Room not found')
+      _requireHost(state, me, 'Csak a házigazda indíthatja a játékot')
       if (state.players.length !== 3 && state.players.length !== 4) throw new Error('3 vagy 4 játékos kell')
       // Buli length left on auto (null): 18 hands for 3 players, 24 for 4.
       if (state.options.buli.handsPerBuli == null) {
@@ -393,11 +394,12 @@ function registerHandlers(io, socket) {
     }
   })
 
-  // Elszámolás: any player may change the stake. Shared by the table, and the
-  // recorded account money is rewritten with it.
+  // Elszámolás: the table host may change the stake. Shared by the table, and
+  // the recorded account money is rewritten with it.
   socket.on('buli:stake', ({ roomCode, stake, currency }) => {
     try {
-      const { state } = _seat(socket, roomCode)
+      const { state, pid: me } = _seat(socket, roomCode)
+      _requireHost(state, me, 'Csak a házigazda módosíthatja a tétet')
       if (state.phase !== 'BULI_OVER') throw new Error('A tétet csak a buli végén lehet módosítani')
       const value = Number(stake)
       if (!Number.isFinite(value) || value < 0 || value > 1e6) throw new Error('Érvénytelen tét')
@@ -411,20 +413,23 @@ function registerHandlers(io, socket) {
     }
   })
 
-  // Lezárás (from the Elszámolás screen): this player leaves for good. Once
-  // anyone has closed, nobody can start another buli; the rest can still settle
-  // and close in their own time.
+  // Lezárás (from the Elszámolás screen): the table host closes the table for
+  // everyone — every seat is sent back to the start screen and the room is
+  // gone (stats were recorded when each buli ended).
   socket.on('game:close', ({ roomCode }) => {
     try {
       const { state, pid: me } = _seat(socket, roomCode)
+      _requireHost(state, me, 'Csak a házigazda zárhatja le az asztalt')
       if (state.phase !== 'BULI_OVER') throw new Error('Csak a buli végén lehet lezárni')
-      state.closedIds = [...new Set([...(state.closedIds || []), me])]
+      state.closedIds = state.players.map((p) => p.id)
       state._readyForBuli = null
-      rooms.removePlayer(socket.id)
-      socket.leave(roomCode)
-      socket.leave(me)
-      socket.emit('game:left', {})
-      io.to(roomCode).emit('game:closed', { closedIds: state.closedIds, players: state.players })
+      for (const sid of rooms.closeRoom(roomCode)) {
+        const s = io.sockets.sockets.get(sid)
+        if (!s) continue
+        s.leave(roomCode)
+        for (const p of state.players) s.leave(p.id)
+        s.emit('game:left', { closedByHost: true })
+      }
     } catch (err) {
       socket.emit('game:error', { message: err.message })
     }
@@ -435,6 +440,11 @@ function registerHandlers(io, socket) {
     const state = left && rooms.getRoom(left.roomCode)
     if (state) io.to(left.roomCode).emit('room:playerJoined', { players: state.players })
   })
+}
+
+function _requireHost(state, pid, message) {
+  const p = state.players.find((x) => x.id === pid)
+  if (!p || !p.isHost) throw new Error(message)
 }
 
 // The seat this socket holds in `roomCode` (actions always act as that seat).

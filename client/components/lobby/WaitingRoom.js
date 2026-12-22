@@ -11,7 +11,7 @@ export default function WaitingRoom({ roomCode }) {
   const { state } = useGame()
   const { emit } = useSocket()
   const { players, myPlayerId, options } = state
-  const isHost = players[0]?.id === myPlayerId
+  const isHost = !!players.find((p) => p.id === myPlayerId)?.isHost
   // 3 or 4 players (with 4, the dealer sits out each hand).
   const canStart = players.length === 3 || players.length === 4
   const [copied, setCopied] = useState(false)

@@ -18,7 +18,7 @@ export default function Elszamolas({ roomCode, onClose }) {
   const t = useT()
   const { state } = useGame()
   const { emit } = useSocket()
-  const { players, declaredScores, sidePairs, options, myPlayerId, buli, closedIds = [] } = state
+  const { players, declaredScores, sidePairs, options, myPlayerId, buli } = state
   const stake = options?.stake ?? 1
   const currency = options?.currency || DEFAULT_CURRENCY
   const [stakeInput, setStakeInput] = useState(String(stake))
@@ -63,7 +63,9 @@ export default function Elszamolas({ roomCode, onClose }) {
   }
 
   const buliCount = buli?.index || 1
-  const othersClosed = players.filter((p) => p.id !== myPlayerId && closedIds.includes(p.id))
+  // Only the table host (who opened the room) changes the stake and closes the table.
+  const host = players.find((p) => p.isHost)
+  const isHost = host?.id === myPlayerId
 
   return (
     <div className={own.screen}>
@@ -100,30 +102,30 @@ export default function Elszamolas({ roomCode, onClose }) {
           )) : <div className={styles.partiLine}>{t('Senki nem tartozik (döntetlen).')}</div>}
         </div>
 
-        <form className={own.stakeRow} onSubmit={saveStake}>
-          <label htmlFor="stake">{t('Tét / pont')}</label>
-          <input id="stake" className={own.stakeInput} value={stakeInput} inputMode="decimal"
-            onChange={(e) => setStakeInput(e.target.value)} />
-          <select className={own.curSelect} value={curInput} onChange={(e) => setCurInput(e.target.value)} aria-label={t('Pénznem')}>
-            {CURRENCIES.map((c) => <option key={c} value={c}>{c}</option>)}
-          </select>
-          <button type="submit" className={own.smallBtn} disabled={!stakeChanged}>{t('Módosítás')}</button>
-        </form>
-
-        {othersClosed.length > 0 && (
-          <p className={own.note}>{t('{names} már lezárta a játékot.', { names: othersClosed.map((p) => p.name).join(', ') })}</p>
+        {isHost ? (
+          <form className={own.stakeRow} onSubmit={saveStake}>
+            <label htmlFor="stake">{t('Tét / pont')}</label>
+            <input id="stake" className={own.stakeInput} value={stakeInput} inputMode="decimal"
+              onChange={(e) => setStakeInput(e.target.value)} />
+            <select className={own.curSelect} value={curInput} onChange={(e) => setCurInput(e.target.value)} aria-label={t('Pénznem')}>
+              {CURRENCIES.map((c) => <option key={c} value={c}>{c}</option>)}
+            </select>
+            <button type="submit" className={own.smallBtn} disabled={!stakeChanged}>{t('Módosítás')}</button>
+          </form>
+        ) : (
+          <p className={own.note}>{t('A tétet és a lezárást {name} (házigazda) intézi.', { name: host?.name || '?' })}</p>
         )}
 
         {confirmClose ? (
           <div className={own.actions}>
-            <span className={own.confirmText}>{t('Lezárod? Több buli nem indítható.')}</span>
+            <span className={own.confirmText}>{t('Lezárod az asztalt? Mindenki visszakerül a kezdőképernyőre, több buli nem indítható.')}</span>
             <button className={styles.btn} onClick={() => setConfirmClose(false)}>{t('Mégse')}</button>
             <button className={`${styles.btn} ${own.closeBtn}`} onClick={() => emit('game:close', { roomCode })}>{t('Lezárom')}</button>
           </div>
         ) : (
           <div className={own.actions}>
             <button className={styles.btn} onClick={onClose}>{t('Vissza')}</button>
-            <button className={`${styles.btn} ${own.closeBtn}`} onClick={() => setConfirmClose(true)}>{t('Lezárás')}</button>
+            {isHost && <button className={`${styles.btn} ${own.closeBtn}`} onClick={() => setConfirmClose(true)}>{t('Lezárás')}</button>}
           </div>
         )}
       </div>

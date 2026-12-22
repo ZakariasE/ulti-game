@@ -54,6 +54,9 @@ class RoomManager {
     const roomCode = this._generateCode()
     const state = createGameState(roomCode, [], options)
     const player = this._newPlayer(state, playerName, user, 0)
+    // The table host: whoever opened the room. Only they may start the game,
+    // change the stake and close the table. Kept on the (broadcast) player.
+    player.isHost = true
     state.players.push(player)
     this.rooms.set(roomCode, state)
     this._bind(socket, roomCode, player.id)
@@ -155,6 +158,8 @@ RoomManager.prototype.leaveRoom = function leaveRoom(socketId) {
   if (state && state.phase === 'LOBBY') {
     state.players = state.players.filter((p) => p.id !== left.pid)
     state.players.forEach((p, i) => { p.seatIndex = i })
+    // The host left the lobby: the next player in line takes over.
+    if (state.players.length && !state.players.some((p) => p.isHost)) state.players[0].isHost = true
     if (state._seatTokens) delete state._seatTokens[left.pid]
     if (!state.players.length) this.rooms.delete(left.roomCode)
   }
@@ -167,6 +172,22 @@ function _seatName(playerName, user) {
   const name = String(playerName || '').trim().slice(0, 20)
   if (!name) throw new Error('Előbb add meg a neved')
   return name
+}
+
+// Close a table for good: unbind every seat and forget the room. Returns the
+// socket ids that were seated (the caller tells them they left).
+RoomManager.prototype.closeRoom = function closeRoom(roomCode) {
+  const sockets = []
+  for (const [key, sid] of this.seatSocket) {
+    if (!key.startsWith(roomCode + '|')) continue
+    sockets.push(sid)
+    this.seatSocket.delete(key)
+    this.socketToRoom.delete(sid)
+  }
+  const timer = this.emptyTimers.get(roomCode)
+  if (timer) { clearTimeout(timer); this.emptyTimers.delete(roomCode) }
+  this.rooms.delete(roomCode)
+  return sockets
 }
 
 module.exports = new RoomManager()
