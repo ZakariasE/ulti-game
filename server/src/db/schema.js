@@ -16,6 +16,18 @@ CREATE TABLE IF NOT EXISTS users (
 -- Profile setting: hide my hand from the sitting-out dealer (4 players) by default.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS hide_hand BOOLEAN NOT NULL DEFAULT false;
 
+-- Custom announcement sounds: one clip per user per word (key = a clip name
+-- from client/lib/voice.js PHRASES). Played to everyone at that user's table.
+CREATE TABLE IF NOT EXISTS user_sounds (
+  user_id    INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  key        TEXT NOT NULL,
+  mime       TEXT NOT NULL,
+  data       BYTEA NOT NULL,
+  duration   REAL NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, key)
+);
+
 CREATE TABLE IF NOT EXISTS games (
   id         SERIAL PRIMARY KEY,
   room_code  TEXT NOT NULL,

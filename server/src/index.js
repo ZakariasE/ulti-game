@@ -5,6 +5,7 @@ const { registerHandlers } = require('./socket/handlers')
 const { registerAccountHandlers } = require('./socket/accountHandlers')
 const auth = require('./auth')
 const db = require('./db')
+const sounds = require('./sounds')
 
 const app = express()
 const server = http.createServer(app)
@@ -24,11 +25,28 @@ const corsOrigin = process.env.CLIENT_URL
 // Health check — Render (and other hosts) ping this to confirm the server is up.
 app.get('/', (req, res) => res.status(200).send('Ulti server OK'))
 
+// A player's custom announcement clip. The URL carries ?v=<upload time>, so
+// each version can be cached for good.
+app.get('/sounds/:userId/:key', async (req, res) => {
+  try {
+    const clip = await sounds.get(Number(req.params.userId), req.params.key)
+    if (!clip) return res.status(404).end()
+    res.set('Content-Type', clip.mime)
+    res.set('Cache-Control', req.query.v ? 'public, max-age=31536000, immutable' : 'no-cache')
+    res.send(Buffer.from(clip.data))
+  } catch (err) {
+    console.error('[sounds]', err)
+    res.status(500).end()
+  }
+})
+
 const io = new Server(server, {
   cors: {
     origin: corsOrigin,
     methods: ['GET', 'POST'],
   },
+  // Room for a 1 MB custom sound upload (sound:upload) plus framing.
+  maxHttpBufferSize: 1.5e6,
 })
 
 // Signed-in players send their session token in the handshake; a bad or

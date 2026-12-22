@@ -6,6 +6,7 @@ const { socketIp } = require('../loginLimiter')
 const profile = require('../stats/profile')
 const advanced = require('../stats/advanced')
 const { applyHideDefault } = require('./handlers')
+const sounds = require('../sounds')
 
 function registerAccountHandlers(io, socket) {
   socket.on('auth:register', async ({ username, password } = {}, ack) => {
@@ -70,6 +71,39 @@ function registerAccountHandlers(io, socket) {
       socket.data.user = user
       applyHideDefault(io, user.id, user.hideHand)
       ack({ user })
+    } catch (err) {
+      ack({ error: _msg(err) })
+    }
+  })
+
+  // Custom announcement sounds (see sounds.js). Upload/delete need an account;
+  // anyone may ask which sounds the players at their table have.
+  socket.on('sound:upload', async ({ key, data, duration } = {}, ack) => {
+    if (typeof ack !== 'function') return
+    if (!socket.data.user) return ack({ error: 'Jelentkezz be a saját hangokhoz' })
+    try {
+      await sounds.save(socket.data.user.id, key, data, duration)
+      ack({ sounds: (await sounds.listFor([socket.data.user.id]))[socket.data.user.id] || {} })
+    } catch (err) {
+      ack({ error: _msg(err) })
+    }
+  })
+
+  socket.on('sound:delete', async ({ key } = {}, ack) => {
+    if (typeof ack !== 'function') return
+    if (!socket.data.user) return ack({ error: 'Jelentkezz be a saját hangokhoz' })
+    try {
+      await sounds.remove(socket.data.user.id, key)
+      ack({ sounds: (await sounds.listFor([socket.data.user.id]))[socket.data.user.id] || {} })
+    } catch (err) {
+      ack({ error: _msg(err) })
+    }
+  })
+
+  socket.on('sound:list', async ({ userIds } = {}, ack) => {
+    if (typeof ack !== 'function') return
+    try {
+      ack({ sounds: await sounds.listFor(userIds) })
     } catch (err) {
       ack({ error: _msg(err) })
     }
