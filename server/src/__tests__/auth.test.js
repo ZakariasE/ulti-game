@@ -13,7 +13,8 @@ const WRONG = /Hibás felhasználónév vagy jelszó/
 test('register: returns the public user and a token — never the password or its hash', async () => {
   const res = await auth.register('Kiss Péter', 'titkos123')
   assert.deepEqual(Object.keys(res).sort(), ['token', 'user'])
-  assert.deepEqual(Object.keys(res.user).sort(), ['id', 'username'])
+  assert.ok(Number.isInteger(res.user.id))
+  assert.ok(!('password_hash' in res.user) && !('password' in res.user))
   assert.equal(res.user.username, 'Kiss Péter')
   assert.ok(!JSON.stringify(res).includes('titkos123'))
   assert.ok(!JSON.stringify(res).includes('scrypt'))

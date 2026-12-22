@@ -8,9 +8,17 @@
 //   • the félkez required-ulti reveal (5 cards, to everyone, until the second deal)
 //   • the declarer's hand while a claim is pending (shown to the defenders)
 //   • every active hand once a terített contract's trick 1 (and its kontra talk) is done
-//   • 4 players: the sitter sees their two neighbours' hands
+//   • 4 players: the sitter sees the hands the engine says they may watch
+//     (today: their two neighbours — sitterNeighborIds; PR #12 replaces that with
+//     sitterView, every hand not hidden by its owner — both are supported)
 const { ALL_IDS } = require('./table')
-const { sitterNeighborIds } = require('../../game/GameState')
+const G = require('../../game/GameState')
+
+// Player ids whose hands the sitting-out dealer may see right now.
+function sitterWatches(state) {
+  if (!state.sittingOutId) return []
+  return G.sitterView ? Object.keys(G.sitterView(state)) : G.sitterNeighborIds(state)
+}
 
 const IDS = new Set(ALL_IDS)
 
@@ -29,7 +37,7 @@ function visibleTo(state, pid, talonOwner) {
   }
   if (talonOwner === pid || (play && play.declarerId === pid)) add(state.talon)
   if (state.felkezesReveal) add(state.felkezesReveal.cards)
-  if (state.sittingOutId === pid) for (const id of sitterNeighborIds(state)) add(state.hands[id])
+  if (state.sittingOutId === pid) for (const id of sitterWatches(state)) add(state.hands[id])
   return out
 }
 
@@ -56,4 +64,4 @@ function talonOwnerOf(state) {
   return opener ? opener.id : null
 }
 
-module.exports = { visibleTo, cardIdsIn, talonOwnerOf }
+module.exports = { sitterWatches, visibleTo, cardIdsIn, talonOwnerOf }

@@ -242,6 +242,8 @@ test('4 players: the dealer sits out, rotates, and is never part of the hand\'s 
   assert.equal(Object.values(s.scores).reduce((x, v) => x + v, 0), 0)
 })
 
+// Today's rule. PR #12 replaces it (the sitter watches every hand not hidden by its
+// owner, via sitterView) and should update this test with it.
 test('4 players: the sitter\'s neighbours are the two seats next to them', () => {
   const s = T.newGame({ players: 4, dealer: 1 })
   T.dealSeeded(s, 5)

@@ -14,7 +14,7 @@ const S = require('../../__tests__/helpers/sockets')
 const T = require('../../__tests__/helpers/table')
 const { runSession } = require('../../__tests__/helpers/agent')
 const { seededRandom, withRandom, seedMathRandom } = require('../../__tests__/helpers/rng')
-const { visibleTo, cardIdsIn, talonOwnerOf } = require('../../__tests__/helpers/visibility')
+const { visibleTo, cardIdsIn, talonOwnerOf, sitterWatches } = require('../../__tests__/helpers/visibility')
 const { resyncSnapshot } = require('../resync')
 const { G, C } = T
 
@@ -145,13 +145,13 @@ test('wire, 3 players: a rob, a claim (declarer\'s hand shown) — nobody sees a
   assert.equal(t.state.play.completedTricks.length, 10)
 })
 
-test('wire, 4 players: the sitter sees exactly their two neighbours, the others nothing extra', async () => {
+test('wire, 4 players: the sitter sees exactly the hands they may watch, the others nothing extra', async () => {
   const t = await S.table(srv, 4)
   const w = watch(t)
   const sitter = t.state.sittingOutId
   await drive(t, w, { script: robScript(C.parti(), C.betli()) })
   const got = t.byPid[sitter].events.filter(([e]) => e === 'sitter:hand').map(([, d]) => d.playerId)
-  assert.deepEqual([...new Set(got)].sort(), G.sitterNeighborIds(t.state).sort())
+  assert.deepEqual([...new Set(got)].sort(), sitterWatches(t.state).sort())
   for (const [pid, c] of Object.entries(t.byPid)) {
     if (pid !== sitter) assert.ok(!c.events.some(([e]) => e === 'sitter:hand'), `${pid} got sitter:hand`)
   }
