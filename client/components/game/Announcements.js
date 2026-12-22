@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { useGame } from '../../context/GameContext'
+import { useSocket } from '../../context/SocketContext'
 import { useLang } from '../../lib/i18n'
 import { getVoiceSettings, speak } from '../../lib/voice'
 import styles from '../../styles/Announcements.module.css'
@@ -19,7 +20,21 @@ function Timer({ id }) {
 // Speak each new announcement once (see lib/voice). A player's own action is
 // read as their short bubble line ("Passz", "Kontra: Parti"…); table-wide
 // notices as their full text. Your own actions stay silent unless enabled.
-function useSpokenAnnouncements(list, myPlayerId, lang) {
+// Players with an account may have uploaded their own sounds; the map is
+// fetched for the table's accounts at the start of each hand.
+function useTableSounds(players, phase) {
+  const { request, connected } = useSocket()
+  const map = useRef({})
+  const userIds = players.map((p) => p.userId).filter(Boolean).sort().join(',')
+  useEffect(() => {
+    if (!connected || !userIds) { map.current = {}; return }
+    request('sound:list', { userIds: userIds.split(',').map(Number) })
+      .then((r) => { map.current = r.sounds || {} }, () => {})
+  }, [userIds, phase === 'BIDDING', connected])
+  return map
+}
+
+function useSpokenAnnouncements(list, myPlayerId, lang, players, sounds) {
   const lastId = useRef(null)
   useEffect(() => {
     const maxId = list.reduce((m, a) => Math.max(m, a.id), 0)
@@ -30,7 +45,9 @@ function useSpokenAnnouncements(list, myPlayerId, lang) {
     const { self } = getVoiceSettings()
     for (const a of fresh) {
       if (a.playerId && a.playerId === myPlayerId && !self) continue
-      speak(a.bubble || a.text, lang)
+      const uid = a.playerId && players.find((p) => p.id === a.playerId)?.userId
+      const custom = uid && sounds.current[uid] ? { userId: uid, sounds: sounds.current[uid] } : null
+      speak(a.bubble || a.text, lang, { custom })
     }
   }, [list, myPlayerId, lang])
 }
@@ -42,7 +59,8 @@ export default function Announcements() {
   const { state } = useGame()
   const { lang } = useLang()
   const list = state.announcements
-  useSpokenAnnouncements(list, state.myPlayerId, lang)
+  const sounds = useTableSounds(state.players, state.phase)
+  useSpokenAnnouncements(list, state.myPlayerId, lang, state.players, sounds)
   if (!list.length) return null
   const central = list.filter((a) => !a.bubble)
   return (

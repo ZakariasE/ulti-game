@@ -5,6 +5,7 @@ import { useSocket } from '../context/SocketContext'
 import MoneyChart from '../components/profile/MoneyChart'
 import GameDetail from '../components/profile/GameDetail'
 import AdvancedStats from '../components/profile/AdvancedStats'
+import CustomSounds from '../components/profile/CustomSounds'
 import { fmtSigned, signClass, fmtDate } from '../components/profile/format'
 import { CURRENCIES, DEFAULT_CURRENCY, fmtMoney } from '../lib/currency'
 import styles from '../styles/Profile.module.css'
@@ -18,7 +19,7 @@ export default function Profile() {
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
   const [open, setOpen] = useState(null) // expanded game id
-  const [tab, setTab] = useState('overview') // 'overview' | 'advanced'
+  const [tab, setTab] = useState('overview') // 'overview' | 'advanced' | 'sounds'
   // Display currency for money totals (remembered per browser).
   const [currency, setCurrencyState] = useState(null)
   useEffect(() => {
@@ -66,6 +67,7 @@ export default function Profile() {
           <nav className={styles.tabs} role="tablist">
             <button role="tab" aria-selected={tab === 'overview'} className={tab === 'overview' ? styles.tabOn : ''} onClick={() => setTab('overview')}>{t('Áttekintés')}</button>
             <button role="tab" aria-selected={tab === 'advanced'} className={tab === 'advanced' ? styles.tabOn : ''} onClick={() => setTab('advanced')}>{t('Részletes statisztika')}</button>
+            <button role="tab" aria-selected={tab === 'sounds'} className={tab === 'sounds' ? styles.tabOn : ''} onClick={() => setTab('sounds')}>{t('Saját hangok')}</button>
             {tab === 'overview' && (
               <label className={styles.curPick}>{t('Pénznem')}
                 <select value={cur} onChange={(e) => setCurrency(e.target.value)}>
@@ -77,6 +79,7 @@ export default function Profile() {
         )}
 
         {data && tab === 'advanced' && <AdvancedStats currency={cur} />}
+        {data && tab === 'sounds' && <CustomSounds userId={user.id} />}
 
         {data && tab === 'overview' && (
           <>

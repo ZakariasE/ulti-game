@@ -60,6 +60,10 @@ export default function VoiceControl() {
             <input type="checkbox" checked={s.self} disabled={s.muted} onChange={(e) => setVoiceSettings({ self: e.target.checked })} />
             {t('Saját bemondásaim is')}
           </label>
+          <label className={styles.row}>
+            <input type="checkbox" checked={s.others} disabled={s.muted} onChange={(e) => setVoiceSettings({ others: e.target.checked })} />
+            {t('Mások saját hangjai')}
+          </label>
           {tts && (
             <label className={styles.col}>
               <span>{t('Hang')}</span>

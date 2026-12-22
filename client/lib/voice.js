@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { SERVER_URL } from './socket'
 
 // Spoken announcements. A line made only of known Ulti words ("Passz",
 // "Kontra: Parti", "Makk ulti"…) is played from recorded clips in
@@ -7,6 +8,9 @@ import { useEffect, useState } from 'react'
 // SpeechSynthesis. Settings are kept per device in localStorage['ulti:voice'];
 // nothing plays before the first user gesture (browser autoplay rules) and
 // lines are queued so quick successive actions don't talk over each other.
+// A signed-in player may upload their own clip per word (profile → Saját
+// hangok, server/src/sounds.js); everyone at the table hears it in place of
+// the default when that player speaks, unless they switch `others` off.
 const KEY = 'ulti:voice'
 const CLIP_DIR = '/sounds/hu'
 
@@ -20,7 +24,21 @@ export const PHRASES = {
   durchmars: 'durchmars', betli: 'betli',
   piros: 'piros', makk: 'makk', zöld: 'zold', tök: 'tok',
 }
-const DEFAULTS = { muted: false, volume: 0.8, self: false, voiceURI: '' }
+// Clip name → how it is shown in the profile's sound list.
+// (Spelled out: PHRASES lists '20'/'40' first, as JS orders integer keys first.)
+export const CLIP_LABELS = {
+  passz: 'Passz', mehet: 'Mehet', felveszem_a_talont: 'Felveszem a talont', bemondom: 'Bemondom',
+  jelentes: 'Jelentés', husz: 'Húsz (20)', negyven: 'Negyven (40)', adu: 'Adu', ellen: 'Ellen', teritett: 'Terített',
+  kontra: 'Kontra', rekontra: 'Rekontra', szubkontra: 'Szubkontra', mordkontra: 'Mordkontra',
+  hirskontra: 'Hirskontra', fedaksari: 'Fedáksári',
+  parti: 'Parti', ulti: 'Ulti', negy_asz: 'Négy ász', negyven_szaz: '40-100', husz_szaz: '20-100',
+  durchmars: 'Durchmars', betli: 'Betli', piros: 'Piros', makk: 'Makk', zold: 'Zöld', tok: 'Tök',
+}
+
+export const defaultClipUrl = (key) => `${CLIP_DIR}/${key}.mp3`
+export const customClipUrl = (userId, key, version) => `${SERVER_URL}/sounds/${userId}/${key}?v=${version}`
+
+const DEFAULTS = { muted: false, volume: 0.8, self: false, others: true, voiceURI: '' }
 const MAX_QUEUE = 3 // older lines are dropped when the table moves faster than speech
 
 const listeners = new Set()
@@ -129,11 +147,19 @@ export function clipKeys(line) {
   return keys.length ? keys : null
 }
 
-export function speak(text, lang = 'hu', { force = false } = {}) {
+// `custom` = the speaker's uploaded sounds: { userId, sounds: { key: version } }.
+export function speak(text, lang = 'hu', { force = false, custom = null } = {}) {
   const s = getVoiceSettings()
   const line = speechText(text)
   if (!line || typeof window === 'undefined' || (s.muted && !force) || (!force && !isUnlocked())) return
-  queue.push({ line, lang, clips: s.voiceURI ? null : clipKeys(line) })
+  const keys = clipKeys(line)
+  const own = s.others && custom?.sounds && keys ? custom.sounds : null
+  const useOwn = own && keys.some((k) => own[k])
+  // A picked system voice reads everything — except a line the speaker recorded.
+  const clips = keys && (!s.voiceURI || useOwn)
+    ? keys.map((k) => (useOwn && own[k] ? customClipUrl(custom.userId, k, own[k]) : defaultClipUrl(k)))
+    : null
+  queue.push({ line, lang, clips })
   if (queue.length > MAX_QUEUE) queue = queue.slice(-MAX_QUEUE)
   if (!speaking) next()
 }
@@ -154,23 +180,22 @@ function next() {
     next()
   }
   // Some engines never report the end; don't let one stuck line block the rest.
-  watchdog = setTimeout(done, 2500 + item.line.length * 120)
+  watchdog = setTimeout(done, item.clips ? 1000 + item.clips.length * 3500 : 2500 + item.line.length * 120)
   if (item.clips) playClips(item.clips, volume, done)
   else speakSystem(item, s, volume, done)
 }
 
-// Play clips one after the other; a failed clip (missing file, autoplay
-// refusal) just ends the line.
+// Play clips one after the other; a clip that fails to load is skipped.
 let current = null
-function playClips(keys, volume, done) {
-  const [key, ...rest] = keys
-  if (!key) { done(); return }
-  const audio = new Audio(`${CLIP_DIR}/${key}.mp3`)
+function playClips(urls, volume, done) {
+  const [url, ...rest] = urls
+  if (!url) { done(); return }
+  const audio = new Audio(url)
   current = audio
   audio.volume = volume
   audio.onended = () => playClips(rest, volume, done)
-  audio.onerror = done
-  audio.play().catch(done)
+  audio.onerror = () => playClips(rest, volume, done)
+  audio.play().catch(() => {}) // a load failure lands in onerror; autoplay refusal → watchdog
 }
 
 function speakSystem(item, s, volume, done) {

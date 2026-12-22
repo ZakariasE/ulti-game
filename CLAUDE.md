@@ -574,10 +574,11 @@ must go through `t()` and get an `en.js` entry.**
   Events (`socket/accountHandlers.js`, ack-style via `request()` in `SocketContext`):
   `auth:register|login|logout`, `auth:state` (server→client on connect), `profile:get`,
   `profile:game`. A signed-in player's seat carries `userId` and their account name.
+  Custom sounds: `sound:upload|delete|list` (see Client → Custom sounds).
 - **Database** (`server/src/db`): Postgres via `DATABASE_URL`; without it an embedded PGlite in
   `server/.data/pglite` (local dev, gitignored; nodemon ignores it). Schema in `db/schema.js`
-  (idempotent, applied at boot): `users`, `games`, `game_players`, `hands`, `results`,
-  `pair_results`.
+  (idempotent, applied at boot): `users`, `user_sounds`, `games`, `game_players`, `hands`,
+  `results`, `pair_results`.
 - **Player ids are stable per room** (`p_…`, not the socket id). Each socket joins a socket.io
   room named after its player id, so `io.to(playerId)` reaches the seat; handlers resolve the
   acting seat with `_seat(socket, roomCode)` — never use `socket.id` as a player id.
@@ -672,7 +673,22 @@ must go through `t()` and get an `en.js` entry.**
   anything else (names, redeal notice…) or a picked system voice uses `speechSynthesis`.
   Queued (max 3 waiting), silent until the first user gesture. Settings per device in
   `localStorage['ulti:voice']` via `VoiceControl` (speaker button in the top bar).
-  **New bubble wording → add a clip + `PHRASES` entry**, or it falls back to the system voice.
+  **New bubble wording → add a clip + `PHRASES` entry** (and the key to `KEYS` in
+  `server/src/sounds.js` + `CLIP_LABELS`), or it falls back to the system voice.
+- **Custom sounds** (per user, everyone at the table hears them): on the profile's *Saját hangok*
+  tab (`components/profile/CustomSounds.js`) a signed-in player records (MediaRecorder, auto-stop
+  3.5 s) or picks a file per clip key, previews it, then saves or discards; *Felvétel sorban*
+  (`RecordSession.js`) walks every word in turn (click / Space to record and finish → next
+  word), then a review with re-record / discard and *Mind mentése*. `lib/soundPrep.js` decodes
+  anything the browser plays → mono 22.05 kHz, trims silence, levels loudness → 16-bit PCM WAV
+  (what you preview is what is saved). The server (`server/src/sounds.js`) takes only that WAV
+  (≤ 1 MB), repeats trim + level (`tidy`), enforces ≤ 3 s after trimming and stores a 64 kbps
+  MP3 (`@breezystack/lamejs`, loaded via `import()`) in `user_sounds` (bytea). Socket
+  `sound:upload {key, data}` / `sound:delete` / `sound:list {userIds}`; served by
+  `GET /sounds/:userId/:key?v=<version>` (cached for good per version). At the table
+  `Announcements` fetches the map for the seated accounts each hand and passes the speaker's
+  map to `speak(…, { custom })`; their clip replaces the default for that word. Listeners can
+  turn it off (*Mások saját hangjai*, `others` in `ulti:voice`).
 - **Look & layout (brown felt card room):** theme tokens live in `styles/globals.css`
   (`--felt`, `--gold`, `--cream`, `--paper`/`--ink` for score sheets…); fonts via
   `next/font` in `_app.js` (Playfair Display serif + Inter, scoped by the `.app-fonts`
