@@ -441,6 +441,11 @@ Unmet at buli end costs **−220** (Ulti) / **−110** (Betli/40-100), individua
   mandatory. `_isMandatoryBetli` sets `state.bidding.mandatoryBetli` on every
   (out)bid; `applyBidPass` blocks a defender's pass while their lane is ×1;
   cleared at the second deal; the client disables Passz + shows a hint.
+  **Kontra is pre-selected** for a defender who must kontra (`BID_STATE` stages their own lane, so
+  one press of Kontrázok), and **when the first defender kontras, the second defender's line is
+  kontra'd automatically** and their turn is skipped (`_autoMandatoryKontra` in
+  `applyBiddingKontra`; logged as its own `kontra` history entry with `auto:true`).
+  `biddingSnapshot.recentActions` (last 4) lets the client announce both.
 - **Credit is for *saying* it in the FÉLKEZ (5-card) round.** For the **Ulti**
   specifically, credit requires holding **≤3 trump cards** of the named suit in
   the 5-card hand — a 4-5 trump ulti does **not** satisfy the requirement (and

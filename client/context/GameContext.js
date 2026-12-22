@@ -262,16 +262,30 @@ function gameReducer(state, action) {
 
     case 'BID_STATE': {
       // Flash a banner for each new bidding action (declare/kontra) exactly once.
-      let bidToast = {}
-      if (action.historyLen > state.lastBidSeq) {
-        const t = bidActionToast(state, action.lastAction, action.currentHighBid?.declaration, action.kontra)
-        if (t) {
-          bidToast = {
-            ...announce(state, t.text, t.kind, action.lastAction.playerId, t.bubble),
-            lastBids: { ...(state.lastBids || {}), [action.lastAction.playerId]: { text: t.bubble, kind: t.kind } },
-          }
+      // One move can add several (a kötelező betli kontra also kontras for the
+      // other defender), so walk the recent ones past what was already shown.
+      let toasted = state
+      const recent = action.recentActions || (action.lastAction ? [action.lastAction] : [])
+      const firstIdx = (action.historyLen || 0) - recent.length // history index of recent[0]
+      recent.forEach((a, i) => {
+        if (firstIdx + i < state.lastBidSeq) return
+        const t = bidActionToast(toasted, a, action.currentHighBid?.declaration, action.kontra)
+        if (!t) return
+        toasted = {
+          ...toasted,
+          ...announce(toasted, t.text, t.kind, a.playerId, t.bubble),
+          lastBids: { ...(toasted.lastBids || {}), [a.playerId]: { text: t.bubble, kind: t.kind } },
         }
+      })
+      const bidToast = toasted === state ? {} : {
+        announceSeq: toasted.announceSeq, announcements: toasted.announcements, lastBids: toasted.lastBids,
       }
+      // Kötelező betli: as a defender whose own line is still ×1 I must kontra
+      // (or outbid), so my kontra comes pre-selected — one press of Kontrázok.
+      const myLane = action.kontra && action.kontra[state.myPlayerId]
+      const mustKontraMine = !!action.mandatoryBetli && action.phase === 'BID' &&
+        action.currentBidderId === state.myPlayerId && action.currentHighBid &&
+        action.currentHighBid.playerId !== state.myPlayerId && myLane && myLane.level <= 1
       return {
         ...state,
         ...bidToast,
@@ -283,7 +297,7 @@ function gameReducer(state, action) {
         redealMultiplier: action.redealMultiplier || 1,
         biddingKontra: action.kontra || {}, // per-lane: { [lane]: { level, lastParty } }
         mandatoryBetli: !!action.mandatoryBetli,
-        pendingBidKontra: [], // clear staged bidding-kontra picks on any state change
+        pendingBidKontra: mustKontraMine ? [state.myPlayerId] : [], // reset staged picks on any state change
         // Keep the discard selection only while a discard is in progress.
         pendingDiscard: (action.phase === 'DISCARD' || action.phase === 'POST_DEAL_DISCARD') ? state.pendingDiscard : [],
         pendingHozam: action.phase === 'POST_DEAL_DISCARD' ? state.pendingHozam : [],

@@ -551,7 +551,35 @@ function applyBiddingKontra(state, playerId, lanes) {
   state.bidding.consecutivePasses = 0
   state.bidding.history.push({ playerId, action: 'kontra', components: raised })
   state.bidding.currentBidderSeat = getNextBidderSeat(player.handSeat, HAND_N)
+
+  // Kötelező betli: both defenders must kontra it anyway, so when one kontras
+  // their own line the other's (still undoubled) line is kontra'd for them and
+  // their turn is skipped — straight back to the declarer.
+  const auto = _autoMandatoryKontra(state, playerId, myParty, raised)
+  if (auto) {
+    raised.push(auto.lane)
+    const other = state.players.find((p) => p.id === auto.playerId)
+    state.bidding.history.push({ playerId: auto.playerId, action: 'kontra', components: [auto.lane], auto: true })
+    if (state.bidding.currentBidderSeat === other.handSeat) {
+      state.bidding.currentBidderSeat = getNextBidderSeat(other.handSeat, HAND_N)
+    }
+  }
   return { kontra: state.bidding.kontra, raised }
+}
+
+// The other defender's line on a kötelező (mandatory-kontra) betli, kontra'd
+// automatically when the first defender kontras theirs: { playerId, lane } or null.
+function _autoMandatoryKontra(state, playerId, myParty, raised) {
+  const b = state.bidding
+  if (!b.mandatoryBetli || myParty !== 'defenders' || !raised.includes(playerId)) return null
+  const otherId = Object.keys(b.kontra).find((lane) => lane !== playerId &&
+    state.players.some((p) => p.id === lane) && lane !== b.currentHighBid.playerId)
+  const k = otherId && b.kontra[otherId]
+  if (!k || k.level > 1) return null
+  k.level *= 4
+  k.step = (k.step || 0) + 1
+  k.lastParty = 'defenders'
+  return { playerId: otherId, lane: otherId }
 }
 
 // Félkezes: everyone passed twice with no bid → redeal, whole-hand value ×2
@@ -1789,6 +1817,9 @@ function biddingSnapshot(state) {
     // for each declare/kontra exactly once (dedup on historyLen).
     historyLen: b.history.length,
     lastAction: b.history.length ? b.history[b.history.length - 1] : null,
+    // The last few actions, for when one move adds several (a kötelező betli
+    // kontra also kontras for the other defender): the client flashes each new one.
+    recentActions: b.history.slice(-4),
     currentHighBid: b.currentHighBid
       ? { playerId: b.currentHighBid.playerId, round: b.currentHighBid.round, declaration: publicDeclaration(b.currentHighBid.declaration) }
       : null,

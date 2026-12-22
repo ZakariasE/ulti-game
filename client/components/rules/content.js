@@ -93,7 +93,7 @@ export const RULES = {
       title: 'Buli és kötelező mondások',
       items: [
         'A **buli** több leosztásból áll (alapból 18, négy főnél 24). Csak a felvevő saját eredménye számít. A buli végén az első **prémiumot** kap, az utolsó ugyanannyit fizet.',
-        '**Kötelező mondások:** a buli alatt mindenkinek félkézben mondania kell egy **Ultit** (legfeljebb 3 aduval) és egy **Betlit vagy 40-100-at**. Aki nem teljesíti, büntetést fizet (alapból 220 / 110). A kötelezőt teljesítő (félkezes) betlit a védőknek kötelező kontrázni vagy felülmondani.',
+        '**Kötelező mondások:** a buli alatt mindenkinek félkézben mondania kell egy **Ultit** (legfeljebb 3 aduval) és egy **Betlit vagy 40-100-at**. Aki nem teljesíti, büntetést fizet (alapból 220 / 110). A kötelezőt teljesítő (félkezes) betlit a védőknek kötelező kontrázni vagy felülmondani — ha az első védő kontráz, a második kontrája automatikus.',
         '**Elszámolás:** a buli végén a pontkülönbségekből a tét alapján kijön, ki kinek mennyit fizet. A tétet és a pénznemet ott még módosítani lehet; a **Lezárás** után nem indítható új buli.',
       ],
     },
@@ -189,7 +189,7 @@ export const RULES = {
       title: 'Buli and required sayings',
       items: [
         'A **buli** is a series of hands (18 by default, 24 with four players). Only each declarer\'s own result counts. At the end the leader receives a **premium** and the last player pays the same.',
-        '**Kötelező mondások** (required sayings): during a buli everyone must announce, in félkéz, one **Ulti** (with at most 3 trumps) and one **Betli or 40-100**. Anyone who doesn\'t pays a penalty (220 / 110 by default). The (félkéz) betli that completes a requirement must be doubled or outbid by the defenders.',
+        '**Kötelező mondások** (required sayings): during a buli everyone must announce, in félkéz, one **Ulti** (with at most 3 trumps) and one **Betli or 40-100**. Anyone who doesn\'t pays a penalty (220 / 110 by default). The (félkéz) betli that completes a requirement must be doubled or outbid by the defenders — once the first defender kontras, the second one\'s kontra is automatic.',
         '**Elszámolás** (settlement): at the end of a buli the point differences and the stake give who pays whom. The stake and currency can still be changed there; after **Lezárás** (close) no new buli can start.',
       ],
     },
