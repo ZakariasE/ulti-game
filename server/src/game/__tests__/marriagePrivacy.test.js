@@ -3,6 +3,10 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const http = require('http')
+// No shuffle: the deck is dealt in order, so every hand holds a King + Over
+// (makk / piros / tök) and the announcements happen in the first trick.
+// Must be stubbed before GameState (via handlers) loads and copies it.
+require('../deck').shuffle = (d) => d
 const { Server } = require('socket.io')
 const { io: ioClient } = require('socket.io-client')
 const { registerHandlers } = require('../../socket/handlers')
@@ -22,7 +26,8 @@ test.after(() => {
   for (const timer of rooms.emptyTimers.values()) clearTimeout(timer)
 })
 
-// A bot that declares a plain Parti when it opens, passes otherwise, and
+// A bot that declares a plain Parti when it opens (putting down its last two
+// cards — the picked-up talon), passes otherwise, and
 // announces every marriage it holds on its first card.
 function bot(name) {
   const c = ioClient(url, { transports: ['websocket'], forceNew: true })
@@ -34,7 +39,7 @@ function bot(name) {
   c.on('bid:state', (d) => {
     if (d.currentBidderId !== c.pid) return
     if (d.phase === 'DISCARD') {
-      c.emit('bid:discard', { roomCode: c.room, cardIds: c.hand.slice(0, 2).map((x) => x.id) })
+      c.emit('bid:discard', { roomCode: c.room, cardIds: c.hand.slice(-2).map((x) => x.id) })
       c.emit('bid:declare', { roomCode: c.room, type: 'simple', color: 'normal' })
     } else if (d.phase !== 'DECLARE') c.emit('bid:pass', { roomCode: c.room })
   })
@@ -83,7 +88,8 @@ test('marriage announcements reach the table as values only', async () => {
     for (let i = 0; i < 400 && !(announced('declarer:marriages') && announced('marriage:announced')); i++) {
       await new Promise((r) => setTimeout(r, 25))
     }
-    assert.ok(announced('declarer:marriages') || announced('marriage:announced'), 'no marriage was announced')
+    assert.ok(announced('declarer:marriages'), 'the declarer announced no marriage')
+    assert.ok(announced('marriage:announced'), 'no defender announced a marriage')
 
     // A rejoin snapshot mid-hand must not carry suits either.
     const state = rooms.getRoom(bots[0].room)
