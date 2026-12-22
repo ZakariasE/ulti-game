@@ -8,7 +8,7 @@ const {
   startConcede, respondConcede, decideConcede, prepareNextRound,
   startBuli, commitBuliSettlement, buliSnapshot, randomizeSeating, drawInfo,
   availableMarriages, marriageOptionsFor, eligibleKontra, eligibleEllen, biddingSnapshot,
-  publicDeclaration, handCounts, _getLegalCardIds,
+  publicDeclaration, publicMarriages, handCounts, _getLegalCardIds,
   isHandHidden, setHandHidden, handVisibilityFor,
 } = require('../game/GameState')
 const { resyncSnapshot } = require('./resync')
@@ -184,7 +184,7 @@ function registerHandlers(io, socket) {
       _commitKontra(io, roomCode, state, me, kontra)
       const result = applyFirstLead(state, me, cardId, trumpSuit, announcedMarriages)
       io.to(roomCode).emit('declarer:trump', { trumpSuit: state.play.declaration.trumpSuit })
-      io.to(roomCode).emit('declarer:marriages', { announcedMarriages: state.play.declaration.announcedMarriages })
+      io.to(roomCode).emit('declarer:marriages', { announcedMarriages: publicMarriages(state.play.declaration.announcedMarriages) })
       _afterPlay(io, roomCode, state, me, result)
     } catch (err) {
       socket.emit('game:error', { message: err.message })
@@ -199,7 +199,7 @@ function registerHandlers(io, socket) {
       const result = applyPlayCard(state, me, cardId, announcedMarriages)
       const mine = state.play.marriages[me]
       if (wasFirstCard && mine && mine.length) {
-        io.to(roomCode).emit('marriage:announced', { playerId: me, marriages: mine })
+        io.to(roomCode).emit('marriage:announced', { playerId: me, marriages: publicMarriages(mine) })
       }
       _afterPlay(io, roomCode, state, me, result)
     } catch (err) {

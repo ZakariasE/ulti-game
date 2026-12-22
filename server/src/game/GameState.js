@@ -659,6 +659,12 @@ function availableMarriages(hand) {
   })
 }
 
+// What the table may learn about announced marriages: only their values
+// (20 / 40), never the suit — the suit would reveal the player's K+O.
+function publicMarriages(list) {
+  return (list || []).map((m) => ({ value: m.value }))
+}
+
 // Validate & record a player's announced marriages (called on their first card).
 // Marriages (jelentés) only count in contracts that carry a Parti; otherwise
 // there is nothing for them to contribute to, so they cannot be announced.
@@ -1812,6 +1818,7 @@ function handCounts(state) {
 }
 
 module.exports = {
+  publicMarriages,
   replayStartHands,
   isHandHidden, sitterVisibleIds, sitterView, setHandHidden, handVisibilityFor,
   createGameState,

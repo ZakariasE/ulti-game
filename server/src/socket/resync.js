@@ -2,7 +2,7 @@
 // reconnect, another device). Field names match the client GameContext state,
 // which merges it in with the RESYNC action. Only what this player may see.
 const {
-  buliSnapshot, biddingSnapshot, publicDeclaration, handCounts, sitterView,
+  buliSnapshot, biddingSnapshot, publicDeclaration, publicMarriages, handCounts, sitterView,
   handVisibilityFor, isHandHidden,
   kontraNegoPending,
 } = require('../game/GameState')
@@ -66,8 +66,10 @@ function resyncSnapshot(state, pid) {
       declarerId: play.declarerId,
       felkezesBid: !!play.felkezesBid,
       trumpSuit: decl.trumpSuit || null,
-      announcedMarriages: decl.announcedMarriages || [],
-      marriagesByPlayer: { ...(play.marriages || {}), [play.declarerId]: decl.announcedMarriages || [] },
+      announcedMarriages: publicMarriages(decl.announcedMarriages),
+      // Values only (20 / 40) — the suits would reveal each player's K+O.
+      marriagesByPlayer: Object.fromEntries(Object.entries({ ...(play.marriages || {}), [play.declarerId]: decl.announcedMarriages || [] })
+        .map(([id, list]) => [id, publicMarriages(list)])),
       kontra: play.kontra,
       kontraNego: play.kontraNego ? { turn: play.kontraNego.turn, pending: kontraNegoPending(state) } : null,
       currentTrick: play.currentTrick.cards,
