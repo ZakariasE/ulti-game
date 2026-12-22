@@ -245,7 +245,9 @@ card in teljes). They live in the same per-lane kontra maps (`bidding.kontra` /
 - **Availability:** trump contracts only (needs the trump suit), and **only for a
   component the declarer did NOT bid** — if the declarer declared ulti, the
   defenders simply kontra it (ellen ulti is unavailable); same for négy ász. The
-  two are declared **independently** (separate buttons/lanes).
+  two are declared **independently** (separate buttons/lanes). **Ellen négy ász obeys
+  the room's Négy ász option** (`options.fourAces`): when it is off it is neither
+  offered nor accepted, at any timing (`_availableEllenLanes`).
 - **Goal (defense-SIDE):** ellen ulti succeeds if **either** defender wins the last
   trick with the trump 7; ellen négy ász if the two defenders **combined** capture
   all four aces in tricks. Scored **declarer-vs-BOTH-defenders** uniformly (feeds
