@@ -452,7 +452,8 @@ function _afterRejoin(io, socket, { state, player, seatToken, previous }) {
   // Mid-play: re-prompt the current turn (legal cards, kontra options…) to the
   // returning player only — unless the post-trick-1 negotiation is open.
   if (state.phase === 'PLAYING' && state.play && !state.play.kontraNego) {
-    socket.emit('play:turnStart', _turnPayload(state))
+    const payload = _turnPayload(state)
+    socket.emit('play:turnStart', payload.currentPlayerId === player.id ? payload : _publicTurn(payload))
   }
   socket.to(state.roomCode).emit('room:playerJoined', { players: state.players })
 }
@@ -585,7 +586,15 @@ function _emitKontraNego(io, roomCode, state) {
 }
 
 function _promptNextTurn(io, roomCode, state) {
-  io.to(roomCode).emit('play:turnStart', _turnPayload(state))
+  const payload = _turnPayload(state)
+  // The legal cards (a lead's = the whole hand) and held marriages are private:
+  // only the player to act gets them; everyone else just learns whose turn it is.
+  io.to(payload.currentPlayerId).emit('play:turnStart', payload)
+  io.to(roomCode).except(payload.currentPlayerId).emit('play:turnStart', _publicTurn(payload))
+}
+
+function _publicTurn(payload) {
+  return { ...payload, legalCardIds: [], marriageOptions: [] }
 }
 
 function _turnPayload(state) {
