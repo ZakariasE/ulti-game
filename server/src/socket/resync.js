@@ -2,7 +2,8 @@
 // reconnect, another device). Field names match the client GameContext state,
 // which merges it in with the RESYNC action. Only what this player may see.
 const {
-  buliSnapshot, biddingSnapshot, publicDeclaration, handCounts, sitterNeighborIds,
+  buliSnapshot, biddingSnapshot, publicDeclaration, handCounts, sitterView,
+  handVisibilityFor, isHandHidden,
   kontraNegoPending,
 } = require('../game/GameState')
 
@@ -32,12 +33,17 @@ function resyncSnapshot(state, pid) {
   snap.felkezesReveal = state.felkezesReveal || null
   snap.redealMultiplier = state.redealMultiplier || 1
 
-  // 4 players: the sitter watches both neighbours' hands.
+  // 4 players: the sitter sees the active hands that aren't hidden (none if the
+  // host switched the sitter view off); hidden ones are listed, cards withheld.
   let revealed = null
-  if (state.sittingOutId === pid) {
-    revealed = {}
-    for (const id of sitterNeighborIds(state)) revealed[id] = state.hands[id] || []
+  snap.sitterHidden = {}
+  if (state.sittingOutId === pid && state.options.sitterView) {
+    revealed = sitterView(state)
+    for (const p of state.players) {
+      if (p.handSeat != null && isHandHidden(state, p.id)) snap.sitterHidden[p.id] = true
+    }
   }
+  snap.myHandVisibility = handVisibilityFor(state, pid)
 
   if (state.bidding) {
     const b = biddingSnapshot(state)

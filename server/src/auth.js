@@ -66,14 +66,14 @@ function validate(username, password) {
   return name
 }
 
-const publicUser = (row) => ({ id: row.id, username: row.username })
+const publicUser = (row) => ({ id: row.id, username: row.username, hideHand: !!row.hide_hand })
 
 async function register(username, password) {
   const name = validate(username, password)
   const existing = await db.query('SELECT 1 FROM users WHERE username_lc = $1', [name.toLowerCase()])
   if (existing.rows.length) throw new Error('Ez a felhasználónév már foglalt')
   const { rows } = await db.query(
-    'INSERT INTO users (username, username_lc, password_hash) VALUES ($1, $2, $3) RETURNING id, username',
+    'INSERT INTO users (username, username_lc, password_hash) VALUES ($1, $2, $3) RETURNING id, username, hide_hand',
     [name, name.toLowerCase(), hashPassword(password)],
   )
   const user = publicUser(rows[0])
@@ -94,8 +94,18 @@ async function login(username, password) {
 async function userFromToken(token) {
   const uid = verifyToken(token)
   if (uid == null) return null
-  const { rows } = await db.query('SELECT id, username FROM users WHERE id = $1', [uid])
+  const { rows } = await db.query('SELECT id, username, hide_hand FROM users WHERE id = $1', [uid])
   return rows.length ? publicUser(rows[0]) : null
 }
 
-module.exports = { register, login, userFromToken, signToken, verifyToken }
+// Profile settings. hideHand: hide my cards from the sitting-out dealer by default.
+async function updateSettings(userId, { hideHand } = {}) {
+  const { rows } = await db.query(
+    'UPDATE users SET hide_hand = $2 WHERE id = $1 RETURNING id, username, hide_hand',
+    [userId, !!hideHand],
+  )
+  if (!rows.length) throw new Error('Nincs ilyen felhasználó')
+  return publicUser(rows[0])
+}
+
+module.exports = { register, login, userFromToken, updateSettings, signToken, verifyToken }

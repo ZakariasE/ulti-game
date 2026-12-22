@@ -18,6 +18,9 @@ function normalizeOptions(options = {}) {
   return {
     felkezes: !!o.felkezes,
     fourAces: o.fourAces !== false, // Négy ász bemondás available (default on)
+    // 4 players: the sitting-out dealer may watch the active hands (default on).
+    // Off = nobody's cards are ever sent to the sitter (host's table switch).
+    sitterView: o.sitterView !== false,
     // Redeal multiplier series: true = dupla (×2, ×4, ×8, …), false = tripla —
     // odd primes (×3, ×5, ×7, ×11, …). Default dupla.
     redealDouble: o.redealDouble !== false,
@@ -59,6 +62,10 @@ function createGameState(roomCode, players = [], options = {}) {
     roundResult: null,
     history: [], // per-hand points log (+ buli settlements) for the clickable history
     talonInHand: null, // { playerId, cardIds } while a player holds the picked-up talon
+    // Hiding your hand from the sitting-out dealer: the profile default per seat
+    // (set when an account takes the seat) and this hand's toggle (reset each deal).
+    hideHandDefault: {},
+    hideHandThisHand: {},
     options: normalizeOptions(options),
   }
 }
@@ -102,12 +109,46 @@ function _assignHandSeats(state) {
   }
 }
 
-// 4 players: the sitter may watch the two players seated next to them.
-function sitterNeighborIds(state) {
-  if (!state.sittingOutId) return []
-  const n = state.players.length
-  const me = state.players.find((p) => p.id === state.sittingOutId)
-  return [1, n - 1].map((o) => _atTableSeat(state, (me.seatIndex + o) % n)).filter(Boolean).map((p) => p.id)
+// ── Sitter view (4 players) ─────────────────────────────────────────────────
+// The sitting-out dealer may watch the three active hands — unless the host
+// switched it off for the table, or the player hides their hand (profile
+// default, overridden by this hand's toggle). The talon is never shown.
+
+// Is `pid`'s hand hidden from the sitter right now (ignoring the table switch)?
+function isHandHidden(state, pid) {
+  const o = (state.hideHandThisHand || {})[pid]
+  if (o === true || o === false) return o
+  return !!(state.hideHandDefault || {})[pid]
+}
+
+// Players whose cards the sitter may see this moment (none with 3 players).
+function sitterVisibleIds(state) {
+  if (!state.sittingOutId || !state.options.sitterView) return []
+  return _handPlayers(state).map((p) => p.id).filter((id) => !isHandHidden(state, id))
+}
+
+// { pid → cards } for the sitter's view — only the visible active hands.
+function sitterView(state) {
+  const out = {}
+  for (const id of sitterVisibleIds(state)) out[id] = (state.hands && state.hands[id]) || []
+  return out
+}
+
+// What an active player is told about their own hand's visibility: null when
+// nobody can watch it (3 players, the sitter themself, or the table switch off).
+function handVisibilityFor(state, pid) {
+  const p = state.players.find((x) => x.id === pid)
+  if (!state.sittingOutId || !state.options.sitterView || !p || p.handSeat == null) return null
+  return { hidden: isHandHidden(state, pid), byDefault: !!(state.hideHandDefault || {})[pid] }
+}
+
+// This hand's toggle (true = hide). Only an active player in a 4-player hand.
+function setHandHidden(state, pid, hidden) {
+  const p = state.players.find((x) => x.id === pid)
+  if (!p || p.handSeat == null || !state.sittingOutId) throw new Error('Nincs, aki elől elrejtsd a lapjaidat')
+  if (!state.options.sitterView) throw new Error('Ennél az asztalnál az osztó nem látja a lapokat')
+  state.hideHandThisHand = { ...(state.hideHandThisHand || {}), [pid]: !!hidden }
+  return isHandHidden(state, pid)
 }
 
 // Félkezes value multiplier: a bid made in the 5-card round is worth ×4; a bid
@@ -1703,6 +1744,7 @@ function prepareNextRound(state) {
   state.bidding = null
   state.play = null
   state.roundResult = null
+  state.hideHandThisHand = {} // the per-hand toggle lasts one hand
   state.phase = 'DEALING'
 }
 
@@ -1754,7 +1796,7 @@ function handCounts(state) {
 
 module.exports = {
   replayStartHands,
-  sitterNeighborIds,
+  isHandHidden, sitterVisibleIds, sitterView, setHandHidden, handVisibilityFor,
   createGameState,
   randomizeSeating,
   drawInfo,

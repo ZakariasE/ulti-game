@@ -4,6 +4,7 @@
 const auth = require('../auth')
 const profile = require('../stats/profile')
 const advanced = require('../stats/advanced')
+const { applyHideDefault } = require('./handlers')
 
 function registerAccountHandlers(io, socket) {
   socket.on('auth:register', async ({ username, password } = {}, ack) => {
@@ -52,6 +53,22 @@ function registerAccountHandlers(io, socket) {
     if (!socket.data.user) return ack({ error: 'Jelentkezz be a profilodhoz' })
     try {
       ack(await advanced.getAdvanced(socket.data.user.id, filters))
+    } catch (err) {
+      ack({ error: _msg(err) })
+    }
+  })
+
+  // Profile settings (signed in): { hideHand } — also applied to seats held now.
+  socket.on('profile:settings', async (settings = {}, ack) => {
+    if (typeof ack !== 'function') return
+    if (!socket.data.user) return ack({ error: 'Jelentkezz be a profilodhoz' })
+    try {
+      const user = await auth.updateSettings(socket.data.user.id, settings || {})
+      // Every connection of this account (other tabs / devices) gets the new settings.
+      for (const s of io.sockets.sockets.values()) if (s.data.user && s.data.user.id === user.id) s.data.user = user
+      socket.data.user = user
+      applyHideDefault(io, user.id, user.hideHand)
+      ack({ user })
     } catch (err) {
       ack({ error: _msg(err) })
     }

@@ -8,6 +8,13 @@ const EMPTY_ROOM_TTL_MS = 30 * 60 * 1000
 // can reconnect — refresh, network blip, another device — and keep their seat.
 // Each socket joins a socket.io room named after its player id, so
 // io.to(playerId) reaches whichever socket currently holds that seat.
+// Profile settings that follow the account onto its seat: hiding your hand
+// from the sitting-out dealer by default (kept off the broadcast player object).
+function _applyProfileDefaults(state, pid, user) {
+  if (!user) return
+  state.hideHandDefault = { ...(state.hideHandDefault || {}), [pid]: !!user.hideHand }
+}
+
 class RoomManager {
   constructor() {
     this.rooms = new Map()        // roomCode → GameState
@@ -30,6 +37,7 @@ class RoomManager {
     // the player object, which is broadcast.
     state._seatTokens = state._seatTokens || {}
     state._seatTokens[id] = crypto.randomBytes(16).toString('hex')
+    _applyProfileDefaults(state, id, user)
     return {
       id,
       name: _seatName(playerName, user),
@@ -77,6 +85,7 @@ class RoomManager {
     if (!player) throw new Error('Not a player in this room')
     if ((state.closedIds || []).includes(player.id)) throw new Error('Ezt a játékot már lezártad')
     const previous = this._bind(socket, roomCode, player.id)
+    if (user && player.userId === user.id) _applyProfileDefaults(state, player.id, user)
     player.isConnected = true
     return { state, player, seatToken: tokens[player.id], previous, rejoined: true }
   }
