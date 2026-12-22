@@ -76,7 +76,8 @@ export default function BidPanel({ roomCode }) {
   // for a component the declarer did NOT bid, not already declared.
   const availableEllen = (namedTrump && isMyTurn && biddingPhase === 'BID' && currentDecl && myParty === 'defenders' && currentDecl.trumpSuit)
     ? ['ellen_ulti', 'ellen_negy_asz'].filter((lane) =>
-        !currentDecl.scoring.includes(lane === 'ellen_ulti' ? 'ulti' : 'four_aces') && !bkontra[lane])
+        !currentDecl.scoring.includes(lane === 'ellen_ulti' ? 'ulti' : 'four_aces') && !bkontra[lane] &&
+        !(lane === 'ellen_negy_asz' && options?.fourAces === false))
     : []
   const ellenValue = (lane) => {
     const base = TRUMP_COMPONENTS[lane === 'ellen_ulti' ? 'ulti' : 'four_aces']?.base || 4

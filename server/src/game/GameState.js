@@ -134,11 +134,12 @@ const ELLEN_LANES = new Set(['ellen_ulti', 'ellen_negy_asz'])
 // Which ellen lanes a defender may still DECLARE for this standing declaration:
 // trump contract only, and only for a component the declarer did NOT bid (if the
 // declarer bid ulti, the defenders simply kontra it), not already declared.
-function _availableEllenLanes(declaration, kontraMap) {
+// Ellen négy ász obeys the room's Négy ász option like the declarer's own bid.
+function _availableEllenLanes(state, declaration, kontraMap) {
   if (!declaration || !declaration.trumpSuit) return []
   const out = []
   if (!declaration.scoring.includes('ulti') && !(kontraMap && kontraMap.ellen_ulti)) out.push('ellen_ulti')
-  if (!declaration.scoring.includes('four_aces') && !(kontraMap && kontraMap.ellen_negy_asz)) out.push('ellen_negy_asz')
+  if (state.options.fourAces && !declaration.scoring.includes('four_aces') && !(kontraMap && kontraMap.ellen_negy_asz)) out.push('ellen_negy_asz')
   return out
 }
 
@@ -459,7 +460,7 @@ function biddingKontraOptions(state, playerId) {
     .map(([lane]) => lane)
   // Defenders may also DECLARE a fresh ellen mondás on their turn.
   if (myParty === 'defenders') {
-    return [...escalate, ..._availableEllenLanes(current.declaration, state.bidding.kontra)]
+    return [...escalate, ..._availableEllenLanes(state, current.declaration, state.bidding.kontra)]
   }
   return escalate
 }
@@ -483,7 +484,7 @@ function applyBiddingKontra(state, playerId, lanes) {
   const list = lanes && lanes.length ? lanes : []
   if (!list.length) throw new Error('Pick at least one component to kontra')
   const availEllen = myParty === 'defenders'
-    ? new Set(_availableEllenLanes(current.declaration, state.bidding.kontra)) : new Set()
+    ? new Set(_availableEllenLanes(state, current.declaration, state.bidding.kontra)) : new Set()
 
   const raised = []
   for (const lane of list) {
@@ -1670,7 +1671,7 @@ function eligibleEllen(state, playerId) {
   const { currentTrick } = state.play
   const expectedSeat = (currentTrick.leaderSeat + currentTrick.cards.length) % HAND_N
   if (!player || player.handSeat !== expectedSeat) return []
-  return _availableEllenLanes(state.play.declaration, state.play.kontra)
+  return _availableEllenLanes(state, state.play.declaration, state.play.kontra)
 }
 
 // k-th redeal multiplier: dupla → 2^k (2, 4, 8, …); tripla → k-th odd prime
