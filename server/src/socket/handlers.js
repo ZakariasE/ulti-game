@@ -12,6 +12,7 @@ const {
   isHandHidden, setHandHidden, handVisibilityFor,
 } = require('../game/GameState')
 const { resyncSnapshot } = require('./resync')
+const { addChatMessage } = require('../game/chat')
 const { recordRoundEnd, updateStake } = require('../stats/recorder')
 
 function registerHandlers(io, socket) {
@@ -59,6 +60,17 @@ function registerHandlers(io, socket) {
 
   // 4 players: hide / show my hand from the sitting-out dealer for this hand.
   // Takes effect at once — the sitter's view of this hand is updated now.
+  // Table chat — any seat, any phase.
+  socket.on('chat:send', ({ roomCode, text }) => {
+    try {
+      const { state, pid: me } = _seat(socket, roomCode)
+      const msg = addChatMessage(state, me, text)
+      if (msg) io.to(roomCode).emit('chat:message', msg)
+    } catch (err) {
+      socket.emit('game:error', { message: err.message })
+    }
+  })
+
   socket.on('hand:hide', ({ roomCode, hidden }) => {
     try {
       const { state, pid: me } = _seat(socket, roomCode)

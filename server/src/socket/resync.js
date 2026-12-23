@@ -11,6 +11,7 @@ function resyncSnapshot(state, pid) {
   const me = state.players.find((p) => p.id === pid)
   const snap = {
     roomCode: state.roomCode,
+    chat: state.chat || [], // table chat history (see game/chat.js)
     myPlayerId: pid,
     mySeat: me ? me.seatIndex : null,
     players: state.players,

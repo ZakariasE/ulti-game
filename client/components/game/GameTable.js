@@ -26,6 +26,7 @@ import ErrorToast from './ErrorToast'
 import VoiceControl from './VoiceControl'
 import CornerMenu from '../CornerMenu'
 import FitToScreen from './FitToScreen'
+import Chat, { ChatButton } from './Chat'
 import styles from '../../styles/GameTable.module.css'
 import { useT } from '../../lib/i18n'
 
@@ -80,8 +81,11 @@ export default function GameTable({ roomCode }) {
   // All of a player's live bubbles in one (e.g. a kontra and a jelentés made with
   // the same card), oldest first; the newest one sets the key and colour.
   const bubbleFor = (pid) => {
-    const mine = (state.announcements || []).filter((a) => a.playerId === pid && a.bubble)
-    if (!mine.length) return null
+    const all = (state.announcements || []).filter((a) => a.playerId === pid && a.bubble)
+    if (!all.length) return null
+    // A chat message shows on its own (newest wins over the game sayings).
+    if (all[all.length - 1].kind === 'chat') return all[all.length - 1]
+    const mine = all.filter((a) => a.kind !== 'chat')
     const last = mine[mine.length - 1]
     const kind = mine.some((a) => a.kind === 'kontra') ? 'kontra' : last.kind
     // stay: tied to a trick (see announce) — no timed fade-out.
@@ -171,11 +175,13 @@ export default function GameTable({ roomCode }) {
             <button className={styles.ghostBtn} onClick={() => setShowHistory(true)}>{t('Pontok története')}</button>
           )}
           <span className={styles.roomCode}>{roomCode}</span>
+          <ChatButton />
           <VoiceControl />
           <CornerMenu inline />
         </div>
       </header>
       {showHistory && <HistoryModal onClose={() => setShowHistory(false)} />}
+      <Chat roomCode={roomCode} floating />
 
       <main className={styles.tableZone}>
         <div className={styles.rail}>

@@ -682,6 +682,13 @@ must go through `t()` and get an `en.js` entry.**
   `MarriageBar`, `TrumpChoice` (concrete-suit pick before the opening lead; shown for any
   hidden-trump Normal contract, incl. the reopened félkez round), `RoundResult` (buli mode shows `declarerRaw`), `BuliScoreboard`,
   `BuliResult`/`BULI_OVER`, `Elszamolas` (client-only settlement). Lobby: `GameOptionsModal`, `WaitingRoom`.
+- **Chat** (free text, any seat, any phase): `chat:send {roomCode, text}` → `addChatMessage`
+  (`server/src/game/chat.js`: trimmed, ≤200 chars, max 5 per 5 s per seat, last 100 kept on
+  `state.chat`, in `resyncSnapshot`) → broadcast `chat:message {id, playerId, name, text, ts}`.
+  Client: `CHAT_MESSAGE` appends to `state.chat` and adds a 6 s speech bubble (`kind:'chat'`,
+  never trick-bound, never spoken); `components/game/Chat.js` = the 💬 top-bar `ChatButton`
+  (unread badge; lobby messages don't count) + the floating log (Esc closes), shown inline in
+  `WaitingRoom`. Not stored in the database.
 - **Spoken announcements** (`lib/voice.js`, hooked in `Announcements`): every new announcement
   is spoken once — a seat's bubble line, else the plaque text; your own actions only if
   enabled. Lines made only of known words (`PHRASES`) play recorded clips from

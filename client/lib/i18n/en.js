@@ -1,6 +1,11 @@
 // Hungarian UI string → English. Ulti's own vocabulary (Parti, Betli, Kontra,
 // Buli, Félkéz, Talon…) stays Hungarian. Keys must match the t('…') calls exactly.
 const en = {
+  "Chat": "Chat",
+  "Még nincs üzenet.": "No messages yet.",
+  "Üzenet…": "Message…",
+  "Küldés": "Send",
+  "Túl sok üzenet — lassíts egy kicsit": "Too many messages — slow down a little",
   "Csak csendes ultival": "Only with csendes ulti",
   "Százzal és csendes ultival": "With 100 and csendes ulti",
   "csendes ultival": "with csendes ulti",

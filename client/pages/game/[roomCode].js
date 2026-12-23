@@ -38,6 +38,7 @@ export default function GamePage() {
       'room:rejoinFailed': () => router.push(`/?join=${roomCode}`),
       'room:replaced':     () => dispatch({ type: 'ERROR', message: tr('A játék egy másik ablakban folytatódik') }),
       'room:playerJoined': (d) => dispatch({ type: 'ROOM_PLAYER_JOINED', ...d }),
+      'chat:message':      (m) => dispatch({ type: 'CHAT_MESSAGE', message: m }),
       'game:started':      (d) => dispatch({ type: 'GAME_STARTED', ...d }),
       'hand:dealt':        (d) => dispatch({ type: 'HAND_DEALT', ...d }),
       'talon:held':        (d) => dispatch({ type: 'TALON_HELD', ...d }),

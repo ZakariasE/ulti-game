@@ -1,0 +1,117 @@
+/* Top-bar chat button with an unread badge. */
+.toggle {
+  position: relative;
+  background: transparent;
+  border: 1px solid var(--panel-border);
+  color: var(--cream);
+  font-size: 15px;
+  line-height: 1;
+  padding: 5px 9px;
+}
+.toggle:hover, .toggleOn { background: rgba(217, 178, 95, 0.14); }
+.badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #b5382c;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 17px;
+  text-align: center;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  border-radius: 14px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+}
+
+/* Over the table, under the top bar on the right. Above the result sheets
+   (100) so you can chat while scoring; below the top bar (150). */
+.floating {
+  position: fixed;
+  top: 70px;
+  right: 18px;
+  width: 320px;
+  height: min(420px, calc(100% - 260px));
+  min-height: 220px;
+  z-index: 140;
+  animation: fadeIn 0.18s ease-out;
+}
+@keyframes fadeIn { from { opacity: 0; transform: translateY(-6px); } }
+
+/* Lobby: inline, a fixed height. */
+.inline {
+  width: min(460px, 100%);
+  height: 240px;
+  margin: 18px auto 0;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  font-family: var(--font-serif);
+  font-weight: 700;
+  color: var(--gold);
+  border-bottom: 1px solid var(--panel-border);
+}
+.close {
+  background: transparent;
+  color: var(--cream-dim);
+  font-size: 18px;
+  line-height: 1;
+  padding: 0 4px;
+}
+.close:hover { color: var(--cream); }
+
+.list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.empty { color: var(--cream-faint); font-size: 13px; font-style: italic; margin: auto; }
+
+.msg { font-size: 13px; line-height: 1.35; }
+.who { font-weight: 700; color: var(--gold-bright); margin-right: 6px; }
+.mine .who { color: var(--cream); }
+.time { font-size: 10px; color: var(--cream-faint); }
+.text { color: var(--cream); overflow-wrap: anywhere; white-space: pre-wrap; }
+
+.form {
+  display: flex;
+  gap: 6px;
+  padding: 8px;
+  border-top: 1px solid var(--panel-border);
+}
+.input {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--panel-border);
+  background: rgba(0, 0, 0, 0.25);
+  color: var(--cream);
+  font-size: 13px;
+}
+.input:focus { outline: 1px solid var(--gold); }
+.send {
+  padding: 7px 12px;
+  font-size: 13px;
+  background: var(--gold-dark);
+  color: #fff;
+}

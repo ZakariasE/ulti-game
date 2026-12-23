@@ -114,6 +114,18 @@
 .marriage { background: #f4dce1; color: #7c2a3c; }
 .pass { background: #e6dccb; color: var(--ink-soft); font-weight: 600; }
 
+/* Chat message bubble: lighter, wraps, shown 6 s (Announcements CHAT_MS). */
+.bubble.chat {
+  animation-duration: 6s;
+  white-space: normal;
+  width: max-content;
+  max-width: 240px;
+  font-family: var(--font-sans, inherit);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
 /* A saying tied to the trick: fades in and stays until the trick is over
    (the announcement is removed then), instead of fading out after 3 s. */
 .bubble.stay { animation: popIn 0.2s ease-out; }

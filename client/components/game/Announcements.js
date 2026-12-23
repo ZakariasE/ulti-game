@@ -5,12 +5,13 @@ import { getVoiceSettings, speak } from '../../lib/voice'
 import styles from '../../styles/Announcements.module.css'
 
 const DISPLAY_MS = 3000
+const CHAT_MS = 6000 // chat bubbles get longer to be read
 
 // Auto-dismiss an announcement after DISPLAY_MS (renders nothing itself).
-function Timer({ id }) {
+function Timer({ id, ms = DISPLAY_MS }) {
   const { dispatch } = useGame()
   useEffect(() => {
-    const t = setTimeout(() => dispatch({ type: 'DISMISS_ANNOUNCEMENT', id }), DISPLAY_MS)
+    const t = setTimeout(() => dispatch({ type: 'DISMISS_ANNOUNCEMENT', id }), ms)
     return () => clearTimeout(t)
   }, [id])
   return null
@@ -29,6 +30,7 @@ function useSpokenAnnouncements(list, myPlayerId, lang) {
     lastId.current = Math.max(lastId.current, maxId)
     const { self } = getVoiceSettings()
     for (const a of fresh) {
+      if (a.kind === 'chat') continue // chat is read, not spoken
       if (a.playerId && a.playerId === myPlayerId && !self) continue
       speak(a.bubble || a.text, lang)
     }
@@ -48,7 +50,7 @@ export default function Announcements() {
   return (
     <>
       {/* Trick-bound bubbles have no timer: they go when their trick ends. */}
-      {list.filter((a) => a.untilTrick == null).map((a) => <Timer key={a.id} id={a.id} />)}
+      {list.filter((a) => a.untilTrick == null).map((a) => <Timer key={a.id} id={a.id} ms={a.kind === 'chat' ? CHAT_MS : DISPLAY_MS} />)}
       {central.length > 0 && (
         <div className={styles.stack} aria-live="polite">
           {central.map((a) => (

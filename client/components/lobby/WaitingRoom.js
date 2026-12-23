@@ -3,6 +3,7 @@ import { useGame } from '../../context/GameContext'
 import { useSocket } from '../../context/SocketContext'
 import styles from '../../styles/WaitingRoom.module.css'
 import CardFan from './CardFan'
+import Chat from '../game/Chat'
 import { DEFAULT_CURRENCY, fmtMoney } from '../../lib/currency'
 import { useT } from '../../lib/i18n'
 
@@ -92,6 +93,8 @@ export default function WaitingRoom({ roomCode }) {
         </button>
       )}
       {!isHost && <p className={styles.hint}>{t('Várakozás, míg a házigazda elindítja...')}</p>}
+
+      <Chat roomCode={roomCode} />
     </div>
   )
 }

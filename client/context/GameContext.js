@@ -40,7 +40,7 @@ function announce(state, text, kind, playerId = null, bubble = null) {
   // A seat's saying during play (kontra, jelentés, mehet…) stays up until the
   // trick it belongs to has been swept off (see PLAY_TURN_START), instead of
   // the usual few seconds. Between tricks that is the next trick.
-  const untilTrick = playerId && bubble && state.phase === 'PLAYING' ? state.completedTricks.length : null
+  const untilTrick = playerId && bubble && kind !== 'chat' && state.phase === 'PLAYING' ? state.completedTricks.length : null
   return { announceSeq: id, announcements: [...state.announcements, { id, text, kind, playerId, bubble, untilTrick }] }
 }
 
@@ -52,6 +52,9 @@ const pruneTrickBubbles = (list, tricksDone) =>
 
 const initialState = {
   roomCode: null,
+  chat: [], // table chat [{ id, playerId, name, text, ts }] (server keeps the last 100)
+  chatOpen: false,
+  chatUnread: 0,
   myPlayerId: null,
   mySeat: null,
   myHand: [],
@@ -229,7 +232,29 @@ function gameReducer(state, action) {
         announceSeq: state.announceSeq,
         draw: null,
         error: null,
+        chat: action.snapshot.chat || [],
+        chatOpen: state.chatOpen,
+        chatUnread: 0,
       }
+
+    case 'CHAT_MESSAGE': {
+      const m = action.message
+      if (state.chat.some((x) => x.id === m.id)) return state
+      const mine = m.playerId === state.myPlayerId
+      return {
+        ...state,
+        chat: [...state.chat, m].slice(-100),
+        // Unread only counts where the log isn't on screen (the lobby shows it inline).
+        chatUnread: state.chatOpen || mine || state.phase === 'LOBBY' ? state.chatUnread : state.chatUnread + 1,
+        // Also a speech bubble at the sender's seat (timed, never trick-bound).
+        ...announce(state, `${m.name}: ${m.text}`, 'chat', m.playerId, m.text.length > 60 ? m.text.slice(0, 58) + '…' : m.text),
+      }
+    }
+
+    case 'CHAT_TOGGLE': {
+      const open = action.open ?? !state.chatOpen
+      return { ...state, chatOpen: open, chatUnread: open ? 0 : state.chatUnread }
+    }
 
     case 'ROOM_PLAYER_JOINED':
       return { ...state, players: action.players }
