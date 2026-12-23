@@ -114,6 +114,11 @@
 .marriage { background: #f4dce1; color: #7c2a3c; }
 .pass { background: #e6dccb; color: var(--ink-soft); font-weight: 600; }
 
+/* A saying tied to the trick: fades in and stays until the trick is over
+   (the announcement is removed then), instead of fading out after 3 s. */
+.bubble.stay { animation: popIn 0.2s ease-out; }
+@keyframes popIn { from { opacity: 0; } }
+
 @keyframes pop {
   0% { opacity: 0; }
   6% { opacity: 1; }

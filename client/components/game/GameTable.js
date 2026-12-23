@@ -84,7 +84,8 @@ export default function GameTable({ roomCode }) {
     if (!mine.length) return null
     const last = mine[mine.length - 1]
     const kind = mine.some((a) => a.kind === 'kontra') ? 'kontra' : last.kind
-    return { ...last, kind, bubble: mine.map((a) => a.bubble).join(' · ') }
+    // stay: tied to a trick (see announce) — no timed fade-out.
+    return { ...last, kind, bubble: mine.map((a) => a.bubble).join(' · '), stay: mine.some((a) => a.untilTrick != null) }
   }
   const seatProps = (pid) => ({
     score: scores[pid],

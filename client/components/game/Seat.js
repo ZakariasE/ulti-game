@@ -31,7 +31,7 @@ export default function Seat({ player, isMe, score, isDealer, isDeclarer, isActi
       </div>
       {children}
       {bubble && (
-        <div key={bubble.id} className={`${styles.bubble} ${styles[bubbleSide]} ${styles[bubble.kind] || ''}`}>
+        <div key={bubble.id} className={`${styles.bubble} ${styles[bubbleSide]} ${styles[bubble.kind] || ''} ${bubble.stay ? styles.stay : ''}`}>
           {bubble.bubble}
         </div>
       )}
