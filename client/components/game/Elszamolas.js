@@ -6,6 +6,7 @@ import styles from '../../styles/RoundResult.module.css'
 import own from '../../styles/Elszamolas.module.css'
 import { useT } from '../../lib/i18n'
 import { CURRENCIES, DEFAULT_CURRENCY, fmtMoney } from '../../lib/currency'
+import { settle } from '../../lib/settle'
 
 // Final settlement screen (opened per player from the buli result): turns the
 // declaredScores standings into pairwise money owed at the table's stake.
@@ -33,22 +34,12 @@ export default function Elszamolas({ roomCode, onClose }) {
   const sideOf = (id) => sideNet(sidePairs, id) // raw side balance (unscaled)
   const net = (id) => (n * S(id) - sum + sideOf(id)) * stake
 
-  // Directed side amount a owes b (raw), from the sorted-key sidePairs map.
-  const sideAOwesB = (a, b) => {
-    const [k0, k1] = [a.id, b.id].sort()
-    const v = (sidePairs || {})[`${k0}|${k1}`] || 0
-    return a.id === k0 ? v : -v
-  }
-  const pairs = []
-  for (let i = 0; i < players.length; i++) {
-    for (let j = i + 1; j < players.length; j++) {
-      const a = players[i]
-      const b = players[j]
-      const aToB = ((S(b.id) - S(a.id)) + sideAOwesB(a, b)) * stake
-      if (aToB > 0) pairs.push({ from: a, to: b, amount: aToB })
-      else if (aToB < 0) pairs.push({ from: b, to: a, amount: -aToB })
-    }
-  }
+  // Who pays whom: the fewest payments that settle everyone's net (standings
+  // difference + side-ledger, × stake). Same totals as paying every pair
+  // separately, routed through fewer transfers.
+  const byId = Object.fromEntries(players.map((p) => [p.id, p]))
+  const pairs = settle(Object.fromEntries(players.map((p) => [p.id, net(p.id)])))
+    .map((tx) => ({ from: byId[tx.from], to: byId[tx.to], amount: tx.amount }))
   const name = (p) => (p.id === myPlayerId ? t('Te') : p.name)
   const anySide = players.some((p) => sideOf(p.id) !== 0)
   const fmt = (v) => fmtMoney(v, currency, { signed: true })
@@ -94,7 +85,7 @@ export default function Elszamolas({ roomCode, onClose }) {
         </table>
 
         <div>
-          <div className={styles.partiTitle}>{t('Ki kinek fizet')}</div>
+          <div className={styles.partiTitle}>{t('Ki kinek fizet')} <span className={styles.hu}>— {t('a lehető legkevesebb utalással')}</span></div>
           {pairs.length ? pairs.map((pr, i) => (
             <div key={i} className={styles.partiLine}>
               <strong>{name(pr.from)}</strong> → <strong>{name(pr.to)}</strong>: {fmtMoney(pr.amount, currency)}

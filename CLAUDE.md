@@ -487,9 +487,10 @@ Opened **per player** from the `BULI_OVER` screen as its own full screen (`Elsza
 
 The numbers: a pure client computation from `declaredScores`, the
 individual-kontra **side-ledger** (`sidePairs`), and the lobby **stake** — each
-player's net = (Σ_{j≠i}(Sᵢ − Sⱼ) + sideNetᵢ) × stake (zero-sum), plus a pairwise
-"who pays whom" breakdown that merges the standings difference with the side
-amounts. The side-ledger is added **directly** (it is genuinely pairwise), not
+player's net = (Σ_{j≠i}(Sᵢ − Sⱼ) + sideNetᵢ) × stake (zero-sum), plus a "who pays
+whom" list with the **fewest payments** that settle those nets (`client/lib/settle.js`:
+split into the most zero-sum groups, k−1 payments per group; same totals as paying
+every pair separately). The side-ledger is added **directly** (it is genuinely pairwise), not
 through the all-pairs expansion.
 
 ---
