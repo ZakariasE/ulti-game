@@ -114,9 +114,9 @@ function calculateRoundScore({ declaration, declarerId, defenderIds,
   const cardTotal = declarerTotal
 
   // Breakdown of the Parti card race, per side (for the round-over screen). Not
-  // shown on a concede — no card race happened.
+  // shown on a concede or a quick félkez parti — no card race happened.
   let partiDetail = null
-  if (!conceded && declaration.scoring.includes('parti')) {
+  if (!conceded && !forcePartiWon && declaration.scoring.includes('parti')) {
     const sumHits = (ids) => completedTricks
       .filter((t) => ids.includes(t.winnerId))
       .reduce((s, t) => s + t.cards.reduce((x, c) => x + (c.card.rank === 'asz' || c.card.rank === '10' ? 10 : 0), 0), 0)
@@ -320,7 +320,7 @@ function calculateRoundScore({ declaration, declarerId, defenderIds,
   // Buli mode tracks this; the pairwise expansion happens only at settlement.
   const declarerRaw = components.reduce((s, c) => s + c.delta, 0)
 
-  return { components, deltas, declarerRaw, cardTotal, partiDetail, declarerId, color: declaration.color }
+  return { components, deltas, declarerRaw, cardTotal, partiDetail, declarerId, color: declaration.color, quickParti: !!forcePartiWon }
 }
 
 module.exports = { calculateRoundScore }

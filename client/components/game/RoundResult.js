@@ -51,7 +51,10 @@ export default function RoundResult({ roomCode }) {
       <div className={styles.modal}>
         <h2>{t('Leosztás vége')}</h2>
         <p>
-          {t('Felvevő')}: <strong>{declarer?.name}</strong> — {t('pont')}: {roundResult.cardTotal}
+          {t('Felvevő')}: <strong>{declarer?.name}</strong>
+          {roundResult.quickParti
+            ? <> — {t('félkezes parti, senki nem kontrázott: az első ütés után megnyerte')}</>
+            : <> — {t('pont')}: {roundResult.cardTotal}</>}
         </p>
 
         {roundResult.partiDetail && (
