@@ -945,6 +945,7 @@ function applyRoundEnd(state) {
     conceded,
     conceded100: !!state.play.conceded100,
     concededEllenUlti: !!state.play.concededEllenUlti,
+    concededCsendes: !!state.play.concededCsendes,
     // Quick félkez parti: declarer auto-wins the parti after trick 1 (no kontra).
     forcePartiWon: !!state.play.quickPartiWin,
   })
@@ -1431,10 +1432,10 @@ function applyClaimAll(state) {
 // Allowed any time once play has begun (the declarer is confirmed), even before
 // the opening lead. `hundred` (bedobom százzal, offered only once tricks have
 // begun) pays the Parti as if the defenders reached 100.
-function applyConcede(state, playerId, hundred, ellenUlti = false) {
+function applyConcede(state, playerId, hundred, ellenUlti = false, csendes = false) {
   if (state.phase !== 'PLAYING') throw new Error('Not in play')
   if (playerId !== state.play.declarerId) throw new Error('Only the declarer can concede')
-  _logEvent(state, { by: playerId, concede: 1, hundred: hundred ? 1 : 0, ellen: ellenUlti ? 1 : 0 })
+  _logEvent(state, { by: playerId, concede: 1, hundred: hundred ? 1 : 0, ellen: ellenUlti ? 1 : 0, ...(csendes ? { csendes: 1 } : {}) })
   // Bedobás before any card is played counts as the defenders' NEXT kontra step —
   // but only on lanes where that step is theirs to say: un-kontrázott → kontra,
   // after a félkez rekontra (declarer last) → szubkontra, … A lane the defenders
@@ -1454,6 +1455,9 @@ function applyConcede(state, playerId, hundred, ellenUlti = false) {
   // Ellen ulti on a concede is paid ONLY if a defender demanded it ("csak ellen
   // ultival") and the declarer accepted; a plain "rendben" concede voids it.
   state.play.concededEllenUlti = !!ellenUlti
+  // Csendes ulti demanded ("csak csendes ultival") and accepted: the defense is
+  // paid a successful csendes ulti.
+  state.play.concededCsendes = !!csendes
   return applyRoundEnd(state)
 }
 
@@ -1470,10 +1474,38 @@ function applyConcede(state, playerId, hundred, ellenUlti = false) {
 // What the defenders may demand when the declarer throws in:
 //   hundred — "csak százzal": a parti contract once play has begun;
 //   ellen   — "csak ellen ultival": an ellen ulti has been declared.
+// What the defenders may demand in a bedobás negotiation:
+//   hundred — csak százzal: a parti contract once play has begun, and only if the
+//             defenders announced a jelentés (without one they can't reach 100).
+//   csendes — csak csendes ultival: a trump contract with no declared ulti (and no
+//             ellen ulti, which supersedes it), once play has begun, while the
+//             trump 7 is still unplayed (public info — shown even if the declarer
+//             holds it; they just answer lejátszom / rendben).
+//   ellen   — csak ellen ultival: a declared ellen ulti.
 function _concedeOptions(state) {
+  const play = state.play
+  const decl = play.declaration
+  const ellen = !!(play.kontra.ellen_ulti && play.kontra.ellen_ulti.ellen)
+  const defMarriage = play.defenderIds.some((id) => (play.marriages[id] || []).length > 0)
+  const trump = decl.trumpSuit
+  const seen = [...play.completedTricks.flatMap((t) => t.cards), ...(play.currentTrick ? play.currentTrick.cards : [])]
+  const sevenPlayed = seen.some((c) => c.card.suit === trump && c.card.rank === '7')
   return {
-    hundred: !!state.play.declaration.hasParti && !!state.play.openingLeadDone,
-    ellen: !!(state.play.kontra.ellen_ulti && state.play.kontra.ellen_ulti.ellen),
+    hundred: !!decl.hasParti && !!play.openingLeadDone && defMarriage,
+    ellen,
+    csendes: !!trump && !decl.scoring.includes('ulti') && !ellen && !!play.openingLeadDone && !sevenPlayed,
+  }
+}
+
+// A defender's answer: 'ok', or the demands joined by '+' ('hundred',
+// 'hundred+csendes'…); 'both' = százzal és ellen ultival (older clients).
+// Demands outside the offered options are ignored.
+function _parseConcedeChoice(choice, options) {
+  const parts = new Set(choice === 'both' ? ['hundred', 'ellen'] : String(choice || '').split('+'))
+  return {
+    hundred: !!options.hundred && parts.has('hundred'),
+    ellen: !!options.ellen && parts.has('ellen'),
+    csendes: !!options.csendes && parts.has('csendes'),
   }
 }
 
@@ -1485,7 +1517,7 @@ function startConcede(state, playerId) {
   if (playerId !== state.play.declarerId) throw new Error('Only the declarer can concede')
   if (state.play.claim) throw new Error('Döntés folyamatban (nincs több ütés / kimutattom)')
   const options = _concedeOptions(state)
-  if (!options.hundred && !options.ellen) {
+  if (!options.hundred && !options.ellen && !options.csendes) {
     return { resolved: true, ...applyConcede(state, state.play.declarerId, false) }
   }
   state.play.concede = { stage: 'defenders', responses: {}, options, demands: null }
@@ -1499,17 +1531,12 @@ function respondConcede(state, playerId, choice) {
   if (!c) throw new Error('No pending concede')
   if (c.stage !== 'defenders') throw new Error('Not awaiting defenders')
   if (!state.play.defenderIds.includes(playerId)) throw new Error('Only defenders may respond')
-  c.responses[playerId] = {
-    hundred: c.options.hundred && (choice === 'hundred' || choice === 'both'),
-    ellen: c.options.ellen && (choice === 'ellen' || choice === 'both'),
-  }
+  c.responses[playerId] = _parseConcedeChoice(choice, c.options)
   const allResponded = state.play.defenderIds.every((id) => c.responses[id])
   if (!allResponded) return { pending: true }
-  const demands = {
-    hundred: state.play.defenderIds.some((id) => c.responses[id].hundred),
-    ellen: state.play.defenderIds.some((id) => c.responses[id].ellen),
-  }
-  if (!demands.hundred && !demands.ellen) {
+  const any = (k) => state.play.defenderIds.some((id) => c.responses[id][k])
+  const demands = { hundred: any('hundred'), ellen: any('ellen'), csendes: any('csendes') }
+  if (!demands.hundred && !demands.ellen && !demands.csendes) {
     state.play.concede = null
     return { resolved: true, ...applyConcede(state, state.play.declarerId, false, false) }
   }
@@ -1525,7 +1552,7 @@ function decideConcede(state, playerId, playOn) {
   if (playerId !== state.play.declarerId) throw new Error('Only the declarer can decide')
   state.play.concede = null
   if (playOn) return { cancelled: true }
-  return { resolved: true, ...applyConcede(state, state.play.declarerId, c.demands.hundred, c.demands.ellen) }
+  return { resolved: true, ...applyConcede(state, state.play.declarerId, c.demands.hundred, c.demands.ellen, !!c.demands.csendes) }
 }
 
 // ── Kontra (per component, tied to card-play timing) ───────────────────────────

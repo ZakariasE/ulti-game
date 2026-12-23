@@ -110,6 +110,17 @@ A bid is a **declaration**: a set of scoring components plus a **color** (Normal
   2. Each defender answers **rendben** (`ok`) or **csak százzal** (`hundred`) via `concede:respond {choice}` → `respondConcede`. Independent per defender (client keeps a local `concedeVote`, like the claim vote); resolves only once both have answered.
   3. If **both** said `ok` → plain concede (`applyConcede(hundred:false)`). If **either** said `hundred` → `stage:'declarer'` (`concede:pending {stage:'declarer'}`) and the declarer decides via `concede:decide {playOn}` → `decideConcede`: **Rendben** (`playOn:false`) → concede with 100 (`applyConcede(hundred:true)` → `conceded100`, parti paid as if defenders reached 100); **Lejátszom** (`playOn:true`) → `play.concede=null`, `concede:cancelled` broadcast, **play continues as if nothing happened**.
 
+**What the defenders may demand** (`_concedeOptions`; no option ⇒ the concede is
+immediate): **csak százzal** — a parti contract once play has begun **and** the defenders
+announced a jelentés (without one they can't reach 100); **csak csendes ultival** — a
+trump contract with no declared ulti and no ellen ulti, once play has begun, while the
+trump 7 is unplayed (public info: offered even if the declarer holds it). Accepted →
+`applyConcede(…, csendes)` → `play.concededCsendes` → `calculateRoundScore({
+concededCsendes })` adds a made defense csendes ulti (normal csendes value, not doubled).
+Choices are `'ok'` or the demands joined by `+` (`'hundred+csendes'`; legacy `'both'` =
+hundred+ellen) — `_parseConcedeChoice`. So a 40-100 bedobás mid-hand negotiates while the
+trump 7 is out; a betli never does.
+
 **Ellen ulti on a bedobás:** if an ellen ulti is declared, *Bedobom* always opens
 the negotiation (any contract, even before the first card). Defenders may also
 answer **csak ellen ultival** (or *százzal és ellen ultival* when both apply). After

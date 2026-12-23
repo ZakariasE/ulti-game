@@ -70,19 +70,24 @@ function marriagePoints(marriages, ids, eligible) {
 //   value = ulti base incl. red doubling (4 / 8) × (félkez ? 1 : 0.5) × redealMult
 // declarer ledger: attempt succeeds → +value if the attacker was the declarer, −value
 // if a defender; a defeated attempt flips and doubles it.
-function _csendesUlti({ declaration, declarerId, completedTricks, felkezesBid, redealMultiplier, conceded }) {
-  if (conceded) return null
+function _csendesUlti({ declaration, declarerId, completedTricks, felkezesBid, redealMultiplier, conceded, concededCsendes }) {
   const trumpSuit = declaration.trumpSuit
   if (!trumpSuit) return null // no-trump contracts (betli / nt-durchmars) can't have it
   if (declaration.scoring.includes('ulti')) return null // a declared ulti, not silent
+  const base = componentBasePoints('ulti', declaration.color) // 4, or 8 in red
+  const baseUnit = base * (felkezesBid ? 1 : 0.5) // félkez halves the hozám-ulti (8/16); teljes halves 4/8
+  // Bedobás accepted "csak csendes ultival": the defense's csendes ulti, made.
+  if (conceded) {
+    return concededCsendes
+      ? { won: false, amount: baseUnit * (redealMultiplier || 1), baseUnit, success: true, attempterIsDeclarer: false }
+      : null
+  }
   if (completedTricks.length !== 10) return null // needs the real last trick
   const last = completedTricks[9]
   const seven = last.cards.find((c) => c.card.suit === trumpSuit && c.card.rank === '7')
   if (!seven) return null // the trump 7 was not played in the last trick → no attempt
   const attempterIsDeclarer = seven.playerId === declarerId
   const success = last.winnerId === seven.playerId // the 7 won ⇒ silent ulti made
-  const base = componentBasePoints('ulti', declaration.color) // 4, or 8 in red
-  const baseUnit = base * (felkezesBid ? 1 : 0.5) // félkez halves the hozám-ulti (8/16); teljes halves 4/8
   const amount = baseUnit * (redealMultiplier || 1) * (success ? 1 : 2) // defeated ⇒ ×2
   const won = attempterIsDeclarer === success // declarer's ledger direction
   return { won, amount, baseUnit, success, attempterIsDeclarer }
@@ -92,7 +97,7 @@ function _csendesUlti({ declaration, declarerId, completedTricks, felkezesBid, r
 function calculateRoundScore({ declaration, declarerId, defenderIds,
                                completedTricks, talon, declarerPoints, kontra = {}, marriages = {},
                                felkezesBid = false, redealMultiplier = 1, ultiBonus = 0,
-                               conceded = false, conceded100 = false, concededEllenUlti = false, forcePartiWon = false }) {
+                               conceded = false, conceded100 = false, concededEllenUlti = false, concededCsendes = false, forcePartiWon = false }) {
   const trumpSuit = declaration.trumpSuit
   const announced = marriages[declarerId] || [] // declarer's own (for 40-100 / 20-100)
 
@@ -231,7 +236,7 @@ function calculateRoundScore({ declaration, declarerId, defenderIds,
   // value, doubled on a defeated attempt (see _csendesUlti).
   // An announced ellen ulti supersedes the automatic csendes ulti — the same
   // trump-7-last-trick event is already captured by the ellen_ulti row below.
-  const csendes = kontra.ellen_ulti ? null : _csendesUlti({ declaration, declarerId, completedTricks, felkezesBid, redealMultiplier, conceded })
+  const csendes = kontra.ellen_ulti ? null : _csendesUlti({ declaration, declarerId, completedTricks, felkezesBid, redealMultiplier, conceded, concededCsendes })
   if (csendes) {
     const { won, amount, baseUnit, success } = csendes
     if (won) {

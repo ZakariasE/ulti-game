@@ -91,7 +91,9 @@ function resyncSnapshot(state, pid) {
       const c = play.concede
       snap.concede = { stage: c.stage, declarerId: play.declarerId, options: c.options, demands: c.demands || null }
       const r = c.responses[pid]
-      snap.concedeVote = r ? (r.hundred && r.ellen ? 'both' : r.hundred ? 'hundred' : r.ellen ? 'ellen' : 'ok') : null
+      // Same encoding the client sends: 'ok' or the demands joined by '+'.
+      const picked = r ? ['hundred', 'ellen', 'csendes'].filter((k) => r[k]) : []
+      snap.concedeVote = r ? (picked.length ? picked.join('+') : 'ok') : null
     }
   }
   snap.revealedHands = revealed

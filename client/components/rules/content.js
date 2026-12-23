@@ -77,7 +77,7 @@ export const RULES = {
         { list: [
           '**Elveszített ulti** duplán fizet.',
           '**Csendes ulti:** ha nem mondtak ultit, de valaki az utolsó ütést az adu hetessel viszi, az fél ulti értékű (félkézben teljes).',
-          '**Bedobom:** a felvevő bármikor feladhatja; minden mondás elveszett. Parti-s játékban a védők kérhetik, hogy **százzal** fizessen.',
+          '**Bedobom:** a felvevő bármikor feladhatja; minden mondás elveszett. Ha a kéz már elindult, a védők feltételt szabhatnak: **csak százzal** (parti-s játék, ha jelentettek), **csak csendes ultival** (aduval játszott, ulti nélküli játék, amíg az adu hetes nincs kint) vagy **csak ellen ultival**. A felvevő elfogadja, vagy lejátssza a kezet.',
           '**Nincs több ütés / Kimutattom:** ütések között a felvevő megmutathatja a lapjait; ha mindkét védő elfogadja, a maradék ütések az övéi (Betlinél: nem üt többet).',
         ] },
       ],
@@ -173,7 +173,7 @@ export const RULES = {
         { list: [
           'A **lost Ulti** pays double.',
           '**Csendes ulti** (silent ulti): if no ulti was announced but someone wins the last trick with the 7 of trumps, it is worth half an ulti (a full one in félkéz).',
-          '**Bedobom** (concede): the declarer may give up at any time; every saying is lost. With a Parti the defenders may ask to be paid **with 100**.',
+          '**Bedobom** (concede): the declarer may give up at any time; every saying is lost. Once play has begun the defenders may set a condition: **only with 100** (a Parti contract, if they announced a jelentés), **only with csendes ulti** (a trump contract without a declared ulti, while the trump 7 is still out) or **only with ellen ulti**. The declarer accepts or plays the hand out.',
           '**Nincs több ütés / Kimutattom** (claim): between tricks the declarer may show their cards; if both defenders accept, the remaining tricks are theirs (in Betli: they take no more).',
         ] },
       ],

@@ -43,11 +43,14 @@ export default function ClaimBar({ roomCode }) {
         emit('concede:respond', { roomCode, choice: v })
       }
       // Rendben, plus one button per demand the defenders may make (and a combined
-      // one when both apply).
+      // one when 100 and an ulti demand both apply). Ellen ulti and csendes ulti
+      // never come together (a declared ellen ulti supersedes the csendes one).
       const choices = [['ok', t('Rendben'), styles.yes]]
       if (opts.hundred) choices.push(['hundred', t('Csak százzal'), styles.no])
       if (opts.ellen) choices.push(['ellen', t('Csak ellen ultival'), styles.no])
-      if (opts.hundred && opts.ellen) choices.push(['both', t('Százzal és ellen ultival'), styles.no])
+      if (opts.csendes) choices.push(['csendes', t('Csak csendes ultival'), styles.no])
+      if (opts.hundred && opts.ellen) choices.push(['hundred+ellen', t('Százzal és ellen ultival'), styles.no])
+      if (opts.hundred && opts.csendes) choices.push(['hundred+csendes', t('Százzal és csendes ultival'), styles.no])
       return (
         <div className={`${styles.bar} ${styles.vote}`}>
           <span>{t('A felvevő bedobná a kezet. Elfogadod?')}</span>
@@ -69,7 +72,8 @@ export default function ClaimBar({ roomCode }) {
     // stage === 'declarer': at least one defender made a demand.
     if (amDeclarer) {
       const d = concede.demands || { hundred: true }
-      const what = t(d.hundred && d.ellen ? 'százzal és ellen ultival' : d.ellen ? 'ellen ultival' : 'százzal')
+      const ulti = d.ellen ? 'ellen ultival' : d.csendes ? 'csendes ultival' : null
+      const what = t(d.hundred && ulti ? `százzal és ${ulti}` : ulti || 'százzal')
       return (
         <div className={styles.bar}>
           <span className={styles.confirm}>{t('Az ellenfelek csak {what} fogadják el. Rendben, vagy lejátszod?', { what })}</span>
@@ -131,10 +135,18 @@ export default function ClaimBar({ roomCode }) {
   // begun; before any card is played the declarer just throws in and loses (no
   // rendben / csak százzal cycle). Others always concede at once.
   const beforeAnyCard = completedTricks.length === 0 && currentTrick.length === 0
-  // The server decides whether a negotiation is needed (parti once play has begun,
-  // or a declared ellen ulti); this only picks the confirm text.
+  // The server decides whether a negotiation is needed (see _concedeOptions:
+  // 100 with a defender jelentés, csendes ulti while the trump 7 is unplayed, a
+  // declared ellen ulti); this mirrors it only to pick the confirm text.
   const hasEllenUlti = !!state.kontra?.ellen_ulti?.ellen
-  const negotiate = (declaration.hasParti && !beforeAnyCard) || hasEllenUlti
+  const defJelentes = state.players
+    .filter((p) => p.id !== declarerId && p.id !== state.sittingOutId)
+    .some((p) => (state.marriagesByPlayer?.[p.id] || []).length > 0)
+  const trump = state.trumpSuit
+  const sevenPlayed = [...completedTricks.flatMap((tr) => tr.cards || []), ...currentTrick]
+    .some((c) => c.card?.suit === trump && c.card?.rank === '7')
+  const csendesOpen = !!trump && !declaration.scoring.includes('ulti') && !hasEllenUlti && !sevenPlayed
+  const negotiate = hasEllenUlti || (!beforeAnyCard && ((declaration.hasParti && defJelentes) || csendesOpen))
   const startBedobas = () => {
     emit('concede:start', { roomCode })
     setConfirming(false)
