@@ -285,6 +285,9 @@ export default function BidPanel({ roomCode }) {
     if (c === 'notrump') { setNtContract(null); setPicked((prev) => prev.filter((x) => !TRUMP_ONLY.includes(x))) }
   }
   function chooseFelkTrump(s) {
+    // Clicking the chosen suit again clears it (so a pick can always be undone
+    // — Passz stays disabled while anything is picked).
+    if (s === felkTrump) { setFelkTrump(null); return }
     setFelkTrump(s)
     if (s === 'notrump') { setNtContract(null); setPicked((prev) => prev.filter((x) => !TRUMP_ONLY.includes(x))) }
   }
@@ -382,9 +385,19 @@ export default function BidPanel({ roomCode }) {
           <button className={styles.btnPrimary} disabled={!candHigher} onClick={declareBid}>
             {candValid && !candHigher ? t('Magasabbat kell mondani') : t('Bemondom')}
           </button>
-          {biddingPhase === 'BID' && (
-            <button className={styles.btnSecondary} disabled={mustKontra} onClick={() => emit('bid:pass', { roomCode })}>{t('Passz')}</button>
-          )}
+          {biddingPhase === 'BID' && (() => {
+            // Something picked (a contract, a suit, terített or a kontra) ⇒ no
+            // Passz: clear the picks first.
+            const anyPicked = picked.length > 0 || !!ntContract || !!felkTrump || openNow || staged.length > 0
+            return (
+              <button
+                className={styles.btnSecondary}
+                disabled={mustKontra || anyPicked}
+                title={anyPicked && !mustKontra ? t('Passzoláshoz előbb töröld a kijelölést') : undefined}
+                onClick={() => emit('bid:pass', { roomCode })}
+              >{t('Passz')}</button>
+            )
+          })()}
           {/* Per-component bidding kontra (félkez 5-card round): individual chips
               right next to Bemondom/Passz. Toggle any subset, then Kontrázok. */}
           {kontraChips.map((chip) => {

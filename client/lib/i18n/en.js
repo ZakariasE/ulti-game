@@ -1,6 +1,7 @@
 // Hungarian UI string → English. Ulti's own vocabulary (Parti, Betli, Kontra,
 // Buli, Félkéz, Talon…) stays Hungarian. Keys must match the t('…') calls exactly.
 const en = {
+  "Passzoláshoz előbb töröld a kijelölést": "Clear your selection to pass",
   "félkezes parti, senki nem kontrázott: az első ütés után megnyerte": "félkéz parti, nobody kontra'd: won after the first trick",
   "A tétet és a lezárást {name} (házigazda) intézi.": "{name} (the host) sets the stake and closes the table.",
   "Csak a házigazda indíthatja a játékot": "Only the host can start the game",
