@@ -37,8 +37,18 @@ function marriageText(marriages) {
 // instead of the central plaque.
 function announce(state, text, kind, playerId = null, bubble = null) {
   const id = state.announceSeq + 1
-  return { announceSeq: id, announcements: [...state.announcements, { id, text, kind, playerId, bubble }] }
+  // A seat's saying during play (kontra, jelentés, mehet…) stays up until the
+  // trick it belongs to has been swept off (see PLAY_TURN_START), instead of
+  // the usual few seconds. Between tricks that is the next trick.
+  const untilTrick = playerId && bubble && state.phase === 'PLAYING' ? state.completedTricks.length : null
+  return { announceSeq: id, announcements: [...state.announcements, { id, text, kind, playerId, bubble, untilTrick }] }
 }
+
+// Drop trick-bound bubbles whose trick is over.
+const pruneTrickBubbles = (list, tricksDone) =>
+  list.some((a) => a.untilTrick != null && a.untilTrick < tricksDone)
+    ? list.filter((a) => a.untilTrick == null || a.untilTrick >= tricksDone)
+    : list
 
 const initialState = {
   roomCode: null,
@@ -455,6 +465,7 @@ function gameReducer(state, action) {
         // it would pop back in (the sweep animation is tied to lastTrickWinnerId)
         // until the next card replaced it.
         currentTrick: state.currentTrick.length >= 3 ? [] : state.currentTrick,
+        announcements: pruneTrickBubbles(state.announcements, state.completedTricks.length),
         needsOpeningLead: action.currentPlayerId === state.myPlayerId ? !!action.needsOpeningLead : false,
         kontraOptions: action.currentPlayerId === state.myPlayerId ? (action.kontraOptions || []) : [],
         ellenOptions: action.currentPlayerId === state.myPlayerId ? (action.ellenOptions || []) : [],
@@ -559,6 +570,7 @@ function gameReducer(state, action) {
       return {
         ...state,
         phase: 'SCORING',
+        announcements: state.announcements.filter((a) => a.untilTrick == null),
         roundResult: action.result,
         scores: action.scores,
         history: action.history || state.history,

@@ -687,7 +687,9 @@ must go through `t()` and get an `en.js` entry.**
   `SEAT_GEOMETRY`; finished trick sweeps to the winner) + my row (seat · fanned hand ·
   trick pile) with all action bars in one **action strip** above the hand. Announcements
   carrying `playerId`+`bubble` render as **speech bubbles at that seat**; the rest as a
-  central plaque. During bidding each seat shows its latest action (`lastBids`). A seat's live
+  central plaque. During bidding each seat shows its latest action (`lastBids`). Bubbles said during play (kontra, jelentés,
+  Mehet…) stay up until their trick is swept (`untilTrick` on the announcement, pruned in
+  `PLAY_TURN_START`; between tricks = the next trick); others last 3 s. A seat's live
   bubbles are merged into one (`bubbleFor` — e.g. a kontra and a jelentés on the same card);
   *Mehet* in the post-trick-1 negotiation is a bubble too (`kontra:mehet`), and each
   defender's negotiated raise is credited to the defender who asked for it. Every raised

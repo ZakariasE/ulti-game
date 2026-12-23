@@ -47,7 +47,8 @@ export default function Announcements() {
   const central = list.filter((a) => !a.bubble)
   return (
     <>
-      {list.map((a) => <Timer key={a.id} id={a.id} />)}
+      {/* Trick-bound bubbles have no timer: they go when their trick ends. */}
+      {list.filter((a) => a.untilTrick == null).map((a) => <Timer key={a.id} id={a.id} />)}
       {central.length > 0 && (
         <div className={styles.stack} aria-live="polite">
           {central.map((a) => (
