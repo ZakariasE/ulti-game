@@ -695,7 +695,8 @@ must go through `t()` and get an `en.js` entry.**
   `public/sounds/hu/*.mp3` back to back (regenerate with `client/scripts/gen-voice-clips.py`);
   anything else (names, redeal notice…) or a picked system voice uses `speechSynthesis`.
   Queued (max 3 waiting), silent until the first user gesture. Settings per device in
-  `localStorage['ulti:voice']` via `VoiceControl` (speaker button in the top bar).
+  `localStorage['ulti:voice']`; `VoiceControl` (speaker button in the top bar) is just a
+  mute / unmute toggle — volume, voice and "own actions" keep their saved values.
   **New bubble wording → add a clip + `PHRASES` entry**, or it falls back to the system voice.
 - **Look & layout (brown felt card room):** theme tokens live in `styles/globals.css`
   (`--felt`, `--gold`, `--cream`, `--paper`/`--ink` for score sheets…); fonts via
