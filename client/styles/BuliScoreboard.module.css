@@ -18,6 +18,12 @@
 
 .players { display: flex; gap: 16px; flex-wrap: wrap; }
 
+/* 4 players: the label goes above the names, everything on one line. */
+.compact { flex-direction: column; align-items: center; gap: 0; border-radius: 16px; padding: 2px 14px 4px; }
+.compact .label { font-size: 11px; line-height: 14px; }
+.compact .players { flex-wrap: nowrap; gap: 14px; }
+.compact .playerRow { white-space: nowrap; }
+
 .player { display: flex; flex-direction: column; align-items: center; gap: 1px; }
 .playerRow { display: flex; align-items: center; gap: 6px; }
 .side { font-size: 10px; font-weight: 700; min-height: 12px; line-height: 12px; }

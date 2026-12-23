@@ -19,9 +19,13 @@ export default function BuliScoreboard({ onOpenHistory }) {
     ? Math.min(buli.handsPlayed + 1, buli.handsPerBuli)
     : buli.handsPlayed
 
+  // 4 players: compact (label above the names, U / B badges) so the top bar
+  // stays one line.
+  const compact = players.length > 3
+
   return (
     <div
-      className={`${styles.bar} ${onOpenHistory ? styles.clickable : ''}`}
+      className={`${styles.bar} ${compact ? styles.compact : ''} ${onOpenHistory ? styles.clickable : ''}`}
       onClick={onOpenHistory}
       title={t('Kattints a pontok történetéhez')}
     >
@@ -42,14 +46,17 @@ export default function BuliScoreboard({ onOpenHistory }) {
               <span className={styles.playerRow}>
                 <span className={styles.name}>{p.id === myPlayerId ? t('Te') : p.name}</span>
                 <span className={buliPts >= 0 ? styles.pos : styles.neg}>{buliPts >= 0 ? `+${buliPts}` : buliPts}</span>
-                <span className={styles.total}>({t('össz')} {total >= 0 ? `+${total}` : total})</span>
+                {/* The running total only adds anything once it differs (chained bulis). */}
+                {total !== buliPts && (
+                  <span className={styles.total}>({t('össz')} {total >= 0 ? `+${total}` : total})</span>
+                )}
                 {kotelezoOn && (
                   <span className={styles.badges}>
                     <span className={k.ulti ? styles.done : styles.todo} title={t('Kötelező ulti')}>
-                      Ulti {k.ulti ? '✓' : '✗'}
+                      {compact ? 'U' : 'Ulti'} {k.ulti ? '✓' : '✗'}
                     </span>
                     <span className={k.betli ? styles.done : styles.todo} title={t('Kötelező betli vagy 40-100')}>
-                      Betli {k.betli ? '✓' : '✗'}
+                      {compact ? 'B' : 'Betli'} {k.betli ? '✓' : '✗'}
                     </span>
                   </span>
                 )}

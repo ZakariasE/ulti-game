@@ -120,6 +120,8 @@ export default function GameTable({ roomCode }) {
     }
   } else if (state.felkezesReveal && state.felkezesReveal.playerId !== myPlayerId) {
     centerReveal = {
+      playerId: state.felkezesReveal.playerId,
+      felkez: true,
       label: `${t('Kötelező ulti')} — ${t('{name} eredeti 5 lapja', { name: nameOf(state.felkezesReveal.playerId) })}`,
       cards: sortHand(state.felkezesReveal.cards, 'trump'),
     }
@@ -198,19 +200,35 @@ export default function GameTable({ roomCode }) {
                 <TrickArea positions={positions} four={opponents.length === 3} />
               </div>
             )}
-            {centerReveal && (
-              <div className={`${styles.revealSlot} ${opponents.length === 3 ? styles.revealSlotLow : ''}`}>
-                <div className={styles.revealLabel}>{centerReveal.label}</div>
-                <div className={styles.revealCards}>
-                  {centerReveal.cards.map((card) => <CardComponent key={card.id} card={card} size={centerReveal.cards.length <= 6 ? 'large' : undefined} />)}
+            {(() => {
+              const four = opponents.length === 3
+              // 4 players: the bemutatott ulti goes in the empty top corner on the
+              // revealer's side (under the top seat there isn't room for it and
+              // the bid panel).
+              const corner = four && centerReveal?.felkez
+                ? (positions[centerReveal.playerId] === 'right' ? styles.revealCornerRight : styles.revealCornerLeft)
+                : ''
+              const reveal = centerReveal && (
+                <div className={`${styles.revealSlot} ${corner || (four ? styles.revealSlotLow : '')}`}>
+                  <div className={styles.revealLabel}>{centerReveal.label}</div>
+                  <div className={styles.revealCards}>
+                    {/* Large cards only where there's room (3 players, ≤6 cards). */}
+                    {centerReveal.cards.map((card) => <CardComponent key={card.id} card={card} size={!four && centerReveal.cards.length <= 6 ? 'large' : undefined} />)}
+                  </div>
                 </div>
-              </div>
-            )}
-            {phase === 'BIDDING' && (
-              <div className={`${styles.bidSlot} ${opponents.length === 2 ? styles.bidSlotWide : ''} ${centerReveal ? styles.bidSlotShort : ''}`}>
-                <BidPanel roomCode={roomCode} />
-              </div>
-            )}
+              )
+              const bid = phase === 'BIDDING' && (
+                <div className={`${styles.bidSlot} ${four ? '' : styles.bidSlotWide}`}>
+                  <BidPanel roomCode={roomCode} />
+                </div>
+              )
+              // A reveal during bidding (bemutatott ulti): one column, the cards
+              // on top and the bid panel at the bottom, so neither covers the other.
+              if (reveal && bid && !corner) {
+                return <div className={styles.revealStack}>{reveal}{bid}</div>
+              }
+              return <>{reveal}{bid}</>
+            })()}
             {caption && (
               <div key={caption} className={`${styles.caption} ${myTurn && !lastTrickWinnerId ? styles.captionMe : ''}`}>
                 {caption}

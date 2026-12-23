@@ -693,9 +693,17 @@ must go through `t()` and get an `en.js` entry.**
   defender's negotiated raise is credited to the defender who asked for it. Every raised
   kontra lane / ellen mondás stays on show as a tag in the top bar (`laneTags` — *Parti:
   Kontra*, *Ulti: Rekontra*, *Ellen ulti*; per-defender lanes named only when they differ). A bemutatott
-  ulti (original 5 cards) and a claim reveal show **big at the top-centre of the felt**
-  (`centerReveal`), with the bid panel shortened below it; terített hands show at each
-  opponent's seat. Result /
+  ulti (original 5 cards) and a claim reveal show **at the top-centre of the felt**
+  (`centerReveal`); during bidding (3 players) the reveal and the bid panel share one column
+  (`revealStack`: cards on top, panel at the bottom), with 4 players the bemutatott ulti goes
+  in the top corner on the revealer's side (`revealCornerLeft/Right`) and the 4-player bid
+  panel fits between the side seats. Terített hands show at each opponent's seat. 4 players:
+  the trick has its own size-container box below the top seat (`center4`, container-unit
+  offsets in `TrickArea`) so the opposite card never lands on that hand; the buli scoreboard
+  goes compact (label above names, U / B badges) so the top bar stays one line.
+  **No scrolling:** `FitToScreen` lays the table out on a canvas of at least 1280×820 and
+  scales it down evenly in smaller windows (tablets ~1024×700); the page is exactly the
+  window height and the felt shrinks to make room for the action strip and hand. Result /
   history / receipt modals are paper score sheets. Desktop only; animations respect
   `prefers-reduced-motion`.
 - **`lib/bids.js`** — declaration helpers (mirror of `server/game/bidding.js`; keep in sync).
