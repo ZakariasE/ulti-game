@@ -4,7 +4,7 @@ const {
   applyDeal, applyBidDiscard, applyDeclare, applyRob, applyBidPass,
   applyFirstLead, checkFirstLead, checkPlayCard, applyKontra, applyBiddingKontra,
   respondKontraNego, kontraNegoPending,
-  applyPlayCard, autoPlayCard, startClaim, respondClaim, applyConcede,
+  applyPlayCard, autoPlayCard, startClaim, respondClaim,
   startConcede, respondConcede, decideConcede, prepareNextRound,
   startBuli, commitBuliSettlement, buliSnapshot, randomizeSeating, drawInfo,
   availableMarriages, marriageOptionsFor, eligibleKontra, eligibleEllen, biddingSnapshot,
@@ -289,21 +289,11 @@ function registerHandlers(io, socket) {
     }
   })
 
-  // Bedobás (parti-less contracts): the declarer throws in — the hand ends
-  // immediately as a loss.
-  socket.on('play:concede', ({ roomCode, hundred }) => {
-    try {
-      const { state, pid: me } = _seat(socket, roomCode)
-      applyConcede(state, me, hundred)
-      io.to(roomCode).emit('round:completed', _roundCompleted(state))
-    } catch (err) {
-      socket.emit('game:error', { message: err.message })
-    }
-  })
-
-  // Bedobás negotiation (parti contracts): declarer opens it, defenders answer
-  // rendben / csak százzal, then — if any demanded százzal — the declarer decides.
-  socket.on('concede:start', ({ roomCode }) => {
+  // Bedobás: the declarer throws in. startConcede decides whether the defenders
+  // get a say (what they may demand → negotiation, else an immediate loss); they
+  // answer, and if they demanded something the declarer decides. The old
+  // play:concede is the same request — it must not skip the defenders' demands.
+  const concedeStart = ({ roomCode }) => {
     try {
       const { state, pid: me } = _seat(socket, roomCode)
       const res = startConcede(state, me)
@@ -316,7 +306,9 @@ function registerHandlers(io, socket) {
     } catch (err) {
       socket.emit('game:error', { message: err.message })
     }
-  })
+  }
+  socket.on('concede:start', concedeStart)
+  socket.on('play:concede', concedeStart)
 
   socket.on('concede:respond', ({ roomCode, choice }) => {
     try {

@@ -1586,6 +1586,8 @@ function startConcede(state, playerId) {
   if (state.phase !== 'PLAYING') throw new Error('Not in play')
   if (playerId !== state.play.declarerId) throw new Error('Only the declarer can concede')
   if (state.play.claim) throw new Error('Döntés folyamatban (nincs több ütés / kimutattom)')
+  // A second request while one is open would wipe the defenders' answers.
+  if (state.play.concede) throw new Error('Döntés folyamatban (bedobás)')
   const options = _concedeOptions(state)
   if (!options.hundred && !options.ellen && !options.csendes) {
     return { resolved: true, ...applyConcede(state, state.play.declarerId, false) }

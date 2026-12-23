@@ -103,7 +103,7 @@ A bid is a **declaration**: a set of scoring components plus a **color** (Normal
 **Bedobás (concede):** the declarer may **throw in** at any point once play has begun (even before the opening lead) via a *Bedobom* button (no card is played). The hand ends immediately, the defenders win, and **every component is scored as a loss** using whatever **kontra** levels were reached before the concede (a lost Ulti still doubles). The **2-card required-ulti premium and the kötelező saying acknowledgement both still stand** on a concede (they reward the committed félkez bid, not the play).
 
 - **Before any card is played** (`!play.openingLeadDone`), a bedobás counts as the **defenders' next kontra step — only where that step is theirs to say**: an un-kontrázott lane gets kontra (×1→×2); after a félkez **rekontra** (declarer last) it gets szubkontra (×2); a lane the **defenders** raised last (e.g. a félkez kontra ×4) gets **nothing extra** — the declarer just loses at that level. Per lane (individual betli lines each judged on their own `lastParty`); ellen lanes untouched — in `applyConcede`.
-- **Parti-less contract:** *Bedobom* concedes immediately (`play:concede {hundred:false}` → `applyConcede`).
+- **Nothing to demand** (e.g. a parti-less contract with no csendes / ellen option): *Bedobom* concedes immediately (`startConcede` → `applyConcede`). A second *Bedobom* while a negotiation is open is refused.
 - **Parti contract, before any card is played** (`!play.openingLeadDone`): *Bedobom* concedes immediately as a plain loss — **no negotiation** (there is nothing to play for yet). `startConcede` short-circuits to `applyConcede(hundred:false)` and returns `{resolved:true}` (`concede:start` → `round:completed`). The client sends `play:concede` directly here (its `negotiate` guard = `hasParti && !beforeAnyCard`).
 - **Parti contract, once play has begun:** *Bedobom* instead opens a **negotiation** (still no card played this turn) — `applyConcede` is never called unilaterally here:
   1. `startConcede(state, declarer)` sets `play.concede = { stage:'defenders', responses:{} }` (`concede:start` → broadcast `concede:pending {stage:'defenders'}`).
@@ -653,7 +653,7 @@ must go through `t()` and get an `en.js` entry.**
 ### Socket events
 - **client→server:** `room:create` (w/ options), `room:join`, `game:start`, `bid:declare`,
   `bid:pass`, `bid:discard` (`{cardIds, hozam?, hozamOpen?}` — hozám add-ons at POST_DEAL_DISCARD; `hozamOpen` = terített durchmars add-on), `bid:rob`, `bid:kontra` (félkez per-component bidding kontra; `{components}`), `play:firstLead`,
-  `card:play`, `claim:start`, `claim:respond`, `play:concede` (parti-less bedobás — hand ends as a loss),
+  `card:play`, `claim:start`, `claim:respond`, `play:concede` (old name, same as `concede:start` — never skips the defenders),
   `concede:start`/`concede:respond` (`{choice:'ok'|'hundred'}`)/`concede:decide` (`{playOn}`) — parti bedobás negotiation, `round:continue`, `buli:next`, `hand:hide` (`{hidden}` — 4 players: hide my hand from the sitter this hand), `profile:settings` (`{hideHand}`, ack).
 - **server→client:** `room:created/joined`, `game:started`, `hand:dealt`, `talon:held`,
   `bid:state`, `bid:resolved`, `felkezes:redeal/reveal/playkontra`, `declarer:trump/marriages/revealed`,

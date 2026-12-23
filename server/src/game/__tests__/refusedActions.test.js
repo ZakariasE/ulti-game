@@ -242,3 +242,63 @@ test('a kontra riding on a refused card is not applied', async () => {
     for (const timer of rooms.emptyTimers.values()) clearTimeout(timer)
   }
 })
+
+test('a second bedobás request does not reset an open negotiation', () => {
+  const s = inPlay({ type: 'trump', components: ['forty_hundred'], color: 'red' })
+  s.play.openingLeadDone = true // play begun, trump 7 unplayed → csendes may be demanded
+  const d = s.play.declarerId
+  assert.equal(G.startConcede(s, d).stage, 'defenders')
+  G.respondConcede(s, s.play.defenderIds[0], 'csendes')
+  refusedCleanly(s, () => G.startConcede(s, d), /bedobás/)
+})
+
+test('the old play:concede event opens the negotiation too', async () => {
+  const server = http.createServer()
+  const io = new Server(server)
+  io.on('connection', (socket) => registerHandlers(io, socket))
+  await new Promise((r) => server.listen(0, r))
+  const url = `http://localhost:${server.address().port}`
+  const clients = []
+  try {
+    const connect = () => {
+      const c = ioClient(url, { transports: ['websocket'], forceNew: true })
+      c.events = []
+      c.onAny((ev, data) => c.events.push([ev, data]))
+      clients.push(c)
+      return c
+    }
+    const waitFor = (c, ev) => new Promise((resolve, reject) => {
+      const seen = c.events.find(([e]) => e === ev)
+      if (seen) return resolve(seen[1])
+      const timer = setTimeout(() => reject(new Error(`timeout waiting for ${ev}`)), 2000)
+      c.once(ev, (x) => { clearTimeout(timer); resolve(x) })
+    })
+    const [c0, c1, c2] = [connect(), connect(), connect()]
+    c0.emit('room:create', { playerName: 'P0', options: {} })
+    const { roomCode } = await waitFor(c0, 'room:created')
+    c1.emit('room:join', { roomCode, playerName: 'P1' })
+    await waitFor(c1, 'room:joined')
+    c2.emit('room:join', { roomCode, playerName: 'P2' })
+    await waitFor(c2, 'room:joined')
+    c0.emit('game:start', { roomCode })
+    await Promise.all([c0, c1, c2].map((c) => waitFor(c, 'bid:state')))
+
+    const s = rooms.getRoom(roomCode)
+    const b = cur(s)
+    G.applyBidDiscard(s, b, s.hands[b].slice(0, 2).map((c) => c.id))
+    G.applyDeclare(s, b, { type: 'trump', components: ['forty_hundred'], color: 'red' })
+    while (s.phase !== 'PLAYING') G.applyBidPass(s, cur(s))
+    s.play.openingLeadDone = true
+    const d = s.play.declarerId
+    const client = [c0, c1, c2].find((c) => rooms.getRoomBySocket(c.id).pid === d)
+    client.emit('play:concede', { roomCode, hundred: false })
+    const pending = await waitFor(client, 'concede:pending')
+    assert.equal(pending.stage, 'defenders')
+    assert.equal(s.phase, 'PLAYING', 'the declarer skipped the defenders')
+  } finally {
+    clients.forEach((c) => c.close())
+    io.close()
+    server.close()
+    for (const timer of rooms.emptyTimers.values()) clearTimeout(timer)
+  }
+})
