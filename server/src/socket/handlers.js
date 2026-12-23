@@ -2,7 +2,7 @@ const { CURRENCIES } = require('../game/currency')
 const rooms = require('../rooms/RoomManager')
 const {
   applyDeal, applyBidDiscard, applyDeclare, applyRob, applyBidPass,
-  applyFirstLead, applyKontra, applyBiddingKontra,
+  applyFirstLead, checkFirstLead, checkPlayCard, applyKontra, applyBiddingKontra,
   respondKontraNego, kontraNegoPending,
   applyPlayCard, autoPlayCard, startClaim, respondClaim, applyConcede,
   startConcede, respondConcede, decideConcede, prepareNextRound,
@@ -194,6 +194,9 @@ function registerHandlers(io, socket) {
   socket.on('play:firstLead', ({ roomCode, cardId, trumpSuit, announcedMarriages, kontra }) => {
     try {
       const { state, pid: me } = _seat(socket, roomCode)
+      // Check the card before the kontra that rides on it, so a refused card
+      // leaves no kontra behind.
+      checkFirstLead(state, me, cardId, trumpSuit, announcedMarriages)
       _commitKontra(io, roomCode, state, me, kontra)
       const result = applyFirstLead(state, me, cardId, trumpSuit, announcedMarriages)
       io.to(roomCode).emit('declarer:trump', { trumpSuit: state.play.declaration.trumpSuit })
@@ -207,6 +210,7 @@ function registerHandlers(io, socket) {
   socket.on('card:play', ({ roomCode, cardId, announcedMarriages, kontra }) => {
     try {
       const { state, pid: me } = _seat(socket, roomCode)
+      checkPlayCard(state, me, cardId, announcedMarriages) // before its kontra, as above
       _commitKontra(io, roomCode, state, me, kontra)
       const wasFirstCard = state.play.cardsPlayed[me] === 0
       const result = applyPlayCard(state, me, cardId, announcedMarriages)

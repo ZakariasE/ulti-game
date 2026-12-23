@@ -10,6 +10,7 @@ const hu = {
   'Not your turn': 'Nem te következel',
   'Illegal card play': 'Ezt a lapot nem játszhatod ki',
   'Not in play': 'Nem folyik játék',
+  'Not in bidding': 'Most nincs licit',
   'Player not in game': 'A játékos nincs a játékban',
   'You can only kontra on your turn': 'Csak a saját körödben kontrázhatsz',
   'Not the right moment to double': 'Most nem lehet kontrázni',

@@ -733,6 +733,13 @@ must go through `t()` and get an `en.js` entry.**
   **`lib/cards.js`** — card id ↔ image mapping.
 
 ### Key invariants (easy to break)
+- **A refused action changes nothing.** Every `apply*` validates fully before it mutates
+  (multi-lane kontra checks every lane first; a hozámondás is validated before the talon
+  moves; the opening lead sets the trump only for the legality check, `checkFirstLead`).
+  Card handlers call `checkFirstLead` / `checkPlayCard` **before** committing the kontra
+  that rides on the card. Bidding / play actions in the wrong phase throw *Not in bidding* /
+  *Not in play* (`_requireBidding` / `_requirePlay`). No card while a bedobás is negotiated.
+  Tests: `refusedActions.test.js`.
 - **×4 is tied to `currentHighBid.round === 'felkezes'`** → `state.play.felkezesBid`. A bid won in
   the reopened (teljes kéz) round is a **normal ×1** bid. Cross-round outbids compare **effective
   value** (`rank × _felkezFactor × kontra`).

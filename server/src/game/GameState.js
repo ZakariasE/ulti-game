@@ -273,17 +273,35 @@ function applyDeal(state) {
 
 // ── Bidding ──────────────────────────────────────────────────────────────────
 
+// Every bidding action needs a hand in its bidding phase; otherwise refuse with
+// a message instead of tripping over a null `state.bidding`.
+function _requireBidding(state) {
+  if (state.phase !== 'BIDDING' || !state.bidding) throw new Error('Not in bidding')
+}
+
 function applyBidDiscard(state, playerId, cardIds, hozam, hozamOpen) {
+  _requireBidding(state)
   const player = state.players.find((p) => p.id === playerId)
   if (!player) throw new Error('Player not in game')
   if (state.bidding.currentBidderSeat !== player.handSeat) throw new Error('Not your turn')
   const phase = state.bidding.phase
   if (phase !== 'DISCARD' && phase !== 'POST_DEAL_DISCARD') throw new Error('Not in discard phase')
-  if (cardIds.length !== 2) throw new Error('Must discard exactly 2 cards')
+  if (!Array.isArray(cardIds) || new Set(cardIds).size !== 2) throw new Error('Must discard exactly 2 cards')
 
   const hand = state.hands[playerId]
   for (const id of cardIds) {
     if (!hand.find((c) => c.id === id)) throw new Error(`Card ${id} not in hand`)
+  }
+
+  // Hozámondás: the winner may expand their félkez bid with add-ons (×2 each)
+  // as they set the talon. Négy ász add-on obeys the room option. Validated
+  // before anything moves, so a refused add-on leaves the hand untouched.
+  let expanded = null
+  if (phase === 'POST_DEAL_DISCARD' && hozam && hozam.length) {
+    if (!state.options.fourAces && hozam.includes('four_aces')) {
+      throw new Error('A Négy ász nincs engedélyezve ebben a szobában')
+    }
+    expanded = expandDeclaration(state.bidding.currentHighBid.declaration, hozam, { open: hozamOpen })
   }
 
   state.talon = hand.filter((c) => cardIds.includes(c.id))
@@ -291,13 +309,7 @@ function applyBidDiscard(state, playerId, cardIds, hozam, hozamOpen) {
   state.talonInHand = null // the talon is set aside again
 
   if (phase === 'POST_DEAL_DISCARD') {
-    // Hozámondás: the winner may expand their félkez bid with add-ons (×2 each)
-    // as they set the talon. Négy ász add-on obeys the room option.
-    if (hozam && hozam.length) {
-      if (!state.options.fourAces && hozam.includes('four_aces')) {
-        throw new Error('A Négy ász nincs engedélyezve ebben a szobában')
-      }
-      const expanded = expandDeclaration(state.bidding.currentHighBid.declaration, hozam, { open: hozamOpen })
+    if (expanded) {
       state.bidding.currentHighBid.declaration = expanded
       // (Kötelező credit is set in the 5-card round only — hozámondás is teljes kéz
       // and only adds, so it never changes the félkez ulti credit already recorded.)
@@ -330,6 +342,7 @@ function _declarationFromPayload(payload) {
 }
 
 function applyDeclare(state, playerId, payload) {
+  _requireBidding(state)
   const player = state.players.find((p) => p.id === playerId)
   if (!player) throw new Error('Player not in game')
   if (state.bidding.currentBidderSeat !== player.handSeat) throw new Error('Not your turn')
@@ -410,6 +423,7 @@ function _outbidPossible(state) {
 }
 
 function applyRob(state, playerId) {
+  _requireBidding(state)
   const player = state.players.find((p) => p.id === playerId)
   if (!player) throw new Error('Player not in game')
   if (state.bidding.currentBidderSeat !== player.handSeat) throw new Error('Not your turn')
@@ -431,6 +445,7 @@ function applyRob(state, playerId) {
 }
 
 function applyBidPass(state, playerId) {
+  _requireBidding(state)
   const player = state.players.find((p) => p.id === playerId)
   if (!player) throw new Error('Player not in game')
   if (state.bidding.currentBidderSeat !== player.handSeat) throw new Error('Not your turn')
@@ -513,6 +528,7 @@ function biddingKontraOptions(state, playerId) {
 // defenders → declarer → defenders. An outbid clears it (see applyDeclare). The
 // chain carries into play (see _startPlay).
 function applyBiddingKontra(state, playerId, lanes) {
+  _requireBidding(state)
   const player = state.players.find((p) => p.id === playerId)
   if (!player) throw new Error('Player not in game')
   if (state.bidding.currentBidderSeat !== player.handSeat) throw new Error('Not your turn')
@@ -528,21 +544,29 @@ function applyBiddingKontra(state, playerId, lanes) {
   const availEllen = myParty === 'defenders'
     ? new Set(_availableEllenLanes(state, current.declaration, state.bidding.kontra)) : new Set()
 
-  const raised = []
-  for (const lane of list) {
-    // Declaring a fresh ellen mondás (defense side): create at level 1 (the 2× base
-    // is applied at scoring), owned by the defenders. Only a defender, only if
-    // available for this declaration.
+  // Check every lane first, then raise them all: a refused lane must not leave
+  // the ones before it raised.
+  const lanesToRaise = [...new Set(list)]
+  for (const lane of lanesToRaise) {
     if (ELLEN_LANES.has(lane) && !state.bidding.kontra[lane]) {
       if (!availEllen.has(lane)) throw new Error('Ezt az ellen mondást most nem mondhatod')
-      state.bidding.kontra[lane] = { level: 1, step: 0, lastParty: 'defenders', ellen: true, by: playerId }
-      raised.push(lane)
       continue
     }
     const k = state.bidding.kontra[lane]
     if (!k) throw new Error(`Not part of this bid: ${lane}`)
     if (_biddingKontraNextParty(k) !== myParty) throw new Error('Not your side to double this now')
     if (!_biddingLaneOk(current, playerId, lane, myParty)) throw new Error('Csak a saját kontrádat léptetheted')
+  }
+  const raised = []
+  for (const lane of lanesToRaise) {
+    // Declaring a fresh ellen mondás (defense side): create at level 1 (the 2× base
+    // is applied at scoring), owned by the defenders.
+    if (ELLEN_LANES.has(lane) && !state.bidding.kontra[lane]) {
+      state.bidding.kontra[lane] = { level: 1, step: 0, lastParty: 'defenders', ellen: true, by: playerId }
+      raised.push(lane)
+      continue
+    }
+    const k = state.bidding.kontra[lane]
     k.level *= 4 // 5-card félkezes round: a kontra quadruples
     k.step = (k.step || 0) + 1
     k.lastParty = myParty
@@ -755,17 +779,33 @@ function _holdsBackUlti7(state, playerId) {
 
 // The declarer's opening lead: pick trump (if a normal trump declaration),
 // announce marriages, then play the first card.
-function applyFirstLead(state, playerId, cardId, trumpSuit, announcedSuits = []) {
+// Refuse the opening lead if it can't be played, without changing anything. The
+// card's legality depends on the trump being named with it (the ulti declarer's
+// trump 7), so the trump is set only for the check and then put back.
+function checkFirstLead(state, playerId, cardId, trumpSuit, announcedSuits = []) {
+  _requirePlay(state)
   const decl = state.play.declaration
   if (playerId !== state.play.declarerId) throw new Error('Only the declarer leads first')
   if (state.play.openingLeadDone) throw new Error('Opening lead already played')
-
-  // Choose trump for a hidden-trump declaration. In félkezes the suit was named
-  // at declaration (decl.trumpSuit already set), so nothing to choose here.
+  const before = decl.trumpSuit
+  // Hidden trump: the declarer names it now. In félkezes the suit was named at
+  // declaration (decl.trumpSuit already set), so nothing to choose here.
   if (!decl.isNoTrump && !decl.trumpSuit) {
     if (!MINOR_SUITS.includes(trumpSuit)) throw new Error('Pick a trump suit (Makk, Zöld or Tök)')
     decl.trumpSuit = trumpSuit
   }
+  try {
+    _checkCardPlay(state, playerId, cardId)
+    _checkMarriages(state, playerId, announcedSuits)
+  } finally {
+    decl.trumpSuit = before
+  }
+}
+
+function applyFirstLead(state, playerId, cardId, trumpSuit, announcedSuits = []) {
+  checkFirstLead(state, playerId, cardId, trumpSuit, announcedSuits)
+  const decl = state.play.declaration
+  if (!decl.isNoTrump && !decl.trumpSuit) decl.trumpSuit = trumpSuit
 
   // Trump is set above; record the declarer's announced marriages.
   const marriages = _recordMarriages(state, playerId, announcedSuits)
@@ -796,11 +836,19 @@ function _autoRecordContractMarriage(state) {
   state.play.marriages[declarerId] = list
 }
 
-function applyPlayCard(state, playerId, cardId, announcedSuits) {
+// Refuse a (non-opening) card if it can't be played, without changing anything.
+function checkPlayCard(state, playerId, cardId, announcedSuits) {
+  _requirePlay(state)
   // The declarer's very first card must go through applyFirstLead.
   if (!state.play.openingLeadDone && playerId === state.play.declarerId) {
     throw new Error('Declarer must make the opening lead')
   }
+  _checkCardPlay(state, playerId, cardId)
+  if (state.play.cardsPlayed[playerId] === 0) _checkMarriages(state, playerId, announcedSuits)
+}
+
+function applyPlayCard(state, playerId, cardId, announcedSuits) {
+  checkPlayCard(state, playerId, cardId, announcedSuits)
   // A player may announce marriages on their own first card.
   if (state.play.cardsPlayed[playerId] === 0 && announcedSuits && announcedSuits.length) {
     _recordMarriages(state, playerId, announcedSuits)
@@ -808,9 +856,16 @@ function applyPlayCard(state, playerId, cardId, announcedSuits) {
   return _playCardCore(state, playerId, cardId)
 }
 
-function _playCardCore(state, playerId, cardId) {
+function _requirePlay(state) {
+  if (state.phase !== 'PLAYING' || !state.play) throw new Error('Not in play')
+}
+
+// Whether `playerId` may play `cardId` now (throws if not; changes nothing).
+function _checkCardPlay(state, playerId, cardId) {
+  _requirePlay(state)
   if (state.play.kontraNego) throw new Error('Kontra-egyeztetés folyamatban')
   if (state.play.claim) throw new Error('Döntés folyamatban (nincs több ütés / kimutattom)')
+  if (state.play.concede) throw new Error('Döntés folyamatban (bedobás)')
   const player = state.players.find((p) => p.id === playerId)
   if (!player) throw new Error('Player not in game')
 
@@ -820,7 +875,22 @@ function _playCardCore(state, playerId, cardId) {
 
   const legalIds = _getLegalCardIds(state, playerId)
   if (!legalIds.includes(cardId)) throw new Error('Illegal card play')
+}
 
+// The marriages `announcedSuits` could be announced by this player (throws if
+// not). Mirrors _recordMarriages, which ignores them in a parti-less contract.
+function _checkMarriages(state, playerId, announcedSuits) {
+  if (!announcedSuits || !announcedSuits.length || !state.play.declaration.hasParti) return
+  const available = availableMarriages(state.hands[playerId])
+  for (const suit of announcedSuits) {
+    if (!available.includes(suit)) throw new Error('You do not hold that marriage')
+  }
+}
+
+function _playCardCore(state, playerId, cardId) {
+  _checkCardPlay(state, playerId, cardId)
+
+  const { currentTrick } = state.play
   const card = state.hands[playerId].find((c) => c.id === cardId)
   state.hands[playerId] = state.hands[playerId].filter((c) => c.id !== cardId)
   state.play.cardsPlayed[playerId]++
@@ -1584,23 +1654,31 @@ function applyKontra(state, playerId, lanes) {
 
   const list = lanes && lanes.length ? lanes : eligibleKontra(state, playerId)
   const ellenOK = new Set(eligibleEllen(state, playerId))
+  // Check every lane first, then raise them all: a refused lane must not leave
+  // the ones before it raised.
+  const lanesToRaise = [...new Set(list)]
+  for (const lane of lanesToRaise) {
+    if (ELLEN_LANES.has(lane) && !state.play.kontra[lane]) {
+      if (!ellenOK.has(lane)) throw new Error('Ezt az ellen mondást most nem mondhatod')
+      continue
+    }
+    if (!state.play.kontra[lane]) throw new Error(`Not part of this declaration: ${lane}`)
+    // Card-timed: only the lane's next step, on the due side's 1st card; further
+    // escalation is the post-trick-1 negotiation.
+    if (myCardNum !== 1) throw new Error('Not the right moment to double')
+    if (!_cardKontraDue(state, playerId, lane, party)) throw new Error('Ezt most nem kontrázhatod')
+  }
   const raised = []
-  for (const lane of list) {
+  for (const lane of lanesToRaise) {
     // Declaring a fresh ellen mondás (defense side, on the defender's first card):
     // create at level 1 (2× base applied at scoring), owned by the defenders.
     if (ELLEN_LANES.has(lane) && !state.play.kontra[lane]) {
-      if (!ellenOK.has(lane)) throw new Error('Ezt az ellen mondást most nem mondhatod')
       // Declared in teljes kéz → no félkez ×4 at scoring (no `felkez` flag).
       state.play.kontra[lane] = { level: 1, step: 0, lastParty: 'defenders', ellen: true, playRaised: true, by: playerId }
       raised.push(lane)
       continue
     }
     const k = state.play.kontra[lane]
-    if (!k) throw new Error(`Not part of this declaration: ${lane}`)
-    // Card-timed: only the lane's next step, on the due side's 1st card; further
-    // escalation is the post-trick-1 negotiation.
-    if (myCardNum !== 1) throw new Error('Not the right moment to double')
-    if (!_cardKontraDue(state, playerId, lane, party)) throw new Error('Ezt most nem kontrázhatod')
     k.level *= 2 // teljes kéz (10 cards): a play kontra doubles
     k.step = (k.step || 0) + 1
     k.lastParty = party
@@ -1882,6 +1960,8 @@ module.exports = {
   isHandHidden, sitterVisibleIds, sitterView, setHandHidden, handVisibilityFor,
   createGameState,
   randomizeSeating,
+  checkFirstLead,
+  checkPlayCard,
   drawInfo,
   applyDeal,
   applyBidDiscard,
