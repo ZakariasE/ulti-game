@@ -19,8 +19,7 @@ export default function BuliScoreboard({ onOpenHistory }) {
     ? Math.min(buli.handsPlayed + 1, buli.handsPerBuli)
     : buli.handsPlayed
 
-  // 4 players: compact (label above the names, U / B badges) so the top bar
-  // stays one line.
+  // 4 players: compact (short label, U / B badges) so the top bar stays one line.
   const compact = players.length > 3
 
   return (
@@ -30,7 +29,7 @@ export default function BuliScoreboard({ onOpenHistory }) {
       title={t('Kattints a pontok történetéhez')}
     >
       <span className={styles.label}>
-        Buli #{buli.index} · {handNo}/{buli.handsPerBuli} {t('leosztás')}
+        Buli #{buli.index} · {handNo}/{buli.handsPerBuli}{compact ? '' : ` ${t('leosztás')}`}
       </span>
       <div className={styles.players}>
         {players.map((p) => {
@@ -40,15 +39,17 @@ export default function BuliScoreboard({ onOpenHistory }) {
           const k = buli.kotelezo?.[p.id] || { ulti: false, betli: false }
           return (
             <span key={p.id} className={styles.player}>
-              <span className={styles.side} title={t('Egyéni kontra egyenleg (betli/durchmars kontrákból)')}>
-                {side !== 0 ? <span className={side > 0 ? styles.pos : styles.neg}>↔ {side > 0 ? `+${side}` : side}</span> : ''}
-              </span>
               <span className={styles.playerRow}>
                 <span className={styles.name}>{p.id === myPlayerId ? t('Te') : p.name}</span>
                 <span className={buliPts >= 0 ? styles.pos : styles.neg}>{buliPts >= 0 ? `+${buliPts}` : buliPts}</span>
                 {/* The running total only adds anything once it differs (chained bulis). */}
                 {total !== buliPts && (
                   <span className={styles.total}>({t('össz')} {total >= 0 ? `+${total}` : total})</span>
+                )}
+                {side !== 0 && (
+                  <span className={`${styles.side} ${side > 0 ? styles.pos : styles.neg}`} title={t('Egyéni kontra egyenleg (betli/durchmars kontrákból)')}>
+                    ↔{side > 0 ? `+${side}` : side}
+                  </span>
                 )}
                 {kotelezoOn && (
                   <span className={styles.badges}>

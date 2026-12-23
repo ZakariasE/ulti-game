@@ -721,7 +721,8 @@ must go through `t()` and get an `en.js` entry.**
   panel fits between the side seats. Terített hands show at each opponent's seat. 4 players:
   the trick has its own size-container box below the top seat (`center4`, container-unit
   offsets in `TrickArea`) so the opposite card never lands on that hand; the buli scoreboard
-  goes compact (label above names, U / B badges) so the top bar stays one line.
+  goes compact (short label, U / B badges) so the top bar stays one line; each player is one
+  line (name · points · ↔ side balance · badges), level with the *Buli #x* label.
   **No scrolling:** `FitToScreen` lays the table out on a canvas of at least 1280×820 and
   scales it down evenly in smaller windows (tablets ~1024×700); the page is exactly the
   window height and the felt shrinks to make room for the action strip and hand. Result /
