@@ -26,6 +26,7 @@ export function bidText(b, seatName) {
   if (action === 'declare') return `${tr('Bemondta')}: ${extra}`
   if (action === 'pass') return tr('Passz')
   if (action === 'rob') return tr('Felvette a talont')
+  if (action === 'hozam') return `${tr('Hozzámondta')}: ${(extra || []).map((c) => componentLabel(c)).join(', ')}`
   if (action === 'kontra') return `Kontra: ${(extra || []).map((l) => laneText(l, seatName)).join(', ')}`
   return action
 }

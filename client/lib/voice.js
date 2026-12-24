@@ -19,6 +19,8 @@ export const PHRASES = {
   parti: 'parti', ulti: 'ulti', 'négy ász': 'negy_asz', '40-100': 'negyven_szaz', '20-100': 'husz_szaz',
   durchmars: 'durchmars', betli: 'betli',
   piros: 'piros', makk: 'makk', zöld: 'zold', tök: 'tok',
+  hozzámondok: 'hozzamondok', egy: 'egy', és: 'es', ultit: 'ultit', 'négy ászt': 'negy_aszt',
+  '40-100-at': 'negyven_szazat', '20-100-at': 'husz_szazat', durchmarsot: 'durchmarsot',
 }
 const DEFAULTS = { muted: false, volume: 0.8, self: false, voiceURI: '' }
 const MAX_QUEUE = 3 // older lines are dropped when the table moves faster than speech

@@ -25,6 +25,21 @@ export const NO_TRUMP_CONTRACTS = {
 // maps as lanes, marked `ellen: true`.
 export const ELLEN_LABELS = { ellen_ulti: 'Ellen ulti', ellen_negy_asz: 'Ellen négy ász' }
 
+// Hozámondás said out loud: "Hozzámondok egy ultit és egy 40-100-at".
+const HOZAM_ACCUSATIVE = {
+  ulti: 'egy ultit', four_aces: 'egy négy ászt', forty_hundred: 'egy 40-100-at',
+  twenty_hundred: 'egy 20-100-at', durchmars: 'egy durchmarsot',
+}
+export function hozamSaying(components, open = false) {
+  const items = (components || []).map((c) => tr(open && c === 'durchmars' ? 'egy terített durchmarsot' : (HOZAM_ACCUSATIVE[c] || c)))
+  const list = items.length > 1 ? `${items.slice(0, -1).join(', ')} ${tr('és')} ${items[items.length - 1]}` : items.join('')
+  return `${tr('Hozzámondok')} ${list}`
+}
+// The same as a list of labels ("Ulti, 40-100") for banners and logs.
+export function hozamLabels(components, open = false) {
+  return (components || []).map((c) => (open && c === 'durchmars' ? `Terített ${componentLabel(c).toLowerCase()}` : componentLabel(c))).join(', ')
+}
+
 export function componentLabel(component) {
   return ELLEN_LABELS[component] || (TRUMP_COMPONENTS[component] || NO_TRUMP_CONTRACTS[component] || {}).label || component
 }

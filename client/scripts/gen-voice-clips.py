@@ -4,7 +4,9 @@ Uses the offline Piper TTS (https://github.com/OHF-Voice/piper1-gpl) with a
 Hungarian voice from https://huggingface.co/rhasspy/piper-voices (CC0 data):
 
     python -m venv .venv && .venv/bin/pip install piper-tts lameenc
-    .venv/bin/python scripts/gen-voice-clips.py hu_HU-anna-medium.onnx
+    .venv/bin/python scripts/gen-voice-clips.py hu_HU-anna-medium.onnx [key ...]
+
+With keys after the model, only those clips are (re)generated.
 
 The file names are the clip keys in lib/voice.js (PHRASES); keep them in step.
 """
@@ -22,13 +24,20 @@ CLIPS = {
     'parti': 'Parti.', 'ulti': 'Ulti.', 'negy_asz': 'Négy ász.', 'negyven_szaz': 'Negyven-száz.',
     'husz_szaz': 'Húsz-száz.', 'durchmars': 'Durchmars.', 'betli': 'Betli.',
     'piros': 'Piros', 'makk': 'Makk', 'zold': 'Zöld', 'tok': 'Tök',
+    # Hozámondás: "Hozzámondok egy ultit, egy 40-100-at és egy durchmarsot".
+    'hozzamondok': 'Hozzámondok', 'egy': 'egy', 'es': 'és', 'ultit': 'ultit.',
+    'negy_aszt': 'négy ászt.', 'negyven_szazat': 'negyven-százat.', 'husz_szazat': 'húsz-százat.',
+    'durchmarsot': 'durchmarsot.',
 }
 
 model = sys.argv[1]
+only = set(sys.argv[2:])
 out = os.path.join(os.path.dirname(__file__), '..', 'public', 'sounds', 'hu')
 voice = PiperVoice.load(model)
 os.makedirs(out, exist_ok=True)
 for key, text in CLIPS.items():
+    if only and key not in only:
+        continue
     buf = io.BytesIO()
     with wave.open(buf, 'wb') as w:
         voice.synthesize_wav(text, w)

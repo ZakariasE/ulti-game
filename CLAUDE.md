@@ -403,7 +403,11 @@ normal Parti = 4, red = 8); a bid won in the reopened round is a **normal** bid.
      `expandDeclaration(base, addOns, { open })`): it then doubles the durchmars
      part (6→12) and reveals every hand after trick 1 (terített reveal, above).
      (`expandDeclaration`/`effectiveRankValue` in `bidding.js`; `declaration.hozam`
-     lists the add-ons.)
+     lists the add-ons.) It is **said out loud** like any other saying: a
+     `{action:'hozam', components, open}` entry in `bidding.history` (→ `recentActions`;
+     `bid:resolved` carries it as `hozam` when that discard closes the bidding), shown as a
+     bubble *Hozzámondok egy ultit, egy 40-100-at és egy durchmarsot* (`hozamSaying` in
+     `lib/bids.js`, recorded clips for every word).
 5. **Play.** Kontra is **per-component** (exactly like the base game): a defender
    kontra on their 1st card, the declarer's rekontra on their 2nd card, etc. Any
    kontra from the 5-card round is already seeded here and continues.

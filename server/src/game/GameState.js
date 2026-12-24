@@ -311,6 +311,8 @@ function applyBidDiscard(state, playerId, cardIds, hozam, hozamOpen) {
   if (phase === 'POST_DEAL_DISCARD') {
     if (expanded) {
       state.bidding.currentHighBid.declaration = expanded
+      // Said out loud like any other saying ("Hozzámondok egy ultit").
+      state.bidding.history.push({ playerId, action: 'hozam', components: expanded.hozam, open: !!(hozamOpen && expanded.hozam.includes('durchmars')) })
       // (Kötelező credit is set in the 5-card round only — hozámondás is teljes kéz
       // and only adds, so it never changes the félkez ulti credit already recorded.)
       // Add-ons join the per-component kontra map (kontrázható in play, ×2).

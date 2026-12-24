@@ -114,8 +114,10 @@ function registerHandlers(io, socket) {
       const result = applyBidDiscard(state, me, cardIds, hozam, hozamOpen)
       _sendHand(io, state, me)
       if (result && result.biddingComplete) {
-        // Félkezes: the declarer's post-deal discard starts play.
-        _announceResolved(io, roomCode, state, result)
+        // Félkezes: the declarer's post-deal discard starts play. A hozámondás
+        // made with it rides along so it is still announced.
+        const last = state.bidding.history[state.bidding.history.length - 1]
+        _announceResolved(io, roomCode, state, { ...result, hozam: last && last.action === 'hozam' ? last : null })
       } else {
         io.to(roomCode).emit('bid:state', { ...biddingSnapshot(state), handCounts: handCounts(state) })
       }
@@ -512,6 +514,7 @@ function _announceResolved(io, roomCode, state, result) {
     declarerId: result.declarerId,
     declaration: publicDeclaration(result.declaration),
     felkezesBid: !!state.play.felkezesBid, // drives the play info-bar stake (×4)
+    hozam: result.hozam || null, // { playerId, components, open } when the closing move added sayings
   })
   // The declarer put the final talon down — let them look at it during play.
   io.to(result.declarerId).emit('talon:info', { cards: state.talon })

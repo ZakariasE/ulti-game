@@ -1,5 +1,5 @@
 import { createContext, useContext, useReducer } from 'react'
-import { declarationLabel, componentLabel, kontraLevelName, isIndividualKontra } from '../lib/bids'
+import { declarationLabel, componentLabel, kontraLevelName, isIndividualKontra, hozamSaying, hozamLabels } from '../lib/bids'
 import { SUIT_NAMES } from '../lib/cards'
 import { tr } from '../lib/i18n'
 
@@ -136,6 +136,9 @@ function bidActionToast(state, entry, decl, kontra) {
   if (entry.action === 'pass') {
     return { text: said(state, entry.playerId, 'passzolt', 'Passzoltál'), kind: 'pass', bubble: tr('Passz') }
   }
+  if (entry.action === 'hozam' && entry.components?.length) {
+    return hozamToast(state, entry)
+  }
   if (entry.action === 'rob') {
     return { text: said(state, entry.playerId, 'felvette a talont', 'Felvetted a talont'), kind: 'contract', bubble: 'Felveszem a talont' }
   }
@@ -155,6 +158,15 @@ function bidActionToast(state, entry, decl, kontra) {
     return { text: parts.join(' · '), kind: 'kontra', bubble }
   }
   return null
+}
+
+// The félkez winner added sayings as they set their talon (hozámondás).
+function hozamToast(state, entry) {
+  return {
+    text: `${said(state, entry.playerId, 'hozzámondott', 'Hozzámondtál')}: ${hozamLabels(entry.components, entry.open)}`,
+    kind: 'contract',
+    bubble: hozamSaying(entry.components, entry.open),
+  }
 }
 
 function resetForNewRound(state) {
@@ -343,9 +355,12 @@ function gameReducer(state, action) {
     case 'FELKEZES_REDEAL':
       return { ...state, felkezesReveal: null, ...announce(state, tr('Új osztás — a leosztás értéke most ×{n}', { n: action.multiplier }), 'contract') }
 
-    case 'BID_RESOLVED':
+    case 'BID_RESOLVED': {
+      // A hozámondás made with the closing discard is announced first.
+      const h = action.hozam && action.hozam.components?.length ? hozamToast(state, action.hozam) : null
+      const withHozam = h ? { ...state, ...announce(state, h.text, h.kind, action.hozam.playerId, h.bubble) } : state
       return {
-        ...state,
+        ...withHozam,
         phase: 'PLAYING',
         biddingPhase: 'DONE',
         declaration: action.declaration,
@@ -353,11 +368,12 @@ function gameReducer(state, action) {
         felkezesBid: !!action.felkezesBid,
         trumpSuit: action.declaration?.trumpSuit || null,
         ...announce(
-          state,
+          withHozam,
           `${said(state, action.declarerId, 'bemondta', 'Bemondtad')}: ${declarationLabel(action.declaration)}`,
           'contract',
         ),
       }
+    }
 
     case 'DECLARER_TRUMP': {
       // Trump was hidden during a normal declaration; announce when it's revealed.
