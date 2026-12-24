@@ -89,3 +89,6 @@
   display: flex;
   gap: 3px;
 }
+
+/* A pile whose tricks can be looked at on hover. */
+.pile.peekable { cursor: zoom-in; }

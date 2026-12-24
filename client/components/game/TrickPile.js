@@ -5,7 +5,8 @@ import styles from '../../styles/TrickPile.module.css'
 import { useT } from '../../lib/i18n'
 
 // A little stack of won tricks shown in front of a player. Hovering reveals the
-// captured cards grouped by trick — but only for piles on the viewer's side.
+// captured cards grouped by trick for piles on the viewer's side; an opponent's
+// pile shows only the hand's latest trick, and only if that player took it.
 export default function TrickPile({ ownerId, revealable, align = 'center', drop = 'up' }) {
   const t = useT()
   const { state } = useGame()
@@ -18,9 +19,13 @@ export default function TrickPile({ ownerId, revealable, align = 'center', drop 
 
   if (tricks.length === 0) return null
 
+  const all = state.completedTricks
+  const latest = all.length && all[all.length - 1].winnerId === ownerId ? { ...all[all.length - 1], num: all.length } : null
+  const shown = revealable ? tricks : (latest ? [latest] : [])
+
   return (
     <div
-      className={styles.pile}
+      className={`${styles.pile} ${shown.length ? styles.peekable : ''}`}
       onMouseEnter={() => setOpen(true)}
       onMouseLeave={() => setOpen(false)}
     >
@@ -31,11 +36,11 @@ export default function TrickPile({ ownerId, revealable, align = 'center', drop 
       </div>
       <div className={styles.count}>{tricks.length} {t('ütés')}</div>
 
-      {open && revealable && (
+      {open && shown.length > 0 && (
         <div className={`${styles.popover} ${styles[align]} ${styles[drop]}`}>
-          <div className={styles.popTitle}>{t('Megnyert ütések')}</div>
+          <div className={styles.popTitle}>{revealable ? t('Megnyert ütések') : t('Utolsó ütés')}</div>
           <div className={styles.groups}>
-            {tricks.map((t) => (
+            {shown.map((t) => (
               <div key={t.num} className={styles.group}>
                 <div className={styles.groupLabel}>#{t.num}</div>
                 <div className={styles.groupCards}>

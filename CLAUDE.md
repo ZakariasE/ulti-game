@@ -726,7 +726,9 @@ must go through `t()` and get an `en.js` entry.**
   an oval felt table with opponent `Seat`s placed by count (3p: `topLeft`/`topRight`;
   4p: `left`/`top`/`right`) + `TrickArea` (each card lands in front of its player —
   `SEAT_GEOMETRY`; finished trick sweeps to the winner) + my row (seat · fanned hand ·
-  trick pile) with all action bars in one **action strip** above the hand. Announcements
+  trick pile) with all action bars in one **action strip** above the hand. Hovering a
+  trick pile on my side shows every trick in it; an **opponent's** pile shows only the
+  hand's **latest** trick, and only while that player is the one who took it (`TrickPile`). Announcements
   carrying `playerId`+`bubble` render as **speech bubbles at that seat**; the rest as a
   central plaque. During bidding each seat shows its latest action (`lastBids`). Bubbles said during play (kontra, jelentés,
   Mehet…) stay up until their trick is swept (`untilTrick` on the announcement, pruned in
