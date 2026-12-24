@@ -2,6 +2,7 @@ import { createContext, useContext, useReducer } from 'react'
 import { declarationLabel, componentLabel, kontraLevelName, isIndividualKontra, hozamSaying, hozamLabels } from '../lib/bids'
 import { SUIT_NAMES } from '../lib/cards'
 import { tr } from '../lib/i18n'
+import { DEFAULT_CURRENCY, fmtMoney } from '../lib/currency'
 
 const GameContext = createContext(null)
 
@@ -639,9 +640,17 @@ function gameReducer(state, action) {
         readyState: null,
       }
 
-    case 'BULI_STAKE':
-      // Stake changed on the Elszámolás screen (shared by the table).
-      return { ...state, options: { ...state.options, stake: action.stake, ...(action.currency ? { currency: action.currency } : {}) } }
+    case 'TABLE_SETTINGS': {
+      // The host changed the table settings (stake, dupla / tripla, Négy ász).
+      const o = action.options || state.options
+      const changed = action.changed || []
+      const parts = []
+      if (changed.includes('stake') || changed.includes('currency')) parts.push(`${tr('Tét')}: ${fmtMoney(o.stake, o.currency || DEFAULT_CURRENCY)} ${tr('/ pont')}`)
+      if (changed.includes('redealDouble')) parts.push(o.redealDouble === false ? tr('Újraosztás: tripla (×3, ×5, ×7…)') : tr('Újraosztás: dupla (×2, ×4, ×8…)'))
+      if (changed.includes('fourAces')) parts.push(o.fourAces === false ? tr('Négy ász kikapcsolva') : tr('Négy ász bemondható'))
+      const next = { ...state, options: o }
+      return parts.length ? { ...next, ...announce(next, `${tr('Új beállítások')}: ${parts.join(' · ')}`, 'settings') } : next
+    }
 
     case 'GAME_CLOSED':
       return { ...state, closedIds: action.closedIds || [], players: action.players || state.players, readyState: null }

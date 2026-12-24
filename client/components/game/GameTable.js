@@ -16,6 +16,7 @@ import BuliScoreboard from './BuliScoreboard'
 import HistoryModal from './HistoryModal'
 import Elszamolas from './Elszamolas'
 import KontraBar from './KontraBar'
+import TableSettings, { SettingsButton } from './TableSettings'
 import KontraNegoBar from './KontraNegoBar'
 import MarriageBar from './MarriageBar'
 import ClaimBar from './ClaimBar'
@@ -35,6 +36,7 @@ export default function GameTable({ roomCode }) {
   const { state } = useGame()
   const [showElszamolas, setShowElszamolas] = useState(false)
   const [showHistory, setShowHistory] = useState(false)
+  const [showSettings, setShowSettings] = useState(false)
   const { players, myPlayerId, scores, phase, declaration, declarerId, trumpSuit,
     currentTurnId, lastTrickWinnerId, currentHighBid, felkezesBid, kontra, options } = state
   // Running stake of the contract in play, reflecting every per-component kontra
@@ -175,12 +177,14 @@ export default function GameTable({ roomCode }) {
             <button className={styles.ghostBtn} onClick={() => setShowHistory(true)}>{t('Pontok története')}</button>
           )}
           <span className={styles.roomCode}>{roomCode}</span>
+          <SettingsButton onClick={() => setShowSettings(true)} />
           <ChatButton />
           <VoiceControl />
           <CornerMenu inline />
         </div>
       </header>
       {showHistory && <HistoryModal onClose={() => setShowHistory(false)} />}
+      {showSettings && <TableSettings roomCode={roomCode} onClose={() => setShowSettings(false)} />}
       <Chat roomCode={roomCode} floating />
 
       <main className={styles.tableZone}>

@@ -185,6 +185,42 @@ function _availableEllenLanes(state, declaration, kontraMap) {
   return out
 }
 
+// ── Table settings changed during the game ──────────────────────────────────
+// The host may change the stake, the redeal multiplier (dupla / tripla) and
+// Négy ász only between bulis: in the lobby (before the first buli), on the
+// last hand's result and on the buli-over screen. A game without buli has no
+// such boundary, so there it is between hands (the result screen).
+function settingsEditable(state) {
+  if (state.phase === 'LOBBY' || state.phase === 'BULI_OVER') return true
+  if (state.phase !== 'SCORING') return false
+  return state.options.buli.on ? !!(state.buli && state.buli.over) : true
+}
+
+// Validate a settings patch ({ stake?, currency?, redealDouble?, fourAces? })
+// and apply it; returns the keys that changed. Throws (changing nothing) on a
+// bad value or at the wrong time.
+function applyTableSettings(state, patch = {}, currencies = null) {
+  if (!settingsEditable(state)) throw new Error('A beállítások csak a buli elején vagy végén módosíthatók')
+  const next = {}
+  if (patch.stake != null) {
+    const v = Number(patch.stake)
+    if (!Number.isFinite(v) || v < 0 || v > 1e6) throw new Error('Érvénytelen tét')
+    next.stake = v
+  }
+  if (patch.currency != null) {
+    if (currencies && !currencies.includes(patch.currency)) throw new Error('Érvénytelen pénznem')
+    next.currency = patch.currency
+  }
+  for (const key of ['redealDouble', 'fourAces']) {
+    if (patch[key] == null) continue
+    if (typeof patch[key] !== 'boolean') throw new Error('Érvénytelen beállítás')
+    next[key] = patch[key]
+  }
+  const changed = Object.keys(next).filter((k) => state.options[k] !== next[k])
+  for (const k of changed) state.options[k] = next[k]
+  return changed
+}
+
 // ── Seating / first dealer ───────────────────────────────────────────────────
 
 // Randomly permute the seat order (turn order) and pick a random first dealer.
@@ -1964,6 +2000,8 @@ module.exports = {
   isHandHidden, sitterVisibleIds, sitterView, setHandHidden, handVisibilityFor,
   createGameState,
   randomizeSeating,
+  settingsEditable,
+  applyTableSettings,
   checkFirstLead,
   checkPlayCard,
   drawInfo,

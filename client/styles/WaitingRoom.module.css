@@ -94,3 +94,6 @@
 }
 
 .startBtn:hover:not(:disabled) { background: var(--gold-bright); box-shadow: 0 0 20px rgba(240, 207, 122, 0.4); }
+
+/* "Házirend" heading with the settings (⚙) button at its right end. */
+.playerList h3.rulesHead { display: flex; align-items: center; justify-content: space-between; }

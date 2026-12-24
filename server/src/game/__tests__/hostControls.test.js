@@ -85,13 +85,13 @@ test('only the host changes the stake and closes; closing sends everyone out', a
     cs[1].emit('buli:stake', { roomCode, stake: 0, currency: 'HUF' })
     cs[2].emit('game:close', { roomCode })
     await settle()
-    assert.deepEqual(errors(cs[1]), ['Csak a házigazda módosíthatja a tétet'])
+    assert.deepEqual(errors(cs[1]), ['Csak a házigazda módosíthatja a beállításokat'])
     assert.deepEqual(errors(cs[2]), ['Csak a házigazda zárhatja le az asztalt'])
     assert.equal(state.options.stake, 1)
     assert.ok(rooms.getRoom(roomCode), 'a non-host close must not end the table')
 
     cs[0].emit('buli:stake', { roomCode, stake: 5, currency: 'EUR' })
-    await Promise.all(cs.map((c) => waitFor(c, 'buli:stake', (d) => d.stake === 5 && d.currency === 'EUR')))
+    await Promise.all(cs.map((c) => waitFor(c, 'table:settings', (d) => d.options.stake === 5 && d.options.currency === 'EUR')))
 
     cs[0].emit('game:close', { roomCode })
     await Promise.all(cs.map((c) => waitFor(c, 'game:left')))

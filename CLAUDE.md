@@ -486,16 +486,29 @@ Unmet at buli end costs **−220** (Ulti) / **−110** (Betli/40-100), individua
   round-over row. `_requiredUltiBonus` gates on `play.felkezesBid` + non-hozám ulti,
   so it never goes to someone who outbid a félkez ulti in teljes kéz.
 
+### Table settings (⚙, during the game)
+
+A ⚙ button in the top bar (and next to *Házirend* in the waiting room) opens
+`TableSettings`: everyone sees the settings; the **host** may change the **stake + currency**,
+**újraosztás dupla / tripla** (`redealDouble`, félkezes only) and **Négy ász** (`fourAces`)
+— only **between bulis**: in the lobby, on the last hand's result (`buli.over`) and on the
+`BULI_OVER` screen; a game without buli: between hands (SCORING). Any other time the panel is
+read-only with a note. The other house rules are listed read-only (fixed at room creation).
+`table:settings {stake?, currency?, redealDouble?, fourAces?}` → `applyTableSettings` /
+`settingsEditable` in `GameState.js` (client mirror `lib/houseRules.js`) → broadcast
+`table:settings {options, changed, byId}` → `TABLE_SETTINGS` (a silent *Új beállítások: …*
+plaque). `buli:stake` is an alias. Tests: `tableSettings.test.js`.
+
 ### Elszámolás (settlement)
 
 Opened **per player** from the `BULI_OVER` screen as its own full screen (`Elszamolas.js`).
 - **Only the table host** (whoever opened the room — `isHost` on their player; passed to the next
   player if they leave the lobby) may **start the game**, change the stake and close the table;
   the server enforces it (`_requireHost` in `handlers.js`), others see a note instead.
-- **Tét / pont + pénznem** (host): `buli:stake {stake, currency}`
-  (BULI_OVER only) sets `state.options.stake` / `.currency` for the whole table (broadcast
-  `buli:stake`) and rewrites the game's recorded account money and currency (`updateStake` in
-  `stats/recorder.js`: money = points × stake).
+- **Tét / pont + pénznem** (host): the same `table:settings {stake, currency}` as the ⚙ panel
+  (see *Table settings*); sets `state.options.stake` / `.currency` for the whole table and
+  rewrites the game's recorded account money and currency (`updateStake` in
+  `stats/recorder.js`: money = points × stake — one stake for the whole game).
 - **Lezárás** (host, with a confirm) → `game:close`: closes the table for **everyone** — every
   seat gets `game:left` (client `LEFT_GAME` → start screen) and the room is deleted
   (`rooms.closeRoom`), so it can't be rejoined. Stats were already recorded at each buli's end.
@@ -658,7 +671,7 @@ must go through `t()` and get an `en.js` entry.**
 - **client→server:** `room:create` (w/ options), `room:join`, `game:start`, `bid:declare`,
   `bid:pass`, `bid:discard` (`{cardIds, hozam?, hozamOpen?}` — hozám add-ons at POST_DEAL_DISCARD; `hozamOpen` = terített durchmars add-on), `bid:rob`, `bid:kontra` (félkez per-component bidding kontra; `{components}`), `play:firstLead`,
   `card:play`, `claim:start`, `claim:respond`, `play:concede` (old name, same as `concede:start` — never skips the defenders),
-  `concede:start`/`concede:respond` (`{choice:'ok'|'hundred'}`)/`concede:decide` (`{playOn}`) — parti bedobás negotiation, `round:continue`, `buli:next`, `hand:hide` (`{hidden}` — 4 players: hide my hand from the sitter this hand), `profile:settings` (`{hideHand}`, ack).
+  `concede:start`/`concede:respond` (`{choice:'ok'|'hundred'}`)/`concede:decide` (`{playOn}`) — parti bedobás negotiation, `round:continue`, `buli:next`, `hand:hide` (`{hidden}` — 4 players: hide my hand from the sitter this hand), `profile:settings` (`{hideHand}`, ack), `table:settings` (host, between bulis).
 - **server→client:** `room:created/joined`, `game:started`, `hand:dealt`, `talon:held`,
   `bid:state`, `bid:resolved`, `felkezes:redeal/reveal/playkontra`, `declarer:trump/marriages/revealed`,
   `hands:revealed` (`{hands:{pid→cards}}` — terített all-hand reveal after trick 1),

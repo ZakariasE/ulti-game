@@ -50,7 +50,7 @@ export default function Elszamolas({ roomCode, onClose }) {
 
   function saveStake(e) {
     e.preventDefault()
-    if (stakeChanged) emit('buli:stake', { roomCode, stake: parsed, currency: curInput })
+    if (stakeChanged) emit('table:settings', { roomCode, stake: parsed, currency: curInput })
   }
 
   const buliCount = buli?.index || 1

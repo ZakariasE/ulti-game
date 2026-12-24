@@ -30,7 +30,7 @@ function useSpokenAnnouncements(list, myPlayerId, lang) {
     lastId.current = Math.max(lastId.current, maxId)
     const { self } = getVoiceSettings()
     for (const a of fresh) {
-      if (a.kind === 'chat') continue // chat is read, not spoken
+      if (a.kind === 'chat' || a.kind === 'settings') continue // read, not spoken
       if (a.playerId && a.playerId === myPlayerId && !self) continue
       speak(a.bubble || a.text, lang)
     }

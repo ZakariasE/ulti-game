@@ -4,7 +4,8 @@ import { useSocket } from '../../context/SocketContext'
 import styles from '../../styles/WaitingRoom.module.css'
 import CardFan from './CardFan'
 import Chat from '../game/Chat'
-import { DEFAULT_CURRENCY, fmtMoney } from '../../lib/currency'
+import { houseRules } from '../../lib/houseRules'
+import TableSettings, { SettingsButton } from '../game/TableSettings'
 import { useT } from '../../lib/i18n'
 
 export default function WaitingRoom({ roomCode }) {
@@ -17,19 +18,8 @@ export default function WaitingRoom({ roomCode }) {
   const canStart = players.length === 3 || players.length === 4
   const [copied, setCopied] = useState(false)
 
-  const rules = []
-  if (options?.felkezes) rules.push(t('Félkezes (5 lap, 4×)'))
-  if (options?.felkezes && options?.redealDouble === false) rules.push(t('Újraosztás: tripla (×3, ×5, ×7…)'))
-  if (options?.fourAces === false) rules.push(t('Négy ász kikapcsolva'))
-  rules.push(options?.sitterView === false
-    ? t('A kimaradó osztó nem látja a lapokat')
-    : t('A kimaradó osztó látja a lapokat (elrejthető)'))
-  if (options?.buli?.on) {
-    const hands = options.buli.handsPerBuli ?? (players.length === 4 ? 24 : 18)
-    rules.push(`Buli — ${hands} ${t('leosztás')}${options.buli.handsPerBuli == null ? ` (${t('3 fő: 18, 4 fő: 24')})` : ''}, ${t('prémium')} ${options.buli.premium}`)
-  }
-  if (options?.kotelezo?.on) rules.push(`${t('Kötelező mondások')} (Ulti −${options.kotelezo.ultiPenalty}, Betli/40-100 −${options.kotelezo.betliPenalty})`)
-  if (options?.stake != null) rules.push(`${t('Tét')}: ${fmtMoney(options.stake, options.currency || DEFAULT_CURRENCY)} ${t('/ pont')}`)
+  const rules = houseRules(options, players.length, t).map((r) => r.text)
+  const [showSettings, setShowSettings] = useState(false)
 
   const [linkCopied, setLinkCopied] = useState(false)
   function copyCode() {
@@ -77,7 +67,7 @@ export default function WaitingRoom({ roomCode }) {
       </div>
 
       <div className={styles.playerList}>
-        <h3>{t('Házirend')}</h3>
+        <h3 className={styles.rulesHead}>{t('Házirend')} <SettingsButton onClick={() => setShowSettings(true)} /></h3>
         {rules.length ? rules.map((r, i) => (
           <div key={i} className={styles.player}><span className={styles.dot}>•</span>{r}</div>
         )) : <div className={`${styles.player} ${styles.empty}`}>{t('Alap szabályok')}</div>}
@@ -95,6 +85,7 @@ export default function WaitingRoom({ roomCode }) {
       {!isHost && <p className={styles.hint}>{t('Várakozás, míg a házigazda elindítja...')}</p>}
 
       <Chat roomCode={roomCode} />
+      {showSettings && <TableSettings roomCode={roomCode} onClose={() => setShowSettings(false)} />}
     </div>
   )
 }

@@ -1,0 +1,49 @@
+/* Table settings panel — reuses the room-options look (GameOptionsModal). */
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 6, 3, 0.62);
+  backdrop-filter: blur(2px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* Above every table sheet (result, buli-over, Elszámolás), below Rules. */
+  z-index: 1400;
+  padding: 16px;
+}
+
+.modal { text-align: left; }
+
+.why {
+  font-size: 13px;
+  color: var(--cream-dim);
+  font-style: italic;
+  text-align: center;
+  margin: -4px 0 0;
+}
+
+.toggle:disabled { cursor: default; opacity: 0.75; }
+.modal input:disabled, .modal select:disabled { opacity: 0.75; cursor: default; }
+.modal button[type='submit']:disabled { opacity: 0.45; cursor: default; }
+
+.others { font-size: 13px; color: var(--cream-dim); padding: 0 4px; }
+.othersTitle {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--cream-faint);
+  margin-bottom: 4px;
+}
+.others ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 2px; }
+
+.gear {
+  display: inline-flex;
+  align-items: center;
+  background: rgba(24, 15, 8, 0.75);
+  color: var(--cream);
+  border: 1px solid var(--panel-border);
+  padding: 4px 9px;
+  font-size: 14px;
+  line-height: 1.2;
+}
+.gear:hover { background: rgba(24, 15, 8, 0.95); color: var(--gold-bright); }

@@ -2,7 +2,7 @@ const { CURRENCIES } = require('../game/currency')
 const rooms = require('../rooms/RoomManager')
 const {
   applyDeal, applyBidDiscard, applyDeclare, applyRob, applyBidPass,
-  applyFirstLead, checkFirstLead, checkPlayCard, applyKontra, applyBiddingKontra,
+  applyTableSettings, applyFirstLead, checkFirstLead, checkPlayCard, applyKontra, applyBiddingKontra,
   respondKontraNego, kontraNegoPending,
   applyPlayCard, autoPlayCard, startClaim, respondClaim,
   startConcede, respondConcede, decideConcede, prepareNextRound,
@@ -406,22 +406,26 @@ function registerHandlers(io, socket) {
 
   // Elszámolás: the table host may change the stake. Shared by the table, and
   // the recorded account money is rewritten with it.
-  socket.on('buli:stake', ({ roomCode, stake, currency }) => {
+  // Table settings (host only, between bulis — see settingsEditable): stake +
+  // currency, redeal dupla / tripla, Négy ász. Everyone gets the new options.
+  // buli:stake is the older Elszámolás request for just the stake.
+  const tableSettings = ({ roomCode, ...patch }) => {
     try {
       const { state, pid: me } = _seat(socket, roomCode)
-      _requireHost(state, me, 'Csak a házigazda módosíthatja a tétet')
-      if (state.phase !== 'BULI_OVER') throw new Error('A tétet csak a buli végén lehet módosítani')
-      const value = Number(stake)
-      if (!Number.isFinite(value) || value < 0 || value > 1e6) throw new Error('Érvénytelen tét')
-      if (currency != null && !CURRENCIES.includes(currency)) throw new Error('Érvénytelen pénznem')
-      state.options.stake = value
-      if (currency != null) state.options.currency = currency
-      io.to(roomCode).emit('buli:stake', { stake: value, currency: state.options.currency })
-      updateStake(state)
+      _requireHost(state, me, 'Csak a házigazda módosíthatja a beállításokat')
+      const changed = applyTableSettings(state, {
+        stake: patch.stake, currency: patch.currency, redealDouble: patch.redealDouble, fourAces: patch.fourAces,
+      }, CURRENCIES)
+      if (!changed.length) return
+      io.to(roomCode).emit('table:settings', { options: state.options, changed, byId: me })
+      // Recorded account money follows the stake (the whole game uses one stake).
+      if (changed.includes('stake') || changed.includes('currency')) updateStake(state)
     } catch (err) {
       socket.emit('game:error', { message: err.message })
     }
-  })
+  }
+  socket.on('table:settings', tableSettings)
+  socket.on('buli:stake', tableSettings)
 
   // Lezárás (from the Elszámolás screen): the table host closes the table for
   // everyone — every seat is sent back to the start screen and the room is
