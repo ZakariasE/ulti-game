@@ -54,6 +54,7 @@ export default function GamePage() {
       'kontra:updated':    (d) => dispatch({ type: 'KONTRA_UPDATED', ...d }),
       'kontra:nego':       (d) => dispatch({ type: 'KONTRA_NEGO', ...d }),
       'table:settings':    (d) => dispatch({ type: 'TABLE_SETTINGS', ...d }),
+      'talon:taken':       (d) => dispatch({ type: 'TALON_TAKEN', ...d }),
       'game:closed':       (d) => dispatch({ type: 'GAME_CLOSED', ...d }),
       'game:left':         () => {
         sessionStorage.removeItem(seatTokenKey(roomCode))

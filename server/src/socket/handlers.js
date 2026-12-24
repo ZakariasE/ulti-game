@@ -155,8 +155,10 @@ function registerHandlers(io, socket) {
   socket.on('bid:rob', ({ roomCode }) => {
     try {
       const { state, pid: me } = _seat(socket, roomCode)
-      applyRob(state, me)
+      const { taken } = applyRob(state, me)
       _sendHand(io, state, me)
+      // Only to the player who put that talon down — they already know the cards.
+      if (taken) io.to(taken.forId).emit('talon:taken', { byId: taken.byId, cards: taken.cards })
       io.to(me).emit('talon:held', { cardIds: state.talonInHand.cardIds })
       io.to(roomCode).emit('bid:state', { ...biddingSnapshot(state), handCounts: handCounts(state) })
     } catch (err) {

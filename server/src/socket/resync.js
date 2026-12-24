@@ -57,6 +57,9 @@ function resyncSnapshot(state, pid) {
       lastBidSeq: b.historyLen, // don't re-flash old bidding banners
       currentTurnId: state.phase === 'BIDDING' ? b.currentBidderId : null,
     })
+    // My talon was picked up by someone else (shown to me until bidding ends).
+    const flash = state.phase === 'BIDDING' && state.bidding.talonFlash && state.bidding.talonFlash[pid]
+    snap.talonTaken = flash ? { byId: flash.byId, cards: flash.cards } : null
   }
 
   const play = state.play

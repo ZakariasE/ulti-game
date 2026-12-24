@@ -343,6 +343,7 @@ function applyBidDiscard(state, playerId, cardIds, hozam, hozamOpen) {
   state.talon = hand.filter((c) => cardIds.includes(c.id))
   state.hands[playerId] = hand.filter((c) => !cardIds.includes(c.id))
   state.talonInHand = null // the talon is set aside again
+  state.bidding.talonBy = playerId // who put it down (they are shown it if it is picked up)
 
   if (phase === 'POST_DEAL_DISCARD') {
     if (expanded) {
@@ -475,11 +476,18 @@ function applyRob(state, playerId) {
     state.bidding.saidUlti[playerId] = false
   }
 
+  // Someone picks up the talon another player put down: that player (only) is
+  // shown again which 2 cards it was, so they know what the robber now holds.
+  const by = state.bidding.talonBy
+  const taken = by && by !== playerId ? { forId: by, byId: playerId, cards: state.talon.slice() } : null
+  if (taken) state.bidding.talonFlash = { ...(state.bidding.talonFlash || {}), [by]: { byId: playerId, cards: taken.cards } }
+
   state.talonInHand = { playerId, cardIds: state.talon.map((c) => c.id) }
   state.hands[playerId] = [...state.hands[playerId], ...state.talon]
   state.talon = []
   state.bidding.phase = 'DISCARD'
   state.bidding.history.push({ playerId, action: 'rob' })
+  return { taken }
 }
 
 function applyBidPass(state, playerId) {

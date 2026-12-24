@@ -89,6 +89,7 @@ const initialState = {
   kontra: {}, // component -> { level, lastParty }
   kontraOptions: [], // components I may double right now
   ellenOptions: [], // ellen mondások I (a defender) may declare with my first card
+  talonTaken: null, // { byId, cards } — someone picked up the talon I put down (bidding only)
   pendingKontra: [], // components I've staged to double / ellen lanes to declare with my next card
   kontraNego: null, // { turn:'declarer'|'defenders', pending:[ids] } post-trick-1 negotiation
   kontraNegoStaged: [], // lanes I've toggled to raise on my negotiation turn
@@ -191,6 +192,7 @@ function resetForNewRound(state) {
     kontra: {},
     kontraOptions: [],
     ellenOptions: [],
+    talonTaken: null,
     pendingKontra: [],
     kontraNego: null,
     kontraNegoStaged: [],
@@ -305,6 +307,12 @@ function gameReducer(state, action) {
     case 'HAND_DEALT':
       return { ...state, myHand: action.hand }
 
+    case 'TALON_TAKEN':
+      return { ...state, talonTaken: { byId: action.byId, cards: action.cards || [] } }
+
+    case 'TALON_TAKEN_DISMISS':
+      return { ...state, talonTaken: null }
+
     case 'TALON_HELD':
       return { ...state, talonCardIds: action.cardIds || [] }
 
@@ -362,6 +370,7 @@ function gameReducer(state, action) {
       const withHozam = h ? { ...state, ...announce(state, h.text, h.kind, action.hozam.playerId, h.bubble) } : state
       return {
         ...withHozam,
+        talonTaken: null, // bidding is over
         phase: 'PLAYING',
         biddingPhase: 'DONE',
         declaration: action.declaration,

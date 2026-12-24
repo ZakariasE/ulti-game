@@ -21,6 +21,7 @@ import KontraNegoBar from './KontraNegoBar'
 import MarriageBar from './MarriageBar'
 import ClaimBar from './ClaimBar'
 import TalonPeek from './TalonPeek'
+import TalonFlash from './TalonFlash'
 import HandVisibility from './HandVisibility'
 import Announcements from './Announcements'
 import ErrorToast from './ErrorToast'
@@ -263,6 +264,7 @@ export default function GameTable({ roomCode }) {
           <MarriageBar />
           <ClaimBar roomCode={roomCode} />
           <TalonPeek />
+          <TalonFlash />
         </div>
         <div className={styles.myRow}>
           <div className={styles.mySeat}>
