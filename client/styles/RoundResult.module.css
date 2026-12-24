@@ -67,9 +67,12 @@
 
 .scoreTable th, .scoreTable td {
   /* No borders: the paper's ruled lines are the row lines. */
+  /* Every text line is one full rule, so a cell that wraps (a long saying
+     next to a long stake) takes exactly two rules and the rows below stay on
+     the lines. */
   height: var(--rule);
   padding: 0 10px;
-  line-height: calc(var(--rule) - 4px);
+  line-height: var(--rule);
   vertical-align: bottom;
   text-align: left;
   border: none;
@@ -84,6 +87,9 @@
 }
 
 .numCol { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* Saying names and results stay on one line; a long stake wraps instead. */
+.scoreTable td:nth-child(1), .scoreTable td:nth-child(2) { white-space: nowrap; }
+.scoreTable td:nth-child(1) .hu { white-space: normal; }
 
 .totalRow td {
   font-weight: 700;
